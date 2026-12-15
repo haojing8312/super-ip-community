@@ -217,7 +217,7 @@ function QuickWorkspace(props: QuickProductionProps) {
     (mode.execution !== "cloud" || voiceReady && !cloud.uncertain);
   return <section className="quick-production" aria-label="一键成片" data-project-id={projectId}>
     <header className="qp-heading"><div><span className="qp-eyebrow">固定模板 · 单形象口播</span><h2>一键成片</h2><p>保存一套常用制作设置，从已确认稿件继续生成配音、数字人、字幕与封面。</p></div><button type="button" className="pd-secondary" onClick={() => props.onManual()}>逐步调整</button></header>
-    <p className="qp-cost-note">将使用你的服务账号连续制作，第三方服务可能收费。</p>
+    <p className="qp-cost-note">将按所选服务连续制作。使用超级 IP API 时会按各步报价消耗资源站积分，其他服务也可能收费。</p>
     <AsyncTaskNotice label="快捷制作需要处理" scopeKey={`${userId}:${projectId}`} active={interactive && Boolean(localPresetConflict || error || readError || notice || ["conflict", "error"].includes(draft.status.state) || pending || recoverableRuns.length || unresolvedJobs.length)}>
     {localPresetConflict && <p className="qp-alert warning" role="status">该预设使用云端声音模型，请切换云端生成或选择本机预设。<button type="button" disabled={disabled} onClick={props.onOpenSettings}>打开制作设置</button></p>}
     {(error || readError) && <div role="alert" className="qp-alert error">{error || `暂时无法更新记录：${readError}`}<button type="button" disabled={Boolean(busy)} onClick={() => { setError(""); void refresh().catch(fail); }}>重新读取</button></div>}

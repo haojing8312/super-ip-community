@@ -35,7 +35,7 @@ export default function CloudRecoveryActions({ job, userId, disabled, onUpdated 
         const { quote, source_job_id } = await productionApi.continueQuote(id, crypto.randomUUID());
         const points = await cloudMediaApi.balance();
         if (!current()) return;
-        if (comparePoints(points.available, quote.points) === -1) throw new Error("请核对所选服务的可用状态。");
+        if (!quote.workbuddy && comparePoints(points.available, quote.points) === -1) throw new Error("请核对所选服务的可用状态。");
         if (!await confirm(cloudTaskConfirmation({ operation: quote.operation, quote, availablePoints: points.available })) || !current()) return;
         // The server persists this attempt before scheduling. Refreshing after
         // an uncertain response finds the same attempt; never auto-repost here.

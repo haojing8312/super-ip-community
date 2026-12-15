@@ -208,7 +208,7 @@ export default function ConnectorDefaults({ userId, active, onAuthError }: { use
       <label>默认剪辑要求<textarea value={value.editing_instruction || ""} maxLength={6000} onChange={event => setValue({ ...value, editing_instruction: event.target.value })} /></label>
       </details>
       <label><input type="checkbox" checked={value.enabled} onChange={event => setValue({ ...value, enabled: event.target.checked })} />允许连接器按此方案自动制作</label>
-      <p>开启后，你发起的制作指令会自动采用改写稿，按所选方式生成声音与视频，并提交参考内容提取和剪辑所需语音处理。语音与视频服务由你的账号直接调用，服务可能收费。标题封面完成后结束，不自动发布。关闭后停止接收新任务，已开始制作的任务请单独暂停或取消。</p>
+      <p>开启后，你发起的制作指令会自动采用改写稿，按所选方式生成声音与视频，并提交参考内容提取和剪辑所需语音处理。使用超级 IP API 的步骤按当时报价消耗资源站积分，其他服务也可能收费。标题封面完成后结束，不自动发布。关闭后停止接收新任务，已开始制作的任务请单独暂停或取消。</p>
       <div className="agent-connection-actions"><button type="button" className="primary" disabled={invalidSelection || !value.effect_id || invalidLimit} onClick={() => void save()}>保存默认方案</button><button type="button" className="secondary" onClick={() => void load()}>刷新方案</button></div>
     </fieldset>}
     {browsing&&active&&<ProductionModal title="选择默认剪辑模板" onClose={()=>setBrowsing(false)} wide><TemplateBrowser {...browserProps}/><button type="button" className="primary" onClick={()=>setBrowsing(false)}>完成选择</button></ProductionModal>}

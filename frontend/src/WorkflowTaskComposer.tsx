@@ -82,7 +82,7 @@ export default function WorkflowTaskComposer(props: ComponentProps<typeof Setup>
       if (rows.some(row => row.source.kind === 'url')) rate = (await api<{ points_per_minute: string }>('/speech/pricing', { signal: c.signal })).points_per_minute;
       if (rate && (!current() || !await confirm({ title: `确认安排 ${rows.length} 条制作`, message: '按本次所选声音、形象和剪辑设置分别制作，标题与封面完成后结束。',
         summary: [{ label: '开始时间', value: schedule.mode === 'scheduled' ? new Date(schedule.scheduled_at!).toLocaleString('zh-CN', { hour12: false }) : '立即进入制作队列' }],
-        note: "按所选流程使用你的账号完成制作。语音转写、配音、图片与视频生成可能收费。需要临时音视频地址时，素材将先上传 RunningHub 供后续服务读取。", confirmLabel: '确认并安排制作', cancelLabel: '返回修改', signal: c.signal }))) return;
+        note: "按所选流程连续制作，配音与口型合成使用超级 IP API 时按各步报价消耗资源站积分。其他服务也可能收费，部分功能需临时上传素材至 RunningHub。", confirmLabel: '确认并安排制作', cancelLabel: '返回修改', signal: c.signal }))) return;
       config.current = common;
       const prepared: { row: Row; input: AutomationInput; expected?: string | number | null }[] = [], failures = new Map<string, string>();
       let next = 0, completed = 0;

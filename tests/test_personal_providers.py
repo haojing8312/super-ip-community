@@ -2,7 +2,6 @@
 
 import base64
 import io
-import json
 import time
 import wave
 import httpx
@@ -27,8 +26,8 @@ def example(tmp_path):
     return audio, photo.getvalue()
 
 
-@pytest.fixture
-def service(tmp_path, example):
+@pytest.fixture(name="service")
+def personal_service(tmp_path, example):
     store = Store(tmp_path / "profile")
     for key in ("aihotbear", "runninghub", "volcengine", "mixtoken"):
         store.put(key, "fixture-" + key)
