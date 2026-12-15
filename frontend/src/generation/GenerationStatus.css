@@ -1,0 +1,22 @@
+.generation-status {
+  --generation-accent: var(--accent, #d9ba7e);
+  width: 100%; box-sizing: border-box; margin: 12px 0; padding: 14px 16px;
+  border: 1px solid var(--line, #3c3e3b); border-radius: 10px;
+  background: var(--panel, #202322); color: var(--text, #f2f2ed); text-align: left;
+}
+.generation-status__heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.generation-status__heading > strong { min-width: 0; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere; }
+.generation-status__elapsed { margin-left: auto; color: var(--muted, #b7b8b2); font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.generation-status__spinner { display: inline-block; flex: 0 0 14px; width: 14px; height: 14px; box-sizing: border-box; border: 2px solid #d9ba7e40; border-top-color: var(--generation-accent); border-radius: 50%; animation: generation-status-spin .85s linear infinite; }
+.generation-status__progress { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.generation-status__progress > progress { display: block; flex: 1 1 120px; min-width: 0; width: 100%; height: 6px; accent-color: var(--generation-accent); }
+.generation-status__progress > span { color: var(--muted, #b7b8b2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.generation-status__detail, .generation-status__supplement { margin-top: 8px; font-size: 13px; line-height: 1.6; color: var(--muted, #b7b8b2); overflow-wrap: anywhere; }
+.generation-status__detail > p, .generation-status__supplement > p { margin: 4px 0; }
+.generation-status__error { margin: 8px 0 0; color: #f0a5a0; font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.generation-status__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.generation-status--compact { margin: 6px 0 0; padding: 10px; }
+.generation-status--compact .generation-status__heading > strong { font-size: 12px; }
+.generation-status--compact .generation-status__elapsed { margin-left: 0; }
+.generation-status[data-status="failed"], .generation-status[data-status="interrupted"] { border-color: #a66f5a; }
+@keyframes generation-status-spin { to { transform: rotate(360deg); } }

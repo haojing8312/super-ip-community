@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "id": "adu-vibrant-color",
+  "revision": "c18521cc792d",
+  "sample": {
+    "kind": "native",
+    "duration": 21.483333333333334,
+    "planning": "assistant-authored semantic selection; not proof of unattended product planning",
+    "video": {
+      "file": "final.mp4",
+      "bytes": 7385894,
+      "sha256": "854c1369e11bc0cb4dbb8d281e0af0f14690c87320d469969fedc43dbaac2e10"
+    },
+    "poster": {
+      "file": "poster.png",
+      "bytes": 454552,
+      "sha256": "0b1e2ed34bf3209f95afdfb998d985c036cbb618fee3583c7c5b0b95dfa343f0"
+    }
+  }
+}

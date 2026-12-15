@@ -1,0 +1,64 @@
+.publishing-center { display:grid; gap:22px; min-width:0; color:var(--text); }
+.publishing-center-heading h1 { margin:0 0 8px; font-size:26px; }
+.publishing-center-heading p,.publishing-section-heading p,.publishing-connect p { margin:0; color:var(--muted); font-size:13px; line-height:1.65; }
+.publishing-tabs { display:flex; gap:6px; border-bottom:1px solid var(--line); }
+.publishing-tabs button { padding:12px 22px; border:0; border-bottom:2px solid transparent; border-radius:0; color:var(--muted); background:transparent; font-size:15px; }
+.publishing-tabs button:hover { color:var(--text); background:var(--surface-raised); }
+.publishing-tabs button.is-active { color:var(--accent); border-bottom-color:var(--accent); }
+.publishing-section-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:20px; }
+.publishing-section-heading h2 { margin:0 0 6px; font-size:20px; }
+.publishing-accounts { display:grid; gap:18px; }
+.publishing-accounts .publishing-section-heading { margin:0; }
+.publishing-connect { display:grid; gap:14px; padding:22px; }
+.publishing-connect h3 { margin:0 0 6px; font-size:16px; }
+.publishing-connect details { border-top:1px solid var(--line); padding-top:14px; font-size:13px; color:var(--muted); }
+.publishing-connect summary { cursor:pointer; width:fit-content; }
+.publishing-connect details p { margin-top:12px; }
+.publishing-account-filters { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; }
+.publishing-center label { display:grid; gap:7px; color:var(--muted); font-size:13px; }
+.publishing-center :is(input,select) { min-height:38px; padding:8px 12px; border:1px solid var(--line); border-radius:7px; background:var(--field); color:var(--text); }
+.publishing-account-filters label { min-width:140px; }
+.publishing-account-filters label:nth-child(3) { flex:1; }
+.publishing-result-count { padding:10px 0; font-size:13px; color:var(--muted); }
+.publishing-account-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(290px,1fr)); gap:16px; }
+.publishing-account-card { display:flex; flex-direction:column; gap:15px; padding:20px; min-width:0; }
+.publishing-account-card header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+.publishing-platform-name { font-size:13px; color:var(--accent); }
+.publishing-account-status { font-size:12px; padding:5px 9px; border-radius:5px; background:var(--surface-raised); }
+.publishing-account-status.is-connected { color:var(--success); }
+.publishing-account-status.is-attention { color:var(--warning); }
+.publishing-account-card h3 { margin:0; overflow-wrap:anywhere; font-size:18px; }
+.publishing-account-card > p { margin:0; color:var(--muted); font-size:13px; line-height:1.6; }
+.publishing-account-card .publish-account-group { display:flex; gap:10px; align-items:flex-end; padding:0; margin:0; border:0; }
+.publishing-account-card .publish-account-group label { flex:1; min-width:0; }
+.publishing-account-card .publish-account-group input { width:100%; box-sizing:border-box; }
+.publishing-account-card footer { margin-top:auto; padding-top:14px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; gap:10px; align-items:flex-start; }
+.publishing-account-card .publish-account-recovery { flex:1; }
+.publishing-account-card .publish-account-recovery p { font-size:12px; color:var(--muted); line-height:1.6; }
+.publishing-video-actions { display:flex; justify-content:flex-end; gap:12px; margin-bottom:20px; }
+.publishing-video-search { display:flex; gap:18px; align-items:flex-end; margin-bottom:20px; }
+.publishing-video-search label { width:360px; max-width:70%; }
+.publishing-video-search > span { padding:10px 0; color:var(--muted); font-size:13px; }
+.publishing-video-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; }
+.publishing-video-card { display:flex; flex-wrap:wrap; text-align:left; align-items:center; gap:16px; padding:22px; border:1px solid var(--line); border-radius:10px; background:var(--panel); color:var(--text); min-width:0; }
+.publishing-video-card:hover { border-color:var(--accent); background:var(--surface-raised); }
+.publishing-video-symbol { width:44px; height:44px; display:grid; place-items:center; background:var(--accent-soft); color:var(--accent); border-radius:8px; font-size:18px; flex:none; }
+.publishing-video-info { display:grid; gap:8px; flex:1; min-width:150px; }
+.publishing-video-info strong { overflow-wrap:anywhere; font-size:15px; line-height:1.6; }
+.publishing-video-info :is(small,span) { color:var(--muted); font-size:12px; }
+.publishing-video-next { font-size:13px; color:var(--accent); }
+.publishing-empty { display:grid; gap:12px; justify-items:center; padding:45px 24px; text-align:center; }
+.publishing-empty h3 { margin:0; font-size:18px; }
+.publishing-empty p { margin:0; color:var(--muted); font-size:14px; }
+.publishing-choose-again { margin-bottom:16px; }
+.publishing-center .publish-studio.publish-simple { max-width:none; margin:0; }
+.publishing-center .publish-studio.publish-simple .publish-source { grid-template-columns:220px minmax(0,1fr); }
+.publishing-center .publish-studio.publish-simple .publish-source > video { grid-column:1; grid-row:2; }
+.publishing-center .publish-source > .local-file-actions { grid-column:1; grid-row:3; display:flex; flex-direction:column; align-items:flex-start; gap:10px; }
+.publishing-center .publish-studio.publish-simple .publish-source-content { grid-column:2; grid-row:2 / span 2; grid-template-columns:minmax(0,1fr) 140px; align-items:start; gap:22px; }
+.publishing-center .publish-source-content .publish-fields { min-width:0; }
+.publishing-center .publish-source-content :is(input,textarea) { width:100%; box-sizing:border-box; }
+.publishing-center .publish-studio.publish-simple .publish-source-content textarea { min-height:120px; height:120px; }
+.publishing-center .publish-studio.publish-simple .publish-cover { display:grid; justify-items:start; align-content:start; gap:12px; }
+.publishing-center .publish-studio.publish-simple .publish-cover img { width:120px; max-height:190px; object-fit:contain; }
+@media (max-width:1200px) { .publishing-video-grid { grid-template-columns:1fr; } }

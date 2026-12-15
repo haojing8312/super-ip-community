@@ -1,0 +1,21 @@
+.app-notifications { position: fixed; top: 78px; right: 24px; z-index: 10000; width: 360px; max-width: calc(100vw - 48px); display: grid; gap: 10px; pointer-events: none; }
+.app-toast { display: flex; align-items: flex-start; gap: 12px; padding: 16px; color: #f2edf7; background: #303044; border: 1px solid #615274; border-radius: 12px; box-shadow: 0 8px 28px #0004; font-size: 14px; line-height: 1.6; pointer-events: auto; overflow-wrap: anywhere; }
+.app-toast > span:nth-child(2) { flex: 1; }
+.app-toast-icon { display: inline-grid; place-items: center; width: 22px; height: 22px; flex: 0 0 22px; border-radius: 50%; color: #d8baf5; background: #a570d02e; font-weight: 700; }
+.app-toast-error .app-toast-icon { color: #ffbec8; background: #f0788d2e; }
+.app-toast-success .app-toast-icon { color: #b9e4cc; background: #75c1972e; }
+.app-toast button { border: 0; background: transparent; color: #c4bcd0; font-size: 20px; cursor: pointer; padding: 0 4px; line-height: 1.1; }
+.app-toast button:focus-visible, .points-popover button:focus-visible { outline: 2px solid #c599ec; outline-offset: 3px; }
+.points-anchor { position: relative; }
+.points-status { margin-left: 6px; font-size: 11px; color: #d0b6dd; }
+.points-popover { position: absolute; right: 0; top: calc(100% + 12px); width: 250px; padding: 18px; border: 1px solid #615274; border-radius: 12px; background: #292a3b; box-shadow: 0 8px 28px #0004; color: #f2edf7; z-index: 110; }
+.points-popover strong { font-size: 15px; }
+.points-popover dl { margin: 14px 0; display: grid; gap: 9px; }
+.points-popover dl > div { display: flex; justify-content: space-between; }
+.points-popover dt { color: #bfb5ce; }
+.points-popover dd { margin: 0; font-variant-numeric: tabular-nums; }
+.points-popover p { margin: 10px 0 0; font-size: 12px; line-height: 1.6; color: #bfb5ce; }
+.points-popover button { margin-top: 12px; border: 1px solid #615274; background: transparent; color: #dbb8f7; padding: 6px 12px; border-radius: 7px; cursor: pointer; }
+
+.read-feedback { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin:10px 0; padding:10px 14px; border-left:2px solid var(--app-accent,#dec28d); color:var(--text,#ddd); font-size:13px; }
+@media (prefers-reduced-motion:reduce) { .app-toast, .account-reconnect-clock { animation:none !important; transition:none !important; } }

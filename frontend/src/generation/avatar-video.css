@@ -1,0 +1,18 @@
+.generation-avatar-workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,.8fr);gap:16px;min-width:0}
+.generation-avatar-workspace:has(>.generation-avatar-config:only-child){grid-template-columns:minmax(0,1fr)}
+.generation-avatar-config,.generation-avatar-output{min-width:0}
+.generation-avatar-audio{margin-top:18px}.generation-avatar-reason{margin:12px 0}
+.generation-avatar-result-video{display:block;width:100%;max-height:520px;margin:14px 0;background:var(--field);object-fit:contain}
+.generation-avatar-shots{display:grid;gap:12px;margin-top:16px}.generation-avatar-shots>div{display:grid;grid-template-columns:70px minmax(160px,1fr) auto;align-items:center;gap:12px;border:1px solid var(--line);border-radius:8px;padding:12px}
+.generation-avatar-shots input{width:90px}.generation-avatar-shots .pd-inline-actions{grid-column:2/-1;justify-content:flex-end}
+.generation-avatar-mode{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px}
+.cloud-media-steps>.generation-avatar-workspace{grid-column:2;grid-row:1/span 2;display:flex;flex-direction:column}
+.media-composer>.generation-avatar-workspace{display:flex;flex-direction:column}
+.cloud-media .generation-avatar-config,.media-composer .generation-avatar-config{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:22px}
+.cloud-media .generation-avatar-result,.media-composer .generation-avatar-result{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:20px}
+.generation-avatar-workspace .pd-primary{background:var(--accent);color:var(--canvas);border:1px solid var(--accent);border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer}
+.generation-avatar-workspace .pd-full-button{width:100%}.generation-avatar-workspace .pd-primary:disabled{opacity:.5;cursor:default}
+.generation-avatar-workspace .pd-panel-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.generation-avatar-workspace .pd-muted{color:var(--muted);font-size:13px;line-height:1.7}
+.generation-avatar-workspace .pd-segmented button{border:1px solid var(--line);border-radius:7px;background:var(--field);color:var(--muted);padding:9px 14px;font:inherit}
+.generation-avatar-workspace .pd-segmented button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}

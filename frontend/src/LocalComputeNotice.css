@@ -1,0 +1,11 @@
+.local-compute-notice[role="note"] {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--mgmt-line, var(--line));
+  border-radius: 8px;
+  background: var(--mgmt-panel-deep, var(--surface));
+  color: var(--mgmt-muted, var(--muted));
+  font-size: 13px;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+}

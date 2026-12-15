@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="description" content="超级 IP 工作台，让个人与企业的知识、内容和运营计划连接起来。" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/brand/superip-32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/brand/superip-180.png" />
+    <script>
+      try { document.documentElement.dataset.theme = localStorage.getItem("superip.visual-theme") === "light" ? "light" : "dark"; }
+      catch { document.documentElement.dataset.theme = "dark"; }
+    </script>
+    <title>超级 IP 工作台</title>
+  </head>
+  <body>
+    <div id="root">
+      <!-- Remains usable even when the application bundle cannot start. -->
+      <main id="startup-recovery" style="position:fixed;inset:0;display:grid;place-items:center;overflow:auto;padding:32px;background:#131515;color:#f3f1eb;font:16px/1.65 'Segoe UI','Microsoft YaHei',sans-serif">
+        <section style="box-sizing:border-box;width:100%;max-width:560px;padding:36px;border:1px solid #44423a;border-radius:16px;background:#202222" aria-labelledby="startup-recovery-title">
+          <h1 id="startup-recovery-title" style="margin:0 0 12px;font-size:24px">正在打开工作台…</h1>
+          <div id="startup-recovery-actions" hidden>
+            <p>页面未能正常打开，请刷新后重试。已保存的稿件和任务记录会保留。</p>
+            <button id="startup-recovery-reload" type="button" style="min-height:44px;padding:10px 24px;border:1px solid #dec28d;border-radius:8px;background:#dec28d;color:#171919;font:inherit;cursor:pointer">刷新页面</button>
+            <p style="font-size:14px;color:#aaa9a3">若刷新后仍有问题，请关闭并重新打开软件。</p>
+          </div>
+          <noscript>请关闭并重新打开软件。页面运行所需的功能当前不可用。</noscript>
+        </section>
+      </main>
+    </div>
+    <script>
+      (() => {
+        // This recovery path must not depend on React or any downloaded module.
+        const showRecovery = () => {
+          const panel = document.getElementById("startup-recovery");
+          const actions = document.getElementById("startup-recovery-actions");
+          const heading = document.getElementById("startup-recovery-title");
+          if (!panel || !actions || !heading) return;
+          heading.textContent = "页面暂时无法打开";
+          panel.setAttribute("role", "alert");
+          actions.hidden = false;
+        };
+        document.getElementById("startup-recovery-reload").addEventListener("click", () => window.location.reload());
+        window.addEventListener("error", showRecovery, true);
+        window.addEventListener("unhandledrejection", showRecovery);
+        const timer = window.setTimeout(showRecovery, 15000);
+        const observer = new MutationObserver(() => {
+          if (document.getElementById("startup-recovery")) return;
+          window.clearTimeout(timer);
+          window.removeEventListener("error", showRecovery, true);
+          window.removeEventListener("unhandledrejection", showRecovery);
+          observer.disconnect();
+        });
+        observer.observe(document.getElementById("root"), { childList: true });
+      })();
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

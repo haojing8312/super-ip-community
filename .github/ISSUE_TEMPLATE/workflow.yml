@@ -1,0 +1,25 @@
+name: 分享工作流
+description: 分享一个能让其他创作者跟着操作的案例
+title: "[分享工作流] "
+body:
+  - type: markdown
+    attributes:
+      value: 这里公开可见。请勿填写手机号、邮箱、客户名、API Key、登录信息或私有地址，也不要上传日志原件和个人模板包。安全问题请使用仓库的 Security 页面。
+  - type: textarea
+    id: detail1
+    attributes:
+      label: "账号类型及想解决的问题"
+    validations:
+      required: true
+  - type: textarea
+    id: detail2
+    attributes:
+      label: "实际操作步骤"
+    validations:
+      required: true
+  - type: textarea
+    id: detail3
+    attributes:
+      label: "产出、节省的步骤或仍有的困难"
+    validations:
+      required: true

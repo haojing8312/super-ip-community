@@ -1,0 +1,16 @@
+.tenant-help { font-size:14px; line-height:1.85; overflow-wrap:anywhere; }
+.tenant-help-markdown { color:var(--muted); }
+.tenant-help-markdown > :first-child { margin-top:0; }
+.tenant-help-markdown p { margin:0 0 14px; }
+.tenant-help-markdown h1,.tenant-help-markdown h2,.tenant-help-markdown h3 { margin:20px 0 10px; color:var(--text); line-height:1.5; }
+.tenant-help-markdown h1 { font-size:22px; }.tenant-help-markdown h2 { font-size:19px; }.tenant-help-markdown h3 { font-size:16px; }
+.tenant-help-markdown ul,.tenant-help-markdown ol { padding-left:24px; }
+.tenant-help-markdown pre { padding:12px; background:var(--field); border-radius:8px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.tenant-help-markdown blockquote { margin:12px 0; padding-left:14px; border-left:3px solid var(--line); }
+.tenant-help a { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+.tenant-help-center { display:inline-block; margin:8px 0; font-weight:600; }
+.tenant-help-support { color:var(--muted); font-size:13px; margin:12px 0; }
+.tenant-help-update { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:20px; color:var(--muted); font-size:12px; }
+.tenant-help-update button { border:1px solid var(--line); border-radius:6px; padding:6px 10px; background:var(--field); color:var(--text); font:inherit; cursor:pointer; }
+.tenant-help-update button:disabled { opacity:.6; cursor:wait; }
+.tenant-help a:focus-visible,.tenant-help button:focus-visible { outline:2px solid var(--accent); outline-offset:3px; }

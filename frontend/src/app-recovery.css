@@ -1,0 +1,51 @@
+.app-recovery {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  padding: 32px;
+  background: #131515;
+  color: #f3f1eb;
+  font: 16px/1.65 "Segoe UI", "Microsoft YaHei", sans-serif;
+}
+
+.app-recovery .app-recovery-card {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 560px;
+  padding: 36px;
+  border: 1px solid #44423a;
+  border-radius: 16px;
+  background: #202222;
+}
+
+.app-recovery .app-recovery-mark {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #dec28d;
+  border-radius: 50%;
+  color: #dec28d;
+  font-size: 24px;
+}
+
+.app-recovery h1 { margin: 20px 0 12px; font-size: 24px; color: #f3f1eb; }
+.app-recovery p { margin: 12px 0; color: #c9c7c1; }
+.app-recovery button {
+  margin-top: 12px;
+  padding: 10px 24px;
+  min-height: 44px;
+  border: 1px solid #dec28d;
+  border-radius: 8px;
+  background: #dec28d;
+  color: #171919;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.app-recovery button:hover { background: #ead4aa; }
+.app-recovery button:focus-visible { outline: 3px solid #f3f1eb; outline-offset: 4px; }
+.app-recovery .app-recovery-help { margin-top: 20px; font-size: 14px; color: #aaa9a3; }

@@ -1,0 +1,547 @@
+.radar-page,
+.radar-modal {
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.6;
+  min-width: 0;
+  --radar-soft: var(--accent-soft);
+  --radar-card: var(--surface);
+  --radar-muted: var(--muted);
+}
+.radar-page {
+  padding: 22px 26px 34px;
+  max-width: 1360px;
+  margin: auto;
+}
+.radar-page :is(h1, h2, h3, p),
+.radar-modal :is(h2, h3, p) {
+  margin: 0;
+}
+.radar-page h1 {
+  font-size: 24px;
+}
+.radar-page h2,
+.radar-modal h2 {
+  font-size: 19px;
+}
+.radar-page h3,
+.radar-modal h3 {
+  font-size: 15px;
+}
+.radar-page :is(button, select),
+.radar-modal :is(button, select) {
+  cursor: pointer;
+}
+.radar-page button:disabled,
+.radar-modal button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.radar-page :is(select, input),
+.radar-field :is(input, textarea) {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+  background: var(--field);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 7px 10px;
+  font: inherit;
+}
+.radar-page button,
+.radar-modal button {
+  font-size: 14px;
+}
+.radar-page small,
+.radar-modal small,
+.radar-muted,
+.radar-note {
+  font-size: 13px;
+  color: var(--radar-muted);
+}
+.radar-page small,
+.radar-modal small {
+  display: block;
+  margin-top: 4px;
+}
+.radar-bar,
+.radar-inline,
+.radar-tabs,
+.radar-page footer,
+.radar-modal footer,
+.radar-modal header,
+.radar-saved,
+.radar-job {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.radar-bar,
+.radar-modal header,
+.radar-saved {
+  justify-content: space-between;
+}
+.radar-tabs {
+  gap: 24px;
+  margin: 14px 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+.radar-tabs button,
+.radar-title {
+  padding: 9px 0;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  text-align: left;
+  color: var(--text);
+}
+.radar-tabs button {
+  border-bottom: 2px solid transparent;
+  font-size: 15px;
+  color: var(--muted);
+}
+.radar-tabs button:last-child,
+.radar-page .text-button,
+.radar-modal a,
+.radar-page a {
+  color: var(--accent);
+}
+.radar-tabs button:last-child {
+  margin-left: auto;
+}
+.radar-tabs button[aria-pressed="true"] {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 600;
+}
+.radar-page :is(a, .radar-title):hover,
+.radar-modal a:hover {
+  text-decoration: underline;
+}
+.radar-filters {
+  margin: 12px 0 18px;
+}
+.radar-filters input {
+  width: 186px;
+}
+.radar-filters select {
+  max-width: 190px;
+}
+.radar-position {
+  max-width: 320px;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.radar-page [role="alert"],
+.radar-modal [role="alert"]:not(:empty) {
+  padding: 9px 12px;
+  background: var(--radar-soft);
+  border-radius: 7px;
+  margin: 8px 0;
+}
+.radar-empty {
+  text-align: center;
+  padding: 48px 10px;
+}
+.radar-empty p {
+  margin: 8px 0 20px;
+  color: var(--muted);
+}
+.radar-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 20px;
+  align-items: start;
+  margin-top: 12px;
+}
+.radar-split > div {
+  min-width: 0;
+}
+.radar-split > div > .radar-bar {
+  padding: 0 3px 10px;
+}
+.radar-result {
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  min-width: 0;
+  padding: 12px 10px;
+  background: transparent;
+  color: inherit;
+  border: 1px solid transparent;
+  border-bottom-color: var(--line);
+  border-radius: 0;
+  white-space: normal;
+}
+.radar-result[aria-pressed="true"] {
+  border-color: var(--app-line-strong);
+  background: var(--radar-soft);
+  border-radius: 9px;
+}
+.radar-result strong,
+.radar-title,
+.radar-detail > a {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.radar-result strong {
+  font-size: 16px;
+  font-weight: 600;
+}
+.radar-result[aria-pressed="true"] strong,
+.radar-detail > .radar-bar:first-child {
+  color: var(--accent);
+}
+.radar-result em {
+  color: var(--accent);
+  font-style: normal;
+}
+.radar-result > span:last-child {
+  overflow: hidden;
+  min-width: 0;
+}
+.radar-result small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+}
+.radar-poster {
+  width: 64px;
+  height: 82px;
+  object-fit: cover;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+  font-size: 12px;
+  background: var(--surface-raised);
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.radar-detail {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--radar-card);
+  padding: 20px 22px;
+  overflow-wrap: anywhere;
+}
+.radar-detail h2 {
+  margin: 10px 0;
+  font-size: 22px;
+  line-height: 1.45;
+}
+.radar-detail blockquote {
+  border-left: 3px solid var(--accent);
+  margin: 12px 0 20px;
+  padding-left: 14px;
+  font-size: 15px;
+}
+.radar-detail p {
+  margin: 7px 0;
+}
+.radar-detail .radar-bar:not(:first-child) {
+  margin: 17px 0 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 13px;
+}
+.radar-detail footer,
+.radar-modal footer {
+  justify-content: flex-end;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.radar-detail footer .text-button {
+  margin-right: auto;
+  color: var(--muted);
+}
+.radar-table {
+  margin-top: 14px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.radar-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.radar-table :is(td, th) {
+  padding: 12px 10px;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.radar-table th {
+  background: var(--surface-raised);
+  color: var(--muted);
+}
+.radar-table td:first-child {
+  width: 33%;
+  white-space: normal;
+  min-width: 235px;
+}
+.radar-table .radar-inline {
+  flex-wrap: nowrap;
+}
+.radar-table .radar-inline > div {
+  min-width: 0;
+}
+.radar-table .radar-poster {
+  width: 44px;
+  height: 54px;
+}
+.radar-title {
+  padding: 0;
+  font-weight: 600;
+  white-space: normal;
+}
+.radar-table td:nth-child(2) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 168px;
+}
+.radar-table td:nth-child(2) button {
+  display: block;
+}
+.radar-note {
+  padding-top: 18px;
+}
+.radar-page .radar-job {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.radar-job summary {
+  cursor: pointer;
+}
+.radar-job p {
+  padding: 4px;
+  overflow-wrap: anywhere;
+}
+.radar-modal {
+  width: min(620px, 90vw);
+  max-height: 88vh;
+  padding: 22px 24px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: 12px;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}
+.radar-modal::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+.radar-modal header {
+  margin-bottom: 17px;
+}
+.radar-modal p,
+.radar-modal h3 {
+  margin: 9px 0;
+}
+.radar-modal .radar-inline {
+  gap: 16px;
+}
+.radar-modal label {
+  cursor: pointer;
+}
+.radar-field {
+  display: grid;
+  gap: 6px;
+  margin: 13px 0;
+  min-width: 0;
+}
+.radar-field input,
+.radar-field textarea {
+  width: 100%;
+}
+.radar-field textarea {
+  resize: vertical;
+}
+.radar-inline .radar-field {
+  flex: 1;
+}
+.radar-options {
+  max-height: 205px;
+  overflow: auto;
+}
+.radar-options label {
+  display: block;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.radar-modal input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  accent-color: var(--accent);
+  margin-right: 7px;
+}
+.radar-history {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 116px 1fr 75px;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.radar-history a {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.radar-history span {
+  text-align: right;
+}
+.radar-home {
+  display: inline-block;
+  margin-top: 16px;
+}
+.radar-saved {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.radar-saved > div:first-child {
+  flex: 1;
+  min-width: 230px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1280px) {
+  .radar-page {
+    padding: 16px 18px;
+  }
+  .radar-detail {
+    padding: 16px;
+  }
+  .radar-result {
+    padding: 10px 8px;
+  }
+  .radar-poster {
+    width: 55px;
+    height: 70px;
+  }
+  .radar-result strong {
+    font-size: 15px;
+  }
+  .radar-detail h2 {
+    font-size: 19px;
+  }
+}
+@media (max-width: 1050px) {
+  .radar-split {
+    grid-template-columns: 1fr;
+  }
+  .radar-tabs {
+    gap: 12px;
+  }
+  .radar-position {
+    max-width: 230px;
+  }
+}
+.radar-bars {
+  margin-top: 16px;
+}
+.radar-bars > div {
+  display: grid;
+  grid-template-columns: 78px minmax(40px, 1fr) 70px;
+  align-items: center;
+  color: var(--muted);
+  font-size: 13px;
+  margin: 6px 0;
+}
+.radar-bars span:last-child {
+  text-align: right;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.radar-bars i,
+.radar-bars b {
+  display: block;
+  height: 7px;
+  border-radius: 2px;
+}
+.radar-bars i {
+  background: var(--line);
+}
+.radar-bars b {
+  background: var(--muted);
+}
+.radar-bars div:first-child b {
+  background: var(--accent);
+}
+.radar-no-image {
+  color: var(--accent);
+  font-size: 18px;
+  font-weight: 600;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+}
+@media (max-height: 790px) {
+  .radar-page {
+    padding: 8px 12px 20px;
+  }
+  .radar-tabs {
+    margin: 5px 0 9px;
+  }
+  .radar-filters {
+    margin: 7px 0;
+  }
+  .radar-detail {
+    padding: 12px 16px;
+  }
+  .radar-detail h2 {
+    font-size: 18px;
+    margin: 5px 0;
+  }
+  .radar-detail blockquote {
+    margin: 7px 0 9px;
+    line-height: 1.5;
+    font-size: 14px;
+  }
+  .radar-detail p {
+    margin: 4px 0;
+    line-height: 1.48;
+  }
+  .radar-detail .radar-bar:not(:first-child) {
+    margin: 9px 0 5px;
+    padding-top: 7px;
+  }
+  .radar-detail footer {
+    margin-top: 9px;
+    padding-top: 8px;
+  }
+  .radar-bars {
+    margin-top: 8px;
+  }
+  .radar-bars > div {
+    margin: 4px 0;
+  }
+  .radar-detail > a {
+    -webkit-line-clamp: 1;
+  }
+  .radar-result {
+    padding: 8px;
+  }
+  .radar-detail .radar-bar button {
+    padding: 2px 6px;
+  }
+}
+.radar-search-source {
+  margin-top: 12px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.radar-search-source input {
+  flex: 1 1 220px;
+  max-width: 410px;
+}

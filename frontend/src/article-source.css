@@ -1,0 +1,61 @@
+.article-source { display: grid; gap: 14px; min-width: 0; }
+.article-source form, .article-source-entry, .article-source-status { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; }
+.article-source :is(form, .article-source-entry) > label { flex: 1 1 360px; }
+.article-source label { display: grid; gap: 6px; min-width: 0; }
+.article-source :is(input, select) { width: 100%; min-width: 0; }
+.article-source summary { cursor: pointer; overflow-wrap: anywhere; }
+.article-source-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 34vh; overflow: auto; padding: 10px 0; }
+.article-source-media { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)); gap: 12px; }
+.article-source-media figure { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.article-source-media :is(img, video) { width: 100%; max-height: 210px; object-fit: contain; }
+
+.wa-setup [data-setup-field="source"] > .wa-article-picker,
+.wa-setup [data-setup-field="source"] > .wa-article-pictures {
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 12px 0 0 40px;
+}
+.wa-article-picker .article-source-status p { margin: 0; }
+.article-pick { min-width: 0; font-size: 14px; }
+.article-pick-heading, .article-pick-actions, .article-pick-hint {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px;
+}
+.article-pick-heading { justify-content: space-between; }
+.article-pick-heading h4 { margin: 0; font-size: 16px; }
+.article-pick-actions { color: #c8cdc7; }
+.article-pick-hint, .article-pick > p { margin: 8px 0 12px; line-height: 1.6; color: #c8cdc7; }
+.article-pick [role=alert] { color: #efd09a; }
+.article-pick button, .article-manual button, .wa-article-picker button, .wa-local-source button {
+  font: inherit; color: #eed39e; background: transparent; border: 1px solid #796748;
+  border-radius: 6px; padding: 7px 12px; cursor: pointer; min-height: 34px;
+}
+.article-pick button:enabled:hover, .article-pick button[aria-pressed=true],
+.article-manual button:enabled:hover, .wa-article-picker button:enabled:hover, .wa-local-source button:enabled:hover {
+  background: #403628; border-color: #ddbd7b;
+}
+.article-pick button:disabled, .article-manual button:disabled, .wa-local-source button:disabled { opacity: .55; cursor: default; }
+.article-pick-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(152px, 100%), 1fr)); gap: 10px; margin: 10px 0;
+}
+.article-pick-item { min-width: 0; background: #151b18; border: 1px solid #404640; border-radius: 7px; }
+.article-pick-item[data-picked=true] { border-color: #dfbd7d; background: #342f25; }
+.article-pick-item button { width: 100%; display: block; height: 88px; cursor: zoom-in; padding: 4px; border: 0; }
+.article-pick-item img { width: 100%; height: 100%; object-fit: contain; }
+.article-pick .article-pick-item label { display: flex; align-items: center; gap: 7px; padding: 8px; cursor: pointer; margin: 0; }
+.article-pick .article-pick-item input { flex: none; margin: 0; width: 16px; height: 16px; accent-color: #dfbd7d; }
+.article-pick-item span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.article-pick-original { width: 100%; height: min(62vh, 800px); object-fit: contain; }
+.article-manual { max-width: 1060px; min-width: 0; font-size: 14px; }
+.article-manual :is(input, select) { border-radius: 6px; padding: 10px; border: 1px solid #475049; color: inherit; background: #141b18; }
+.article-manual .article-source-status p { margin: 0; }
+.article-source :is(input,select), .article-source-status p { max-width: 100%; overflow-wrap: anywhere; }
+.article-source > *, .article-source-entry > * { min-width: 0; }
+.article-manual .article-source-media, .wa-article-picker .article-source-media { max-height: 36vh; overflow: auto; }
+.article-manual .article-source-text, .wa-article-picker .article-source-text { max-height: 24vh; }
+.article-manual summary { color: #e6c78f; }
+
+.article-pick { margin-bottom: 12px; }
+.article-pick .pd-dialog { background: #1b211e; color: #e9e9e1; border-color: #485148; }
+.article-pick .pd-dialog-body > .article-pick-actions:first-child { position: sticky; top: 0; background: #1b211e; z-index: 1; padding-bottom: 8px; }
+.article-source-entry > label { margin-bottom: 0; }
+.article-manual .article-source-status, .wa-article-picker .article-source-status { align-items: center; }

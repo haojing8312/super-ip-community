@@ -1,0 +1,102 @@
+.publish-account-picker {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  color: var(--text);
+  font-size: 13px;
+}
+.publish-account-picker * { box-sizing: border-box; }
+.publish-account-picker button { font: inherit; cursor: pointer; }
+.publish-account-picker button:disabled { opacity: .45; cursor: not-allowed; }
+.publish-account-picker :is(button,input,select):focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.publish-account-picker .publish-picker-platforms { display: flex; flex-wrap: wrap; gap: 6px; }
+.publish-account-picker .publish-picker-platforms button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--muted);
+}
+.publish-account-picker .publish-picker-platforms button span { font-size: 11px; font-variant-numeric: tabular-nums; opacity: .85; }
+.publish-account-picker .publish-picker-platforms button:hover { background: var(--field); color: var(--text); }
+.publish-account-picker .publish-picker-platforms button.is-active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.publish-account-picker .publish-picker-filters { display: flex; gap: 8px; min-width: 0; }
+.publish-account-picker .publish-picker-search {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+}
+.publish-account-picker .publish-picker-search:focus-within { border-color: var(--accent); }
+.publish-account-picker .publish-picker-search svg { width: 16px; height: 16px; flex: 0 0 16px; stroke: var(--muted); stroke-width: 1.6; }
+.publish-account-picker .publish-picker-search input {
+  width: 100%; min-width: 0; min-height: 38px; margin: 0; padding: 7px 0; border: 0;
+  border-radius: 0; background: transparent; color: var(--text); font: inherit; box-shadow: none;
+}
+.publish-account-picker .publish-picker-search input::placeholder { color: var(--muted); }
+.publish-account-picker .publish-picker-filters select {
+  width: 120px; max-width: 40%; min-height: 38px; padding: 6px 8px;
+  border: 1px solid var(--line); border-radius: 6px; background: var(--field); color: var(--text); font: inherit;
+}
+.publish-account-picker .publish-picker-selection { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.publish-account-picker .publish-picker-select-all {
+  display: inline-flex; align-items: center; gap: 7px; min-height: 30px; padding: 0;
+  border: 0; background: transparent; color: var(--text); font-size: 12px;
+}
+.publish-account-picker .publish-picker-check {
+  display: grid; place-items: center; width: 16px; height: 16px; border: 1px solid var(--muted);
+  border-radius: 4px; background: var(--field); font-size: 12px; font-weight: 700;
+}
+.publish-account-picker .publish-picker-check.is-checked { border-color: var(--accent); background: var(--accent); color: var(--field); }
+.publish-account-picker .publish-picker-count { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.publish-account-picker .publish-picker-count strong { color: var(--accent); font-variant-numeric: tabular-nums; }
+.publish-account-picker .publish-picker-clear {
+  min-height: 30px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 12px; white-space: nowrap;
+}
+.publish-account-picker .publish-picker-clear:not(:disabled):hover { color: var(--accent); }
+.publish-account-picker .publish-picker-list {
+  display: grid; gap: 7px; max-height: 352px; overflow-y: auto; overscroll-behavior: contain;
+  padding: 3px; margin: -3px; scrollbar-width: thin; scrollbar-color: var(--line) transparent;
+}
+.publish-account-picker .publish-picker-account {
+  display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 68px; padding: 11px;
+  border: 1px solid var(--line); border-radius: 7px; background: var(--field); color: var(--text); cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+.publish-account-picker .publish-picker-account:hover { border-color: var(--muted); }
+.publish-account-picker .publish-picker-account.is-selected { border-color: var(--accent); background: color-mix(in srgb,var(--accent-soft) 70%,var(--field)); }
+.publish-account-picker .publish-picker-account.is-unavailable:not(.is-selected) { cursor: not-allowed; }
+.publish-account-picker .publish-picker-account input {
+  flex: 0 0 16px; width: 16px; height: 16px; min-height: 0; margin: 0; padding: 0; accent-color: var(--accent); cursor: inherit;
+}
+.publish-account-picker .publish-picker-avatar {
+  display: grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px;
+  overflow: hidden; border: 1px solid var(--line); border-radius: 50%; background: var(--surface-raised,var(--surface)); color: var(--accent); font-size: 16px;
+}
+.publish-account-picker .publish-picker-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.publish-account-picker .publish-picker-account-copy { display: grid; flex: 1; min-width: 0; gap: 5px; }
+.publish-account-picker .publish-picker-account-copy strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+.publish-account-picker .publish-picker-account-meta { color: var(--muted); font-size: 11px; line-height: 1.4; overflow-wrap: anywhere; }
+.publish-account-picker .publish-picker-account-reason { color: var(--danger,#e8a6ad); font-size: 11px; line-height: 1.5; overflow-wrap: anywhere; }
+.publish-account-picker .publish-picker-selected-mark { flex: 0 0 auto; color: var(--accent); font-weight: 700; }
+.publish-account-picker .publish-picker-footer { display: grid; gap: 5px; color: var(--muted); font-size: 11px; line-height: 1.55; }
+.publish-account-picker .publish-picker-warning { color: var(--warning,var(--accent)); }
+.publish-account-picker .publish-picker-empty {
+  display: grid; justify-items: center; align-content: center; gap: 9px; min-height: 174px;
+  padding: 24px 14px; border: 1px dashed var(--line); border-radius: 7px; color: var(--muted); text-align: center;
+}
+.publish-account-picker .publish-picker-empty strong { color: var(--text); font-size: 13px; font-weight: 500; }
+.publish-account-picker .publish-picker-empty p { margin: 0; font-size: 12px; line-height: 1.6; }
+.publish-account-picker .publish-picker-empty button { min-height: 30px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 5px; background: var(--field); color: var(--accent); }
+.publish-account-picker .publish-picker-loading { width: 20px; height: 20px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: publish-picker-spin .8s linear infinite; }
+@keyframes publish-picker-spin { to { transform: rotate(360deg); } }

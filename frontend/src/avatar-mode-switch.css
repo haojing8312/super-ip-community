@@ -1,0 +1,5 @@
+.avatar-mode-switch { display:flex; gap:6px; width:max-content; max-width:100%; padding:4px; margin:0 0 16px; border:1px solid var(--app-line, #45443c); border-radius:9px; background:var(--app-field, #161817); }
+.avatar-mode-switch button { padding:9px 18px; border:1px solid transparent; border-radius:6px; background:transparent; color:var(--app-muted, #b0b0a7); font:inherit; cursor:pointer; }
+.avatar-mode-switch button[aria-pressed="true"] { background:var(--app-accent, #dbc38c); color:var(--app-on-accent, #302a1c); }
+.avatar-mode-switch button:focus-visible { outline:2px solid var(--app-accent, #dbc38c); outline-offset:2px; }
+.avatar-mode-switch button:disabled { opacity:.5; cursor:not-allowed; }

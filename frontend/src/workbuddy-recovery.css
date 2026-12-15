@@ -1,0 +1,44 @@
+.lh-workbuddy-recovery {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #d8e4df;
+  border-radius: 10px;
+  background: #f8fbf9;
+  color: #233a38;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.lh-workbuddy-recovery-heading h3 { margin: 2px 0 5px; font-size: 15px; color: inherit; }
+.lh-workbuddy-recovery-heading p,
+.lh-workbuddy-recovery-setup p,
+.lh-workbuddy-recovery-hint { margin: 0; color: #667e79; }
+.lh-workbuddy-recovery-kicker { color: #208371; font-size: 10px; font-weight: 600; }
+.lh-workbuddy-recovery-message { margin: 0; padding: 8px 10px; border: 1px solid #c8e4d7; border-radius: 6px; background: #edf8f1; color: #316e55; }
+.lh-workbuddy-recovery-message.error { border-color: #edc9c0; background: #fff3ee; color: #9b4f44; }
+.lh-workbuddy-recovery-setup { padding: 11px 12px; border: 1px solid #e5d6ba; border-radius: 7px; background: #fff9ee; }
+.lh-workbuddy-recovery-setup strong { color: #765d31; }
+.lh-workbuddy-recovery-setup p { margin-top: 3px; color: #806e4e; }
+.lh-workbuddy-recovery-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lh-page .lh-workbuddy-recovery .lh-workbuddy-recovery-actions button { margin: 0; }
+.lh-workbuddy-recovery-setup .lh-workbuddy-recovery-actions { margin-top: 9px; }
+.lh-workbuddy-recovery-run { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 9px; color: #627975; }
+.lh-workbuddy-recovery-run strong { color: #246f60; }
+.lh-workbuddy-recovery-run p { width: 100%; margin: 0; color: #9b4f44; }
+.lh-workbuddy-recovery-label { display: block; font-size: 11px; font-weight: 600; }
+.lh-workbuddy-recovery textarea { width: 100%; min-height: 130px; max-height: 280px; margin: -7px 0 0; font: inherit; font-size: 11px; line-height: 1.65; overflow: auto; resize: vertical; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lh-workbuddy-recovery-hint { font-size: 11px; }
+
+.reference-clone .lh-reference .lh-workbuddy-recovery { border-color: #51445e; background: #262333; color: #eeeaf5; }
+.reference-clone .lh-reference .lh-workbuddy-recovery-kicker { color: #cba5e9; }
+.reference-clone .lh-reference .lh-workbuddy-recovery-heading p,
+.reference-clone .lh-reference .lh-workbuddy-recovery-hint { color: #b9adca; }
+.reference-clone .lh-reference .lh-workbuddy-recovery-message { border-color: #3c6158; background: #263d38; color: #b7e0ca; }
+.reference-clone .lh-reference .lh-workbuddy-recovery-message.error { border-color: #775061; background: #442d3a; color: #ffc4cd; }
+.reference-clone .lh-reference .lh-workbuddy-recovery-setup { border-color: #685745; background: #3b332d; }
+.reference-clone .lh-reference .lh-workbuddy-recovery-setup strong { color: #efcf9b; }
+.reference-clone .lh-reference .lh-workbuddy-recovery-setup p { color: #d5bfa3; }
+.reference-clone .lh-reference .lh-workbuddy-recovery-run { color: #b9adca; }
+.reference-clone .lh-reference .lh-workbuddy-recovery-run strong { color: #b7e0ca; }
+.reference-clone .lh-reference .lh-workbuddy-recovery-run p { color: #ffc4cd; }

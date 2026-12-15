@@ -1,0 +1,41 @@
+<?svml using="@hypit/markup@1"?>
+<svml>
+<import as="time" from="@hypit/timeline-author@1"/>
+<import as="spatial" from="@hypit/spatial@1"/>
+<import as="asset" from="@hypit/media@1"/>
+<import as="pipeline" from="@hypit/media-operations@1"/>
+<import as="visual" from="@hypit/visual-track@1"/>
+<import as="audio" from="@hypit/audio-track@1"/>
+<import as="text" from="@hypit/text-fine@1"/>
+<import as="film" from="@hypit/film@1"/>
+<import as="render" from="@hypit/html-video@1"/>
+<import as="look" source="./look.svs"/>
+<time:Clock id="clock" frame-rate="25"/>
+<time:Timeline id="program" clock={clock} end="whole.end">
+<time:Window id="whole" from="0f" until="75f"/>
+<time:Window id="hook-window" from="0f" until="35f"/>
+<time:Window id="payoff-window" from="35f" until="75f"/>
+</time:Timeline>
+<spatial:Canvas id="canvas" width="360" height="640"/>
+<spatial:Frame id="picture" within={canvas.bounds} left="0px" top="0px" right="360px" bottom="640px"/>
+<spatial:Frame id="heading" within={canvas.bounds} left="16px" top="36px" right="344px" bottom="146px"/>
+<asset:Video id="host" src="./presenter.mp4"/>
+<asset:Font id="font" src="./font.ttf" weight="400" style="normal"/>
+<pipeline:Normalize id="normalized" source={host} clock={clock} video="primary-moving" audio="default" span-authority="video"/>
+<visual:Track id="footage" timeline={program.timeline}>
+<visual:Clip id="host-item" frame={picture} media={normalized.media} during={program.whole} z="0" fit="cover"/>
+</visual:Track>
+<audio:Track id="voice" timeline={program.timeline}>
+<audio:Clip id="host-audio" source={normalized.media} during={program.whole}/>
+</audio:Track>
+<text:Style id="title-style" recipe={look.text.title} font={font}>
+<text:Stroke color="#17251D" width="2" placement="outside"/>
+<text:Fill color="#FFFFFF"/>
+</text:Style>
+<text:Flow id="hook" within={heading} style={title-style} timeline={program.timeline} during={program.hook-window} z="10" align="center" block-align="center">从自己的业务开始</text:Flow>
+<text:Flow id="payoff" within={heading} style={title-style} timeline={program.timeline} during={program.payoff-window} z="10" align="center" block-align="center">用自己的声音讲清楚</text:Flow>
+<film:Film id="main" canvas={canvas.canvas} timeline={program.timeline} appearance={look.film.main}>
+<film:Track source={footage.visual}/><film:Track source={voice.audio}/><film:Track source={hook.visual}/><film:Track source={payoff.visual}/>
+</film:Film>
+<render:Video id="final" composition={main.composition} timeline={program.timeline}/>
+</svml>

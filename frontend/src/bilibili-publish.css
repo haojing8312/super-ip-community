@@ -1,0 +1,7 @@
+.bili-publish-settings { display: grid; gap: 10px; min-width: 0; }
+.bili-publish-settings .publish-more { margin: 0; }
+.bili-publish-settings .publish-option-fields { margin-top: 10px; }
+.bili-publish-settings .publish-muted { margin: 0; line-height: 1.6; overflow-wrap: anywhere; }
+.bili-publish-settings em { margin-left: 8px; font-size: 12px; }
+.bili-preference-actions { display: flex; flex-wrap: wrap; gap: 14px; }
+.bili-tags label { display: grid; gap: 8px; margin: 10px 0; }

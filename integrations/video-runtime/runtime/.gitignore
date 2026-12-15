@@ -1,0 +1,5 @@
+node_modules/
+browser/
+browser-stage-*/
+node.exe
+NODE-LICENSE

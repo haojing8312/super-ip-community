@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "version": "149.0.7790.0",
+  "remotion": "4.0.519",
+  "platform": "win64",
+  "mode": "headless-shell",
+  "url": "https://storage.googleapis.com/chrome-for-testing-public/149.0.7790.0/win64/chrome-headless-shell-win64.zip",
+  "archive_sha256": "8a112c0e768907ff382ff994dcde35cdbd0e1f5a3a475da93d3a83e3260e78c2",
+  "executable": "browser/chrome-headless-shell-win64/chrome-headless-shell.exe",
+  "executable_sha256": "ec76dc3e69ffab9daddf0bbe7bf0a9e0a034b2d086741a0ae2ef6358a597537b"
+}

@@ -1,0 +1,9 @@
+.photo-generation-estimate { margin: 16px 0; padding: 16px; border: 1px solid rgba(184,155,105,.3); border-radius: 10px; background: rgba(184,155,105,.07); }
+.photo-generation-estimate h4 { margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+.photo-estimate-values { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.photo-estimate-values > div { display: flex; flex-direction: column; gap: 5px; }
+.photo-estimate-values span { font-size: 12px; opacity: .7; }
+.photo-estimate-values strong { font-size: 20px; line-height: 1.4; font-weight: 600; }
+.photo-generation-estimate p { margin: 12px 0 0; font-size: 12px; line-height: 1.7; opacity: .8; }
+.photo-generation-estimate small { display: block; margin-top: 10px; font-size: 12px; opacity: .7; }
+.photo-generation-estimate .photo-estimate-limit { color: #dfab78; opacity: 1; }

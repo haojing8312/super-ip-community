@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "adu-dark-showcase",
+  "revision": "c18521cc792d",
+  "sample": {
+    "kind": "native",
+    "duration": 21.483333333333334,
+    "planning": "assistant-authored semantic selection; not proof of unattended product planning",
+    "video": {
+      "file": "final.mp4",
+      "bytes": 3474889,
+      "sha256": "c8c4f60e74be0e95d2dc6abc8aeff3b52b48858eb4436aa7dbe9a62ee19c36ff"
+    },
+    "poster": {
+      "file": "poster.png",
+      "bytes": 269460,
+      "sha256": "c954ee6e6468685d405170e2eb1db18a0805e11b3b8f21ff7982bc9c6e77f45c"
+    }
+  },
+  "execution_ready": false,
+  "execution_message": "暂时仅支持查看样片，请选择其他剪辑方式。"
+}

@@ -1,0 +1,33 @@
+.local-draft-state {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 30px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--muted);
+  background: var(--surface-raised);
+  font-size: 12px;
+}
+
+.local-draft-state.is-restored,
+.local-draft-state.is-saved {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.local-draft-state.is-error {
+  color: var(--danger, #bd3c45);
+  border-color: color-mix(in srgb, currentColor 45%, var(--line));
+}
+
+.local-draft-state .text-button {
+  flex-shrink: 0;
+  padding: 3px 6px;
+}
+
+@media (max-width: 520px) {
+  .local-draft-state { align-items: flex-start; }
+}

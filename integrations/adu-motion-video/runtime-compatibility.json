@@ -1,0 +1,15 @@
+{
+  "schema": 1,
+  "scope": "Product runtime constraints; upstream bundle and requirements are unchanged",
+  "python": {
+    "tested_interpreter": "CPython 3.12 Windows x64",
+    "constraints": {"opencv-python-headless": "==4.14.0.94"},
+    "reason": "OpenCV 5.0.0.93 imports successfully but lacks CascadeClassifier, causing upstream auto_face to silently select wide-fixed-fallback.",
+    "required_face_api": ["cv2.CascadeClassifier", "cv2.data.haarcascades", "haarcascade_frontalface_default.xml with non-empty classifier"],
+    "evidence": "Actual 720x1280 episode frames at approximately 0,5,10,15,20 seconds detect the presenter using OpenCV 4.14.0.94; old fallback projects are not retroactively approved."
+  },
+  "node": {
+    "lock": "package-lock.json",
+    "native_esm": "Copy only lock-pinned acorn and playwright-core with notices to each native-runtime/node_modules. NODE_PATH alone does not support static ESM import."
+  }
+}

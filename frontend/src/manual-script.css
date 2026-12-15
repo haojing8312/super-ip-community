@@ -1,0 +1,20 @@
+.manual-start-options{display:flex;gap:10px;margin:0 0 18px;flex-wrap:wrap}
+.manual-start-options button{padding:10px 18px;border:1px solid #6c5684;border-radius:8px;background:transparent;color:inherit;cursor:pointer;font:inherit}
+.manual-start-options button[aria-pressed="true"]{background:#64417b;border-color:#b480d6;color:#fff}
+.manual-start-options button:disabled{opacity:.55;cursor:default}
+.reference-clone .lh-reference .manual-script-start{box-sizing:border-box;padding:24px;width:100%;max-width:1060px;max-height:calc(100% - 64px);margin:0 auto;overflow:auto;background:var(--surface-raised,#292a39);color:var(--text,#eeedf4);border:1px solid var(--line,#393647);border-radius:10px}
+.manual-script-start header,.manual-script-start footer{display:flex;align-items:flex-start;justify-content:space-between;gap:24px}
+.manual-script-start header{margin-bottom:22px}
+.manual-script-start h3{margin:0 0 8px;font-size:22px}
+.manual-script-start p{margin:6px 0;color:#beb8ce;line-height:1.7}
+.manual-script-start header>span{white-space:nowrap;color:#dcbcec;border:1px solid #675274;border-radius:20px;padding:5px 12px}
+.manual-script-start label{display:flex;flex-direction:column;gap:9px;margin-bottom:18px;font-weight:600}
+.reference-clone .lh-reference .manual-script-start input,.reference-clone .lh-reference .manual-script-start textarea{box-sizing:border-box;width:100%;padding:13px 14px;color:var(--text,#eeedf4);background:var(--field,#292b38);border:1px solid #665271;border-radius:7px;font:inherit;line-height:1.7}
+.manual-script-start textarea{resize:vertical;min-height:260px;font-weight:400}
+.manual-script-count{text-align:right;color:#bdb6cc;font-size:12px;margin-top:-10px;margin-bottom:18px}
+.manual-script-start footer{border-top:1px solid #494151;padding-top:20px;align-items:center}
+.manual-script-start footer small{color:#aca5ba}
+.manual-script-start footer button{flex:none}
+.manual-script-review .vc-card-head p{margin:6px 0;color:#bdb6cc}
+.manual-script-review .vc-reference-title{margin-bottom:12px}
+.manual-script-review-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:16px}

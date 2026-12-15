@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@hypit/hypit": "0.3.1"
+  },
+  "name": "superip-hypit-runtime"
+}

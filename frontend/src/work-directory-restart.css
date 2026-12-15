@@ -1,0 +1,6 @@
+.workdir-switch-notice{margin:16px 0;padding:16px 18px;border:1px solid #66543a;border-radius:10px;background:#302a20;color:#e9d5ae;line-height:1.6;overflow-wrap:anywhere}
+.workdir-switch-notice.error{border-color:#835252;background:#342728;color:#efc5bf}
+.workdir-switch-notice p{margin:8px 0}
+.workdir-switch-notice ul{margin:10px 0 0;padding-left:22px}
+.workdir-switch-notice li+li{margin-top:6px}
+.workdir-switch-notice code{color:inherit;user-select:all}

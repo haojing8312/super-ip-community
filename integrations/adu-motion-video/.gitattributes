@@ -1,0 +1,3 @@
+# Native manifests verify literal bytes, including two CRLF OFL notices.
+# Disable checkout line-ending conversion for this pinned third-party bundle.
+* -text

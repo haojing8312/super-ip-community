@@ -1,0 +1,112 @@
+/* Desktop workflow: the content viewport owns page scrolling. Panels grow with
+   their content; only documents, media timelines and dialogs scroll internally. */
+.reference-clone[data-entry="workflow"][data-setup-mode="true"] .rc-layout {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.reference-clone[data-entry="workflow"][data-setup-mode="true"] .rc-page-heading[hidden] {
+  display: none;
+}
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"][data-setup-mode="true"] .rc-layout {
+  grid-template-rows: minmax(0, 1fr);
+  padding: 0;
+  gap: 0;
+}
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"][data-setup-mode="true"] .rc-workspace {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"][data-setup-mode="true"] .rc-content {
+  padding: 0;
+  scrollbar-gutter: auto;
+}
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"][data-setup-mode="true"] .rc-page-heading[hidden] {
+  display: none;
+}
+.vc-optional-ai > summary { cursor: pointer; color: var(--app-text); font-size: 14px; line-height: 1.8; }
+.vc-optional-ai > summary > span { margin-left: 14px; color: var(--app-muted); font-size: 13px; }
+.vc-optional-ai[open] > summary { margin-bottom: 16px; }
+.vc-editor-tools, .vc-editor-tools > [role="group"] { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.vc-editor-tools > [role="group"] { gap: 2px; }
+.vc-icon-action { position: relative; display: inline-flex; }
+.app-layout.unified-app .reference-clone .vc-icon-action > button { display: grid; place-items: center; width: 34px; height: 34px; min-height: 34px; padding: 6px; border: 1px solid transparent; border-radius: 7px; color: var(--app-accent); background: transparent; }
+.app-layout.unified-app .reference-clone .vc-icon-action > button:hover:not(:disabled), .app-layout.unified-app .reference-clone .vc-icon-action > button[aria-pressed="true"] { background: var(--app-accent-soft); border-color: var(--app-line-strong); }
+.vc-action-tooltip { display: none; position: absolute; top: calc(100% + 7px); right: 0; z-index: 5; width: max-content; max-width: 270px; padding: 8px 10px; border: 1px solid var(--app-line-strong); border-radius: 6px; color: var(--app-text); background: var(--app-raised); font-size: 12px; line-height: 1.6; pointer-events: none; box-shadow: 0 4px 12px #0003; }
+.vc-icon-action:hover .vc-action-tooltip, .vc-icon-action:focus-within .vc-action-tooltip { display: block; }
+.vc-stream-status { padding: 0 0 8px; font-size: 12px; color: var(--app-accent); }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .vc-reference-review-grid .vc-card .vc-card-head { min-height: 60px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] {
+  --rc-focus: var(--app-accent);
+  min-width: 0;
+}
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-layout {
+  grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 8px;
+}
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-sidebar {
+  display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: center; gap: 14px; padding: 8px 12px; border-radius: 10px;
+}
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-sidebar-heading { align-items: flex-start; flex-direction: column; gap: 3px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-sidebar-heading h1 { font-size: 15px; line-height: 22px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-start-task { min-height: 28px; padding: 3px 8px; border-radius: 5px; font-size: 12px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-step-nav { padding: 0; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-step-list { gap: 4px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-step { min-height: 44px; padding: 8px 5px; border-radius: 7px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-step-number { font-style: normal; font-size: 13px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-step-label { font-size: 13px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-workspace { padding: 12px 16px 0; min-width: 0; border-radius: 10px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-page-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 10px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-page-heading h2 { font-size: 20px; line-height: 28px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-page-heading p { margin: 0; font-size: 13px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-content {
+  overflow: auto; scrollbar-gutter: stable; scrollbar-width: auto; scrollbar-color: #998363 #1b1e1f; padding: 0 8px 0 0;
+}
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-content::-webkit-scrollbar { width: 12px; height: 12px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-content::-webkit-scrollbar-thumb { border: 3px solid #1b1e1f; border-radius: 8px; background: #998363; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] :is(.learning-workflow-content,.production-workflow-content,.lh-page.lh-reference,.lh-copy-workspace,.vc-page.vc-reference,.vc-extraction,.vc-reference-rewrite,.pd-studio) {
+  height: auto; max-height: none; min-height: 0; overflow: visible; flex: none; min-width: 0;
+}
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .workflow-source-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-bottom: 14px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .manual-start-options { margin: 0; gap: 4px; flex-wrap: nowrap; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .manual-start-options button { min-height: 38px; padding: 7px 12px; font-size: 13px; white-space: nowrap; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .lh-tabs { margin: 0; height: auto; min-height: 38px; padding: 0 4px; gap: 4px; flex: none; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .lh-tabs button { height: auto; min-height: 38px; padding: 7px 14px; font-size: 13px; }
+
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .vc-extract-grid { grid-template-columns: minmax(280px, .7fr) minmax(0, 1.3fr); align-items: stretch; padding: 0; gap: 16px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] :is(.vc-extract-grid > .panel.vc-card,.vc-reference-review-grid > .panel.vc-card) { overflow: visible; height: auto; min-width: 0; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] :is(.vc-extract-grid .vc-card-body,.vc-original-body,.vc-reference-review-grid .vc-card-body) { overflow: visible; height: auto; max-height: none; min-width: 0; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .vc-reference-source-fields { margin-top: 6px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .vc-card .vc-card-head { padding: 14px 16px 12px; min-height: 46px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] :is(.vc-original-editor,.vc-reference-script,.vc-editor-body) {
+  flex: none; width: 100%; height: clamp(320px, 44dvh, 640px); min-height: 320px; max-height: none; padding: 16px 18px; resize: vertical; overflow: auto;
+  font-size: 15px; line-height: 1.9; scrollbar-width: auto; scrollbar-color: #998363 #16191a;
+}
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .vc-original-actions { position: sticky; bottom: 0; z-index: 2; flex-wrap: wrap; margin-top: 12px; padding: 10px 0; background: var(--app-panel); border-top: 1px solid var(--app-line); }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] :is(.vc-original-actions button,.vc-reference-editor-foot button) { min-height: 40px; font-size: 14px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .vc-reference-review-grid { min-height: 0; flex: none; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] :is(.lh-workspace,.lh-input-pane,.lh-form-body,.lh-form-fields,.lh-brain-library,.lh-brain-list,.lh-topics-form,.lh-marketing-form,.manual-script-start) {
+  height: auto; max-height: none; overflow: visible; min-height: 0;
+}
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .lh-form-fields { flex: none; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .lh-form-actions { position: static; padding: 16px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .lh-field textarea { min-height: 130px; resize: vertical; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .manual-script-start { max-width: none; padding: 20px 24px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .manual-script-start textarea { min-height: 320px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] :is(.pd-narration-layout,.pd-two-column) { height: auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .pd-final-script pre { max-height: none; overflow: visible; }
+
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-footer { margin: 0; padding: 10px 0; border-top: 1px solid var(--app-line); }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-step-marker { display: none; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-footer-row { margin: 0; grid-template-columns: 96px minmax(0, 1fr) minmax(108px, auto); }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] :is(.rc-previous,.rc-next) { min-height: 40px; font-size: 14px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-artifact { justify-content: flex-start; border: 0; background: transparent; font-size: 12px; }
+.app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] :is(button,input,textarea,select,summary,a):focus-visible { outline-color: var(--app-accent); }
+
+@media (max-width: 1250px) {
+  .app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-sidebar { grid-template-columns: 112px minmax(0,1fr); gap: 6px; padding: 8px; }
+  .app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-step { grid-template-columns: minmax(0,1fr); text-align: center; }
+  .app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .rc-step-number { display: none; }
+  .app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .workflow-source-toolbar { gap: 8px; }
+  .app-layout.unified-app[data-page="video_copy"] .reference-clone[data-entry="workflow"] .lh-tabs button { padding-inline: 10px; }
+}

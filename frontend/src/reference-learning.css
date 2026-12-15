@@ -1,0 +1,170 @@
+/* Reference workflow only. The existing learning workspace remains available. */
+.reference-clone .lh-page.lh-reference {
+  --surface: #222430; --surface-raised: #292a39; --canvas: transparent;
+  --field: #292b38; --text: #eeedf4; --muted: #9c9fad; --line: #393647;
+  --accent: #c38ce8; --accent-soft: #46324f; --danger: #ff9a9f;
+  position: relative; height: 100%; min-height: 0; max-width: none; width: 100%;
+  padding: 16px 17px 12px; margin: 0; border: 0; border-radius: 0;
+  background: transparent; color: var(--text); font-size:var(--ui-control-size,11px); overflow: hidden;
+}
+.reference-clone .lh-reference :is(button,input,textarea,select,a):focus-visible { outline-color: #d8b0f6; outline-offset: 2px; }
+.reference-clone .lh-reference :is(input,textarea,select) {
+  min-height: 32px; padding: 7px 9px; border: 1px solid #363443; border-radius: 4px;
+  color: #ecebf2; background: #ffffff04; font-size:var(--ui-control-size,11px); line-height: 1.55; box-shadow: none;
+}
+.reference-clone .lh-reference input::placeholder,.reference-clone .lh-reference textarea::placeholder { color: #9395a5; font-weight: 400; }
+.reference-clone .lh-reference select option { background: #292a38; color: #eeeaf5; }
+.reference-clone .lh-reference textarea { resize: vertical; }
+.app-layout[data-page] .reference-clone .lh-reference .primary {
+  min-height: 31px; padding: 6px 12px; border: 0; border-radius: 5px; font-size:var(--ui-control-size,11px);
+  color: #fff; background: linear-gradient(105deg,#de83f5,#a65dfb 50%,#315aff); box-shadow: 0 3px 12px #6d46da24;
+}
+.app-layout[data-page] .reference-clone .lh-reference .primary:hover:not(:disabled) { background: linear-gradient(105deg,#e496fa,#b06bff 50%,#456aff); }
+.app-layout[data-page] .reference-clone .lh-reference .primary:disabled { opacity: .5; background: linear-gradient(105deg,#ba72cd,#8b51d3 50%,#3556cf); color: #f1e9fa; }
+.app-layout[data-page] .reference-clone .lh-reference .secondary { min-height: 30px; padding: 5px 10px; font-size:var(--ui-control-size,11px); background: #2c2c3b; color: #ded7eb; border-color: #494057; }
+.reference-clone .lh-header-action { padding: 2px 0; border: 0; background: transparent; color: #a7a9b9; font-size:var(--ui-label-size,10px); }
+.reference-clone .lh-header-action:hover { color: #f3eff8; }
+.reference-clone .lh-reference .lh-tabs { height: 40px; min-height: 40px; padding: 4px; gap: 15px; margin: 0 0 18px; border: 0; border-radius: 11px; background: #1d1f2cb0; }
+.reference-clone .lh-reference .lh-tabs button { height: 30px; min-width: 67px; margin: 0; padding: 5px 12px; border: 0; border-radius: 8px; font-size:var(--ui-label-size,10px); font-weight: 400; color: #a0a3b0; }
+.reference-clone .lh-reference .lh-tabs button:hover { color: #f0eafa; background: #49364f70; }
+.reference-clone .lh-reference .lh-tabs button.selected { color: #fff; background: linear-gradient(100deg,#6d487f,#353251); font-weight: 600; box-shadow: 0 0 8px #af71d222; }
+.reference-clone .lh-reference .lh-workspace { display: block; width: 100%; flex: 1; min-height: 0; border: 0; border-radius: 0; background: transparent; overflow: hidden; }
+.reference-clone .lh-reference .lh-input-pane { height: 100%; border: 0; border-radius: 14px; background: transparent; }
+.reference-clone .lh-reference .lh-form-body { display: flex; flex-direction: column; padding: 0; overflow: auto; scrollbar-color: #695376 transparent; }
+.reference-clone .lh-reference :is(.lh-topics-form,.lh-marketing-form) { display: flex; flex: 1; min-height: 0; flex-direction: column; }
+.reference-clone .lh-reference .lh-form-fields { display: grid; flex: 1; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 14px 12px; min-height: 0; padding: 17px 16px 10px; border-radius: 14px; background: #171a25a3; }
+.reference-clone .lh-reference .lh-field { display: flex; flex-direction: column; margin: 0; min-height: 0; }
+.reference-clone .lh-reference .lh-field > span { gap: 3px; margin-bottom: 6px; font-size:var(--ui-label-size,10px); font-weight: 400; }
+.reference-clone .lh-reference .lh-field em { order: -1; font-size: 0; color: #f18491; }
+.reference-clone .lh-reference .lh-field em::after { content: '*'; font-size:var(--ui-control-size,11px); }
+.reference-clone .lh-reference .lh-field small { margin-top: 2px; color: #aaadbc; font-size:var(--ui-label-size,10px); text-align: right; line-height: 14px; }
+.reference-clone .lh-reference .lh-topics-form .lh-form-fields { grid-template-rows: auto auto minmax(100px,1fr); }
+.reference-clone .lh-reference .lh-topics-form .lh-field:first-child,.reference-clone .lh-reference .lh-topics-form .lh-field:last-child { grid-column: 1 / -1; }
+.reference-clone .lh-reference .lh-topics-form textarea { flex: 1; min-height: 80px; }
+.reference-clone .lh-reference .lh-marketing-form .lh-form-fields { grid-template-rows: auto auto minmax(80px,1fr) auto; }
+.reference-clone .lh-reference .lh-marketing-form .lh-field:last-child { grid-column: 1 / -1; }
+.reference-clone .lh-reference .lh-marketing-form textarea { flex: 1; min-height: 64px; height: 80px; }
+.reference-clone .lh-reference .lh-form-actions { display: flex; flex: none; min-height: 42px; align-items: flex-end; justify-content: flex-end; gap: 16px; padding-top: 12px; }
+.reference-clone .lh-reference .lh-form-actions .lh-submit { position: static; width: auto; min-width: 110px; display: flex; gap: 6px; justify-content: center; box-shadow: none; }
+.reference-clone .lh-reference .lh-submit img { width: 12px; height: 12px; filter: invert(1); }
+.reference-clone .lh-reference .lh-save-state { display: none; }
+.reference-clone .lh-reference .lh-brain-workspace { display: grid; grid-template-columns: minmax(0,.88fr) minmax(0,1.08fr); align-items: start; gap: 18px; padding-bottom: 28px; overflow: auto; }
+.reference-clone .lh-reference .lh-brain-workspace .lh-input-pane { height: auto; min-height: 100%; background: #171a2570; }
+.reference-clone .lh-reference .lh-brain-workspace .lh-pane-heading { padding: 17px 16px 0; min-height: 34px; border: 0; }
+.reference-clone .lh-reference .lh-brain-workspace .lh-pane-heading h2 { margin: 0; font-size:var(--ui-body-size,12px); letter-spacing: 0; }
+.reference-clone .lh-reference .lh-brain-workspace .lh-form-body { flex: none; padding: 0 16px 16px; overflow: visible; }
+.reference-clone .lh-reference .lh-brain-intro { margin: 13px 0 18px; font-size:var(--ui-label-size,10px); color: #a1a3b2; line-height: 1.7; }
+.reference-clone .lh-reference .lh-brain-workspace .lh-field { margin-bottom: 16px; }
+.reference-clone .lh-reference .lh-mode-label { display: block; margin: 0 0 7px; font-size:var(--ui-label-size,10px); }
+.reference-clone .lh-reference .lh-mode-options { display: grid; gap: 8px; margin: 0; }
+.reference-clone .lh-reference .lh-mode-options button { min-height: 60px; border: 1px solid #665078; border-radius: 13px; padding: 10px 12px; background: linear-gradient(100deg,#3f2d4f,#282740); color: #efebf4; }
+.reference-clone .lh-reference .lh-mode-options button.selected { border-color: #a17cb9; background: linear-gradient(100deg,#533861,#2a2842); }
+.reference-clone .lh-reference .lh-mode-options strong { font-size:var(--ui-control-size,11px); font-weight: 600; }
+.reference-clone .lh-reference .lh-mode-options small { color: #a9a0bb; font-size:var(--ui-caption-size,9px); line-height: 1.6; margin-top: 5px; }
+.reference-clone .lh-reference .lh-brain-extras { margin: 10px 0 0; }
+.reference-clone .lh-reference .lh-brain-extras > button { font-size:var(--ui-caption-size,9px); color: #aba0b9; }
+.reference-clone .lh-reference #lh-brain-extra-fields:not([hidden]) { padding-top: 12px; }
+.reference-clone .lh-reference .lh-brain-actions { position: static; display: flex; gap: 8px; padding: 13px 0 0; background: transparent; box-shadow: none; }
+.reference-clone .lh-reference .lh-brain-actions .primary { flex: 1; }
+.reference-clone .lh-reference .lh-brain-library { display: flex; flex-direction: column; height: 100%; min-height: 200px; max-height: 100%; margin: 0; padding: 17px 16px 14px; border: 0; border-radius: 14px; background: #171a257d; }
+.reference-clone .lh-reference .lh-brain-library .lh-section-label { margin-bottom: 12px; }
+.reference-clone .lh-reference .lh-brain-library .lh-section-label h3 { font-size:var(--ui-label-size,10px); }
+.reference-clone .lh-reference .lh-brain-library .lh-section-label > span { font-size:var(--ui-caption-size,9px); color: #a2a0af; }
+.reference-clone .lh-reference .lh-brain-library-items { display: grid; gap: 10px; overflow: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: #745584 transparent; }
+.reference-clone .lh-reference .lh-brain-item { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 8px; margin: 0; padding: 12px; border: 1px solid #292736; border-radius: 13px; background: #191c2859; }
+.reference-clone .lh-reference .lh-brain-item.selected { background: #31283c; border-color: #725180; }
+.reference-clone .lh-reference .lh-brain-item > button:first-child { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0; color: #f5f1f8; }
+.reference-clone .lh-reference .lh-brain-item strong { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size:var(--ui-control-size,11px); font-weight: 600; }
+.reference-clone .lh-reference .lh-brain-item small { margin-top: 3px; color: #9c9aa9; font-size:var(--ui-caption-size,9px); }
+.reference-clone .lh-reference .lh-brain-avatar { display: grid; place-items: center; flex: 0 0 33px; height: 33px; border-radius: 12px; background: linear-gradient(145deg,#d48af1,#7956ef); color: #fff; font-size:var(--ui-section-size,14px); font-weight: 600; }
+.reference-clone .lh-reference .lh-brain-mode { padding: 0 5px; border-radius: 7px; border: 1px solid #796194; color: #cdb3eb; font-size:var(--ui-caption-size,8px); font-weight: 400; white-space: nowrap; }
+.reference-clone .lh-reference .lh-brain-analyze { align-self: center; border: 0; border-radius: 14px; padding: 3px 10px; background: linear-gradient(110deg,#d482ef,#635bfa); color: #fff; font-size:var(--ui-caption-size,9px); }
+.reference-clone .lh-reference .lh-brain-delete { padding: 4px 0; color: #ec8e95; }
+.reference-clone .lh-reference .lh-brain-delete img { display: block; width: 11px; height: 11px; filter: invert(70%) sepia(30%) saturate(1200%) hue-rotate(300deg); }
+.reference-clone .lh-reference .lh-brain-homepage { grid-column: 1 / -1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; margin: 3px 0 0; padding: 5px 8px; border-radius: 5px; background: #ffffff04; color: #9995a6; font-size:var(--ui-caption-size,9px); }
+.reference-clone .lh-reference .lh-text-button { color: #c3a5e7; font-size:var(--ui-label-size,10px); }
+.reference-clone .lh-reference .lh-text-button:hover:not(:disabled) { color: #e6d3ff; }
+.reference-clone .lh-reference .lh-alert { padding: 8px 10px; margin: 0 0 10px; border: 1px solid #4a415c; border-radius: 6px; background: #2a283b; color: #d9cce9; font-size:var(--ui-control-size,11px); }
+.reference-clone .lh-reference .lh-alert.error { background: #482c38; border-color: #785061; color: #ffc1c6; }
+.reference-clone .lh-reference .lh-samples-editor { border-color: #40394b; color: #c7bdd3; }
+.reference-clone .lh-reference .lh-samples-editor summary,.reference-clone .lh-reference .lh-samples-editor p { color: #b1a7c0; }
+.reference-clone .lh-reference .lh-sample-kind button { background: #2c2a3c; color: #bbb0cd; border-color: #4a3d5a; }
+.reference-clone .lh-reference .lh-sample-kind button.selected { background: #58416b; color: #f5edf9; }
+.reference-clone .lh-reference .lh-added-samples li { border-color: #443c50; color: #c6b9d3; }
+.reference-clone .lh-reference .lh-added-samples button { color: #e8b4bf; }
+.reference-clone .lh-reference .lh-reference-results { position: fixed; inset: 80px 24px 100px 209px; width: min(700px,calc(100vw - 280px)); height: min(620px,calc(100dvh - 180px)); max-width: none; max-height: none; margin: auto; padding: 0; border: 1px solid #373043; border-radius: 12px; color: #eeebf5; background: #1b1d2a; box-shadow: 0 15px 60px #0006; overflow: hidden; }
+.reference-clone .lh-reference .lh-reference-results[open] { display: flex; flex-direction: column; }
+.lh-reference-results::backdrop { background: #14132242; backdrop-filter: blur(2px); }
+.reference-clone .lh-reference .lh-result-close { position: absolute; top: 12px; right: 15px; z-index: 2; padding: 3px; border: 0; background: transparent; color: #c6bbd4; font-size:var(--ui-label-size,10px); }
+.reference-clone .lh-reference .lh-reference-results .lh-result-pane { min-height: 0; flex: 1; background: transparent; }
+.reference-clone .lh-reference .lh-result-pane .lh-pane-heading { min-height: 49px; padding: 16px 20px 10px; border: 0; }
+.reference-clone .lh-reference .lh-result-pane .lh-kicker { color: #e6ddf0; font-size:var(--ui-body-size,12px); font-weight: 600; }
+.reference-clone .lh-reference .lh-result-pane .lh-pane-heading h2 { display: none; }
+.reference-clone .lh-reference .lh-result-pane .lh-pane-heading .lh-status { margin-right: 35px; padding: 2px 5px; }
+.reference-clone .lh-reference .lh-run-meta { padding: 3px 20px 10px; border-color: #312c40; color: #9890aa; font-size:var(--ui-caption-size,9px); }
+.reference-clone .lh-reference .lh-results { padding: 14px 20px 0; scrollbar-color: #9a6de2 transparent; }
+.reference-clone .lh-reference .lh-opportunity,.reference-clone .lh-reference .lh-analysis { padding: 13px; margin-bottom: 14px; border: 1px solid #292736; border-radius: 9px; background: #1b1c28; }
+.reference-clone .lh-reference .lh-opportunity > span,.reference-clone .lh-reference .lh-opportunity p,.reference-clone .lh-reference .lh-analysis p { color: #c5bdcf; font-size:var(--ui-label-size,10px); }
+.reference-clone .lh-reference .lh-analysis h3 { font-size:var(--ui-control-size,11px); }
+.reference-clone .lh-reference .lh-section-label h3 { font-size:var(--ui-control-size,11px); }
+.reference-clone .lh-reference .lh-topic-list { gap: 8px; padding-bottom: 14px; }
+.reference-clone .lh-reference .lh-topic { position: relative; grid-template-columns: 20px minmax(0,1fr); gap: 9px; padding: 10px 12px; border-color: #292736; background: #1b1c28; border-radius: 12px; }
+.reference-clone .lh-reference .lh-topic:hover,.reference-clone .lh-reference .lh-topic.selected { background: #3b2d4b; border-color: #806090; }
+.reference-clone .lh-reference .lh-topic input { position: absolute; width: 14px; height: 14px; right: 12px; top: 10px; min-height: 0; margin: 0; accent-color: #bd8bea; }
+.reference-clone .lh-reference .lh-topic-index { display: grid; place-items: center; width: 20px; height: 20px; margin-top: 3px; border-radius: 50%; background: linear-gradient(130deg,#c385ed,#6e53e8); color: #fff; font-size:var(--ui-control-size,11px); }
+.reference-clone .lh-reference .lh-topic-copy { gap: 2px; padding-right: 16px; }
+.reference-clone .lh-reference .lh-topic-copy > strong { font-size:var(--ui-control-size,11px); line-height: 1.6; }
+.reference-clone .lh-reference .lh-topic-copy > span { font-size:var(--ui-caption-size,9px); color: #b3a9c1; }
+.reference-clone .lh-reference .lh-topic-copy em { color: #aea0be; font-size:var(--ui-caption-size,9px); }
+.reference-clone .lh-reference .lh-result-footer { flex: none; gap: 10px; margin: auto -20px 0; padding: 12px 20px; border-color: #373044; background: #242131; box-shadow: 0 -8px 15px #191724b3; }
+.reference-clone .lh-reference .lh-result-footer p { color: #a49aae; }
+.reference-clone .lh-reference .lh-word-options button { min-width: 45px; padding: 4px 7px; border-color: #494055; background: #2a2738; color: #bdb1cf; font-size:var(--ui-label-size,10px); }
+.reference-clone .lh-reference .lh-word-options button.selected { background: #68487f; border-color: #aa78c9; color: #fff; }
+.reference-clone .lh-reference .lh-candidate-tabs { margin: 0 -20px; padding: 0 12px; border-color: #45374f; }
+.reference-clone .lh-reference .lh-candidate-tabs button { color: #ccc0dc; }
+.reference-clone .lh-reference .lh-candidate-tabs button.selected { background: #3c2f4b; border-color: #b885de; }
+.reference-clone .lh-reference .lh-candidate-tabs button > span,.reference-clone .lh-reference .lh-candidate-tabs small { color: #aaa0bd; }
+.reference-clone .lh-reference .lh-candidate-document { padding: 18px 0; }
+.reference-clone .lh-reference .lh-candidate-document h3 { font-size:var(--ui-section-size,14px); }
+.reference-clone .lh-reference .lh-candidate-document pre { font-size:var(--ui-body-size,12px); line-height: 1.85; }
+.reference-clone .lh-reference .lh-candidate-notes { border-color: #3d344b; color: #baafc9; }
+.reference-clone .lh-reference .lh-status { color: #b5a9c4; border-color: #51445e; background: #2e283b; }
+.reference-clone .lh-reference .lh-status.completed { color: #96e0c9; border-color: #43655e; background: #273b3a; }
+.reference-clone .lh-reference .lh-status.failed,.reference-clone .lh-reference .lh-status.interrupted { color: #f6aeb8; border-color: #785060; background: #472d3a; }
+.reference-clone .lh-reference .lh-generating > p,.reference-clone .lh-reference .lh-empty p,.reference-clone .lh-reference .lh-empty h3 { color: #b4a9c5; }
+.reference-clone .lh-reference .lh-generating { margin: 16px 25px 22px; }
+.reference-clone .lh-reference .lh-generating h3 { color: #f0eaf6; }
+.reference-clone .lh-reference .lh-generating > p { font-size:var(--ui-control-size,11px); }
+.reference-clone .lh-reference .lh-activity { border-color: #383246; background: #1d1e2b; }
+.reference-clone .lh-reference .lh-activity-heading { border-color: #373145; color: #dfd5eb; }
+.reference-clone .lh-reference .lh-activity-heading span { color: #bb9ad8; }
+.reference-clone .lh-reference .lh-generating .lh-activity-heading span::before { background: #b882e8; }
+.reference-clone .lh-reference .lh-activity-list { scrollbar-color: #75558c transparent; }
+.reference-clone .lh-reference .lh-activity-list li { border-color: #312c3c; color: #d2c9de; }
+.reference-clone .lh-reference .lh-activity-list li[data-code="tool_error"],.reference-clone .lh-reference .lh-activity-list li[data-code="schema_validation"],.reference-clone .lh-reference .lh-activity-list li[data-code="failed"] { color: #f1b4ba; }
+.reference-clone .lh-reference .lh-activity-list time,.reference-clone .lh-reference .lh-activity-empty { color: #958aa7; }
+.reference-clone .lh-reference .lh-activity-notice { border-color: #493b4b; color: #dfc59e; }
+.reference-clone .lh-reference .lh-activity-history > summary { color: #c1a0df; }
+.reference-clone .lh-reference .lh-progress-line { background: #342c43; }
+.reference-clone .lh-reference .lh-progress-line::before { background: #b882e8; }
+.reference-clone .lh-reference .lh-coverage-summary { background: #293b3a; border-color: #3c5d56; }
+.reference-clone .lh-reference .lh-coverage-summary strong,.reference-clone .lh-reference .lh-coverage-summary p { color: #abd5c8; }
+.reference-clone .lh-reference .lh-scope-warning { color: #e5c794; border-color: #685e48; }
+.reference-clone .lh-reference .lh-review-notes,.reference-clone .lh-reference .lh-limitations { color: #dfc59e; background: #3c3428; border-color: #65513e; }
+.reference-clone .lh-reference .lh-review-notes > ul { border-color: #65513e; }
+.reference-clone .lh-reference .lh-findings,.reference-clone .lh-reference .lh-evidence { border-color: #483e55; }
+.reference-clone .lh-reference .lh-findings > summary,.reference-clone .lh-reference .lh-evidence > summary { background: #2d2739; color: #c7b8dc; }
+.reference-clone .lh-reference .lh-findings > div,.reference-clone .lh-reference .lh-sample-evidence details { border-color: #473b53; }
+.reference-clone .lh-reference .lh-findings blockquote { color: #d5c7e3; border-color: #9d77b5; }
+.reference-clone .lh-reference .lh-sample-content p,.reference-clone .lh-reference .lh-sample-content a,.reference-clone .lh-reference .lh-sample-evidence summary small,.reference-clone .lh-reference .lh-findings small { color: #baa8cd; }
+.reference-clone .lh-reference .lh-drawer-backdrop { background: #11101a80; }
+.reference-clone .lh-reference .lh-drawer { background: #222330; color: #e6dfef; box-shadow: -10px 0 30px #0004; }
+.reference-clone .lh-reference .lh-history-list > button { background: #2c293c; color: #e4d9f1; border-color: #51445e; }
+.reference-clone .lh-reference .lh-history-list > button.selected { background: #493652; border-color: #9e75b4; }
+.reference-clone .lh-reference .lh-history-list small { color: #b9a8c8; }
+@media (max-height: 620px) {
+  .reference-clone .lh-page.lh-reference { padding-top: 12px; }
+  .reference-clone .lh-reference .lh-tabs { margin-bottom: 14px; }
+  .reference-clone .lh-reference .lh-form-fields { gap: 11px 12px; padding-top: 14px; }
+  .reference-clone .lh-reference .lh-brain-workspace { padding-bottom: 4px; }
+}

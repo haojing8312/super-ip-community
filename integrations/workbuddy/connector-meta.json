@@ -1,0 +1,20 @@
+{
+  "name": "超级 IP 工作台",
+  "name_zh": "超级 IP 工作台",
+  "name_en": "Super IP Workbench",
+  "description": "复用客户端会话，管理IP和计划，发现对标，保存选题及可审核的稿件版本。",
+  "description_zh": "复用客户端会话，管理IP和计划，发现对标，保存选题及可审核的稿件版本。",
+  "description_en": "Use the desktop session for content, IP drafts, benchmark discovery and evidence-backed analysis.",
+  "source": "super-ip-workbench",
+  "type": "mcp",
+  "version": "0.5.0",
+  "minWorkbuddyVersion": "4.24.0",
+  "examples_zh": [
+    "列出我工作台里的内容工作区",
+    "查看这个工作区最近一次扫描是否完成"
+  ],
+  "examples_en": [
+    "List my content workspaces",
+    "Check the latest scan job in this workspace"
+  ]
+}

@@ -1,0 +1,28 @@
+# Super IP Workbench · Community
+
+Plan topics, write scripts, edit video and turn audience questions into your next post. This Windows desktop workspace keeps projects on your machine. The interface is primarily in Chinese.
+
+![Workbench](images/workbench.png)
+
+## Start with one script
+
+Use Windows 10/11 x64 with a writable E: drive. Install PowerShell 7, Git, uv, Node.js 22+ with npm, and WebView2. Add FFmpeg and FFprobe for video. Setup prepares a Python 3.12 environment.
+
+```powershell
+git clone https://github.com/haojing8312/super-ip-community.git E:\super-ip-community
+Set-Location E:\super-ip-community
+pwsh -NoProfile -File .\setup.ps1
+.\start.cmd
+```
+
+Choose a signed-in CodeBuddy Code or Codex CLI in 设置中心 → AI 与视频工具. Set your account profile in 我的 IP, then draft a script in 选题与稿件. You can write without media API keys. Connect your own providers when you need them. AI and media services may receive inputs and charge fees.
+
+Two built-in editing styles support portrait and landscape. Import supported personal MotionGit packages locally without sharing the original file. Review the finished work before publishing.
+
+This source preview excludes the hosted service and the separately distributed native customer support runtime. [Setup and limitations in Chinese](quickstart.md).
+
+## License
+
+Source available under the [Super IP Community Source License 1.0](../LICENSE). Personal use, monetizing your creative output and internal use are permitted. Selling or white-labeling the software, or operating a commercial service that exposes its functionality to others, requires separate written authorization. The Chinese license controls. [Third-party notices](../THIRD_PARTY.md).
+
+[Report a bug](https://github.com/haojing8312/super-ip-community/issues/new?template=bug.yml) · [Security](../SECURITY.md) · [Chinese overview](../README.md)

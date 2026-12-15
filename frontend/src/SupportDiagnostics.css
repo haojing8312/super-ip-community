@@ -1,0 +1,11 @@
+.diagnostic-panel { max-width:760px; padding:24px; border:1px solid var(--border,#59564c); border-radius:12px; background:var(--surface,#292a2d); }
+.diagnostic-panel > p { color:var(--muted,#c4c0b5); line-height:1.7; margin:0 0 20px; }
+.diagnostic-panel label { display:grid; gap:8px; margin:18px 0; font-size:14px; }
+.diagnostic-panel :is(input,select) { width:100%; min-height:42px; box-sizing:border-box; padding:8px 12px; background:var(--input-bg,#222326); color:var(--text,#eee9df); border:1px solid var(--border,#59564c); border-radius:6px; }
+.diagnostic-panel details { margin:22px 0; color:var(--muted,#c4c0b5); font-size:13px; line-height:1.7; }
+.diagnostic-panel summary { cursor:pointer; }
+.diagnostic-actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:20px; }
+.diagnostic-panel [role=alert] { color:var(--danger,#f0a99b); margin-top:16px; }
+.diagnostic-panel [role=status] { margin-top:16px; }
+.diagnostic-panel .diagnostic-sensitive-consent { display:flex; align-items:flex-start; gap:10px; }
+.diagnostic-panel .diagnostic-sensitive-consent input { width:16px; height:16px; min-height:16px; padding:0; flex:0 0 16px; margin-top:4px; accent-color:#dec28d; }

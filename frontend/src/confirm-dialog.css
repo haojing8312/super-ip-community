@@ -1,0 +1,46 @@
+/* The dialog is portalled outside .app-layout; own all of its presentation. */
+.app-confirm-dialog {
+  box-sizing: border-box;
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 0 24px 80px #0005;
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-family: inherit;
+  text-align: left;
+  animation: confirm-enter 140ms ease-out;
+}
+.app-confirm-dialog::backdrop { background: #060b1280; backdrop-filter: blur(4px); }
+.app-confirm-content { padding: 28px 28px 24px; }
+.app-confirm-dialog .app-confirm-context { margin: 0 0 10px; font-size: 12px; line-height: 1.5; color: var(--accent); }
+.app-confirm-dialog h2 { margin: 0 0 12px; font-size: 21px; font-weight: 600; line-height: 1.45; letter-spacing: -.3px; color: var(--text); text-wrap: initial; overflow-wrap: anywhere; }
+.app-confirm-dialog .app-confirm-message { margin: 0; font-size: 14px; line-height: 1.85; color: var(--muted); white-space: pre-wrap; overflow-wrap: anywhere; }
+.app-confirm-summary { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin:20px 0 0; padding:16px; border:1px solid var(--line); border-radius:10px; background:var(--field); }
+.app-confirm-summary > div { min-width:0; }
+.app-confirm-summary dt { color:var(--muted); font-size:12px; line-height:1.5; }
+.app-confirm-summary dd { margin:6px 0 0; color:var(--text); font-size:20px; font-weight:600; line-height:1.4; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.app-confirm-details { display: grid; gap: 10px; margin: 20px 0 0; padding: 16px 18px 16px 38px; border: 1px solid var(--line); border-radius: 10px; background: var(--field); color: var(--text); font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.app-confirm-details li { padding-left: 4px; }
+.app-confirm-details li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.app-confirm-dialog .app-confirm-note { margin: 16px 0 0; font-size: 12px; line-height: 1.7; color: var(--muted); overflow-wrap: anywhere; }
+.app-confirm-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; padding: 18px 28px; border-top: 1px solid var(--line); }
+.app-confirm-dialog .app-confirm-button { display: inline-flex; justify-content: center; align-items: center; min-height: 42px; max-width: 100%; margin: 0; padding: 10px 17px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: var(--surface-raised); box-shadow: none; font: inherit; font-size: 14px; font-weight: 600; line-height: 1.5; cursor: pointer; white-space: normal; overflow-wrap: anywhere; }
+.app-confirm-dialog .app-confirm-button:hover { border-color: var(--accent); background: var(--accent-soft); }
+.app-confirm-dialog .app-confirm-accept { border-color: var(--accent); background: var(--accent); color: var(--canvas); }
+.app-confirm-dialog .app-confirm-accept:hover { background: color-mix(in srgb, var(--accent) 85%, var(--text)); }
+.app-confirm-dialog[data-tone="danger"] .app-confirm-accept { border-color: var(--danger); background: var(--danger); color: var(--canvas); }
+.app-confirm-dialog[data-tone="danger"] .app-confirm-accept:hover { background: color-mix(in srgb, var(--danger) 85%, var(--text)); }
+.app-confirm-dialog .app-confirm-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+@keyframes confirm-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 520px) {
+  .app-confirm-content { padding: 22px 22px 20px; }
+  .app-confirm-actions { padding: 16px 22px; }
+  .app-confirm-dialog .app-confirm-button { flex: 1 1 auto; }
+  .app-confirm-dialog h2 { font-size: 20px; }
+}

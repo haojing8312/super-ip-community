@@ -1,0 +1,6 @@
+{
+  "name": "superip-local-film-editor",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": { "openfilm": "0.5.2" }
+}

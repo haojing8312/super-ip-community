@@ -1,0 +1,71 @@
+.reference-workspace { display:grid; gap:18px; min-width:0; max-width:1160px; margin:0 auto; font-size:14px; }
+.reference-workspace .page-heading { margin:0; }
+.reference-workspace .reference-layout { grid-template-columns:220px minmax(0,1fr); gap:18px; align-items:start; }
+.reference-workspace .reference-list.panel { display:block; position:sticky; top:20px; padding:16px 10px; max-height:none; overflow:hidden; }
+.reference-workspace .reference-list-heading { display:flex; gap:8px; align-items:center; padding:0 6px 12px; }
+.reference-workspace .reference-list .reference-list-heading h2 { font-size:15px; margin:0; }
+.reference-workspace .reference-list>.reference-new-task { width:100%; padding:9px 12px; margin:0 0 10px; }
+.reference-workspace .reference-new-task.is-selected { color:var(--text); background:var(--accent-soft); border-color:var(--accent); }
+.reference-workspace .reference-task-scroll { max-height:calc(100dvh - 320px); min-height:0; overflow:auto; }
+.reference-workspace .reference-task-button { display:block; width:100%; padding:12px 10px; text-align:left; background:transparent; color:var(--text); border:0; border-radius:8px; }
+.reference-workspace .reference-task-button strong { display:block; font-size:13px; line-height:1.65; overflow-wrap:anywhere; }
+.reference-workspace .reference-task-button span { display:block; color:var(--muted); font-size:12px; margin:4px 0; }
+.reference-workspace .reference-task-button small { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; color:var(--muted); font-size:12px; line-height:1.7; overflow-wrap:anywhere; }
+.reference-workspace .reference-task-button.reference-selected { outline:0; background:var(--accent-soft); box-shadow:inset 3px 0 var(--accent); }
+.reference-workspace .reference-task-button:hover { background:var(--surface-raised); }
+.reference-workspace .reference-list-empty { padding:12px 8px; line-height:1.7; }
+.reference-workspace .reference-list-empty strong { font-size:13px; }
+.reference-workspace .reference-list-empty p { margin:5px 0 0; font-size:12px; }
+.reference-workspace .reference-main { min-width:0; }
+.reference-workspace .reference-layout.is-empty { grid-template-columns:1fr; }
+.reference-workspace .reference-layout.is-empty .reference-list { position:static; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:12px 18px; }
+.reference-workspace .reference-layout.is-empty .reference-list-heading { padding:0; }
+.reference-workspace .reference-layout.is-empty .reference-new-task { display:none; }
+.reference-workspace .reference-layout.is-empty .reference-task-scroll { max-height:none; overflow:visible; }
+.reference-workspace .reference-layout.is-empty .reference-list-empty { display:flex; flex-wrap:wrap; align-items:baseline; gap:5px 12px; padding:0; }
+.reference-workspace .reference-layout.is-empty .reference-list-empty p { margin:0; }
+.reference-workspace .reference-create.panel { padding:22px; }
+.reference-workspace .reference-create[hidden] { display:none; }
+.reference-workspace .reference-create-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:14px; }
+.reference-workspace .reference-create .reference-create-heading h2 { margin:0; font-size:18px; line-height:1.5; }
+.reference-workspace .reference-create-heading p { margin:6px 0 0; font-size:13px; }
+.reference-workspace .reference-create-heading button { flex-shrink:0; }
+.reference-workspace .reference-create form { max-width:none; }
+.reference-workspace .local-draft-state { min-height:24px; padding:0 0 12px; margin-bottom:14px; border:0; border-bottom:1px solid var(--line); border-radius:0; background:transparent; color:var(--muted); gap:8px; }
+.reference-workspace .local-draft-state.is-error { padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--danger-soft); color:var(--danger); }
+.reference-workspace .local-draft-state>span:last-child { display:flex; flex-wrap:wrap; gap:6px; }
+.reference-workspace .reference-form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+.reference-workspace .reference-form-grid>div { min-width:0; }
+.reference-workspace .reference-form-grid label { margin-top:0; }
+.reference-workspace :is(input,select,textarea) { min-width:0; max-width:100%; }
+.reference-workspace .reference-create #reference-brief { min-height:110px; font:inherit; line-height:1.8; }
+.reference-workspace .reference-create details { border-top:1px solid var(--line); padding-top:12px; margin-top:16px; }
+.reference-workspace .reference-create-note { margin:16px 0 0; line-height:1.7; max-width:75ch; font-size:12px; }
+.reference-workspace .reference-detail { gap:16px; }
+.reference-workspace .reference-detail>.panel { padding:22px; }
+.reference-workspace .reference-detail .list-heading { padding:0; gap:12px; align-items:flex-start; flex-wrap:wrap; }
+.reference-workspace .reference-detail h2 { font-size:18px; overflow-wrap:anywhere; }
+.reference-workspace .reference-detail h3 { margin-top:18px; font-size:15px; }
+.reference-workspace .reference-detail p { line-height:1.8; overflow-wrap:anywhere; font-size:13px; }
+.reference-workspace .reference-detail .ip-summary { max-height:320px; overflow:auto; }
+.reference-workspace .reference-extracted { margin-top:16px; }
+.reference-workspace .reference-frames { grid-template-columns:repeat(auto-fill,minmax(125px,1fr)); gap:10px; margin-top:12px; }
+.reference-workspace .reference-instruction-details { margin-top:12px; }
+.reference-workspace .reference-instruction-details summary { color:var(--muted); font-size:13px; }
+.reference-workspace .reference-instruction { margin:10px 0 0; font-size:12px; }
+.reference-workspace .reference-presenter { padding-top:12px; margin-top:18px; border-top:1px solid var(--line); }
+.reference-workspace .reference-settings.panel { margin:0; padding:16px 20px; }
+.reference-workspace .reference-settings>summary { font-size:13px; color:var(--muted); }
+.reference-workspace .reference-settings form { max-width:720px; }
+@media(max-width:1100px) { .reference-workspace .reference-layout { grid-template-columns:190px minmax(0,1fr); gap:14px; } .reference-workspace .reference-create-heading { flex-wrap:wrap; gap:12px; } .reference-workspace .reference-form-grid { grid-template-columns:1fr; gap:14px; } }
+@media(max-width:850px) { .reference-workspace .reference-layout { grid-template-columns:1fr; } .reference-workspace .reference-list.panel { position:static; } .reference-workspace .reference-task-scroll { max-height:200px; } .reference-workspace .reference-create,.reference-workspace .reference-detail>.panel { padding:18px; } }
+@media(max-width:520px) { .reference-workspace .reference-create-heading { flex-direction:column; } .reference-workspace .reference-create-heading button { width:100%; } .reference-workspace .local-draft-state { flex-wrap:wrap; } .reference-workspace .reference-layout.is-empty .reference-list { padding:12px 16px; } }
+
+.reference-workspace .reference-task-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px 14px; margin:16px 0; }
+.reference-workspace .reference-task-actions .footnote { flex:1 1 220px; }
+.reference-workspace .reference-analysis-handoff.panel { padding:16px 20px; margin-top:0; }
+.reference-workspace .reference-analysis-handoff>summary { font-size:14px; font-weight:600; }
+.reference-workspace .reference-video-preview video[hidden] { display:none; }
+.reference-workspace .reference-preview-error { margin:12px 0; padding:14px; border:1px solid var(--line); border-radius:8px; background:var(--field); }
+.reference-workspace .reference-preview-error p { margin:0 0 10px; color:var(--muted); }
+@media(max-width:850px) { .reference-workspace .reference-task-button small { display:none; } .reference-workspace .reference-task-scroll { max-height:150px; } }

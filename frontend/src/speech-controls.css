@@ -1,0 +1,21 @@
+.speech-controls { margin:14px 0; color:var(--text,#f1f1f6); }
+.speech-model { margin:0 0 10px; color:var(--muted,#b0adbf); font-size:12px; }
+.speech-model strong { color:var(--text,#f1f1f6); font-weight:500; }
+.speech-advanced summary { cursor:pointer; color:var(--muted,#b0adbf); font-size:13px; }
+.speech-advanced > label { display:grid; gap:8px; margin:14px 0; font-size:13px; }
+.speech-advanced input[type=range] { width:100%; accent-color:var(--accent,#c19aef); }
+.speech-advanced small,.speech-help { color:var(--muted,#b0adbf); font-size:12px; line-height:1.6; }
+.speech-support { display:grid; gap:8px; margin:14px 0; font-size:12px; }
+.speech-support > div { display:grid; grid-template-columns:100px minmax(0,1fr); gap:12px; }
+.speech-support dt { color:var(--muted,#b0adbf); }.speech-support dd { margin:0; }
+.speech-conflicts { padding:12px 14px; margin:12px 0; border:1px solid #8d6950; border-radius:8px; background:#413629; color:#efc380; font-size:13px; }
+.speech-conflicts p { margin:6px 0; line-height:1.6; }
+.speech-conflicts button { margin-top:6px; padding:7px 10px; border:1px solid #9d8159; border-radius:6px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+.speech-model-select { margin:14px 0; min-width:0; }
+.speech-model-select label { display:grid; gap:8px; font-size:13px; }
+.speech-model-select select,.speech-advanced select,.speech-advanced textarea { width:100%; min-width:0; box-sizing:border-box; border:1px solid var(--border,#55504a); border-radius:8px; background:var(--surface,#292723); color:var(--text,#f1f1f6); padding:10px 12px; font:inherit; }
+.speech-model-select select:focus-visible,.speech-advanced select:focus-visible,.speech-advanced textarea:focus-visible,.speech-advanced input:focus-visible { outline:2px solid var(--accent,#d7ae6a); outline-offset:3px; }
+.speech-advanced audio { width:100%; max-width:460px; }
+.speech-advanced input[type=number],.speech-advanced input[type=text] { min-width:0; width:100%; box-sizing:border-box; border:1px solid var(--border,#55504a); border-radius:8px; background:var(--surface,#292723); color:var(--text,#f1f1f6); padding:10px 12px; font:inherit; }
+.speech-advanced > .speech-checkbox { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+.speech-checkbox input { width:18px; height:18px; accent-color:var(--accent,#d7ae6a); }

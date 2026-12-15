@@ -1,0 +1,3 @@
+.preparation-legacy-cover{display:block;max-height:220px;max-width:100%;object-fit:contain;margin:12px 0}
+.unified-app .reference-clone .pd-studio .preparation-speech .pd-inline-actions {display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px;}
+.unified-app .reference-clone .pd-studio .preparation-speech .pd-inline-actions > button {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;height:40px;min-height:40px;padding:0 14px;font-size:14px;line-height:20px;border-radius:8px;white-space:nowrap;}

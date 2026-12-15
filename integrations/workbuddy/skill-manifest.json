@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "namespace": "superip-",
+  "connector_name": "super-ip-workbench",
+  "skills": [
+    {
+      "name": "superip-benchmark-analysis",
+      "legacy_names": [
+        "benchmark-analysis"
+      ]
+    },
+    {
+      "name": "superip-benchmark-discovery",
+      "legacy_names": [
+        "benchmark-discovery"
+      ]
+    },
+    {
+      "name": "superip-content-creation",
+      "legacy_names": [
+        "content-creation"
+      ]
+    },
+    {
+      "name": "superip-ip-positioning-interview",
+      "legacy_names": [
+        "ip-positioning-interview"
+      ]
+    },
+    {
+      "name": "superip-coach",
+      "legacy_names": [
+        "super-ip-coach"
+      ]
+    },
+    {
+      "name": "superip-digitalhuman",
+      "legacy_names": [
+        "super-ip-digitalhuman"
+      ]
+    },
+    {
+      "name": "superip-reference-video",
+      "legacy_names": [
+        "super-ip-reference-video"
+      ]
+    },
+    {
+      "name": "superip-video-copywriting",
+      "legacy_names": []
+    },
+    {
+      "name": "superip-learning",
+      "legacy_names": []
+    },
+    {
+      "name": "superip-viral-topics",
+      "legacy_names": []
+    },
+    {
+      "name": "superip-marketing-script",
+      "legacy_names": []
+    },
+    {
+      "name": "superip-ip-brain-research",
+      "legacy_names": []
+    },
+    {
+      "name": "superip-topic-script",
+      "legacy_names": []
+    },
+    {
+      "name": "superip-workbench",
+      "legacy_names": [
+        "super-ip-workbench"
+      ]
+    },
+    {
+      "name": "superip-ai-editing",
+      "legacy_names": []
+    },
+    {
+      "name": "superip-video-cover",
+      "legacy_names": []
+    },
+    {
+      "name": "superip-one-click-video",
+      "legacy_names": []
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+/* Keep the approved square artwork intact across existing theme overrides. */
+img.brandmark.superip-brandmark,
+.sidebar img.brandmark.superip-brandmark {
+  display: block;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  object-fit: contain;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sidebar img.brandmark.superip-brandmark {
+  width: 36px;
+  height: 36px;
+}
+
+@media (max-width: 900px) {
+  .sidebar img.brandmark.superip-brandmark {
+    width: 32px;
+    height: 32px;
+  }
+}
+.tenant-brand-notice { position:fixed; z-index:2000; top:12px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:16px; padding:12px 18px; max-width:80vw; color:var(--text); background:var(--panel,#252727); border:1px solid var(--line); border-radius:8px; }

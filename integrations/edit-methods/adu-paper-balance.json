@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "id": "adu-paper-balance",
+  "revision": "c18521cc792d",
+  "sample": {
+    "kind": "native",
+    "duration": 15.466666666666667,
+    "planning": "assistant-authored semantic selection; not proof of unattended product planning",
+    "video": {
+      "file": "final.mp4",
+      "bytes": 2856554,
+      "sha256": "1fd450a2cb14ff1dea9a432a4c1fc2f661d71cd5965906ad0585618dfb9e32ef"
+    },
+    "poster": {
+      "file": "poster.png",
+      "bytes": 679999,
+      "sha256": "3cc49abad7fd9fd4d49462ef37c129de44566ef8fcd676c348588cd6e783e39b"
+    }
+  },
+  "execution_ready": false,
+  "execution_message": "暂时仅支持查看样片，请选择其他剪辑方式。"
+}

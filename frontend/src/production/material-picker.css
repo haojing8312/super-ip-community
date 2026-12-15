@@ -1,0 +1,15 @@
+.pd-material-picker { display:grid; gap:14px; margin-top:18px; padding:20px; border:1px solid var(--line); border-radius:14px; background:var(--panel); }
+.pd-material-picker > header { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; }
+.pd-material-picker h3 { margin:0 0 5px; font-size:17px; }
+.pd-material-picker header p { margin:0; color:var(--muted); font-size:13px; line-height:1.5; }
+.pd-material-filter { display:grid; grid-template-columns:180px minmax(0,1fr); gap:12px; }
+.pd-material-filter label { display:grid; gap:5px; color:var(--muted); font-size:12px; }
+.pd-material-filter :is(select,input) { min-width:0; min-height:40px; padding:0 10px; border:1px solid var(--line); border-radius:8px; background:var(--field); color:var(--text); font:inherit; font-size:13px; }
+.pd-material-list { display:grid; gap:10px; max-height:310px; overflow:auto; }
+.pd-material-list article { display:grid; grid-template-columns:120px minmax(0,1fr) auto; align-items:center; gap:12px; padding:10px; border:1px solid var(--line); border-radius:10px; background:var(--field); }
+.pd-material-list video { width:120px; height:74px; object-fit:cover; border-radius:7px; background:#101116; }
+.pd-material-list article > div { display:grid; gap:3px; min-width:0; }
+.pd-material-list strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13px; }
+.pd-material-list small,.pd-material-list p { margin:0; color:var(--muted); font-size:12px; line-height:1.4; }
+.pd-material-list p { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.pd-material-picker :is(input,select,button):focus-visible { outline:2px solid var(--accent); outline-offset:2px; }

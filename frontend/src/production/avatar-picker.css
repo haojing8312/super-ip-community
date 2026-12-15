@@ -1,0 +1,32 @@
+.avatar-picker { flex: 1; min-width: 0; }
+.avatar-picker .avatar-picker-trigger { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; padding: 7px 12px; background: var(--app-field, #16191a); color: var(--app-text, #eeefeb); border: 1px solid var(--app-line, #454b46); border-radius: 8px; text-align: left; font: inherit; }
+.app-layout.unified-app .reference-clone .avatar-picker-trigger { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 66px; padding: 7px 12px; background: var(--app-field); color: var(--app-text); border: 1px solid var(--app-line); border-radius: 8px; text-align: left; font-size: 14px; }
+.avatar-picker-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.avatar-thumb { flex: none; display: grid; place-items: center; width: 42px; height: 50px; overflow: hidden; border-radius: 5px; background: #2b302d; color: #b6b9b3; font-size: 11px; }
+.avatar-thumb :is(img,video) { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.avatar-picker-popup { position: fixed; z-index: 60; box-sizing: border-box; display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid #5f5542; border-radius: 10px; background: #242829; color: #eeefeb; box-shadow: 0 12px 30px #0006; font: 14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; }
+.avatar-picker-popup input { flex: none; box-sizing: border-box; width: 100%; min-height: 38px; padding: 8px 10px; border: 1px solid #454b46; border-radius: 6px; background: #16191a; color: #eeefeb; font: inherit; }
+.avatar-picker-options { min-height: 0; overflow-y: auto; scrollbar-width: auto; scrollbar-color: #998363 #242829; }
+.avatar-picker-options > button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 70px; padding: 9px 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.avatar-picker-options > button.is-active { background: #353a35; }
+.avatar-picker-options > button[aria-selected="true"] { background: #3c3427; border-color: #756341; }
+.avatar-picker-options > button > span:nth-child(2) { flex: 1; min-width: 0; }
+.avatar-picker-options strong { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.avatar-picker-options small { display: block; margin-top: 3px; color: #acafac; font-size: 12px; }
+.avatar-picker-empty { margin: 0; padding: 18px 10px; color: #acafac; }
+.avatar-picker-popup :focus-visible { outline: 2px solid #dec28d; outline-offset: 2px; }
+.avatar-original-dialog { box-sizing: border-box; width: calc(100vw - 64px); height: calc(100dvh - 64px); max-width: none; max-height: none; margin: auto; padding: 18px 22px; border: 1px solid #5f5542; border-radius: 12px; background: #1b1e1f; color: #eeefeb; font: 14px/1.5 "Segoe UI","Microsoft YaHei",sans-serif; overflow: hidden; }
+.avatar-original-dialog[open] { display: flex; flex-direction: column; gap: 12px; }
+.avatar-original-dialog::backdrop { background: #0c0f12bc; }
+.avatar-original-dialog header { display: flex; justify-content: space-between; align-items: center; gap: 20px; flex: none; }
+.avatar-original-dialog h2 { margin: 0; font-size: 20px; color: inherit; overflow-wrap: anywhere; }
+.avatar-original-dialog header p { margin: 4px 0 0; color: #acafac; }
+.avatar-original-dialog button { min-height: 36px; padding: 7px 13px; border: 1px solid #454b46; border-radius: 6px; background: #242829; color: #eeefeb; font: inherit; cursor: pointer; }
+.avatar-preview-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: none; }
+.avatar-preview-tools button[aria-pressed="true"] { color: #f3dfb8; background: #3c3427; border-color: #89754f; }
+.avatar-preview-tools > span { margin-left: 8px; color: #acafac; font-size: 12px; }
+.avatar-preview-viewport { flex: 1; min-height: 0; min-width: 0; overflow: auto; scrollbar-width: auto; scrollbar-color: #998363 #121515; background: #121515; border-radius: 8px; }
+.avatar-preview-canvas { display: flex; align-items: flex-start; justify-content: center; width: max-content; min-width: 100%; min-height: 100%; }
+.avatar-preview-canvas :is(img,video) { display: block; flex: none; width: auto; height: auto; max-width: none; max-height: none; object-fit: contain; }
+.avatar-preview-viewport.is-fit .avatar-preview-canvas { width: 100%; height: 100%; min-height: 0; align-items: center; }
+.avatar-preview-viewport.is-fit :is(img,video) { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; }

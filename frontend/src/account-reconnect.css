@@ -1,0 +1,12 @@
+.account-reconnect{position:fixed;z-index:1100;top:88px;right:24px;display:flex;align-items:center;gap:14px;width:min(610px,calc(100vw - 48px));padding:16px 18px;border:1px solid #a38c51;border-radius:12px;background:#29271f;color:#f0e7d0;box-shadow:0 8px 28px #0005}
+.account-reconnect-clock{position:relative;width:44px;height:44px;flex:0 0 44px;color:#e3c777}
+.account-reconnect-inline{position:static;max-width:610px;margin:12px auto;text-align:left}
+.main-inner>.account-reconnect-inline{width:100%;max-width:none;margin:0 0 12px;flex-shrink:0}
+.account-reconnect-clock svg{width:44px;height:44px;transform:rotate(-90deg)}
+.account-reconnect-clock circle{fill:none;stroke-width:3}
+.account-reconnect-clock .clock-track{stroke:#e3c77730}
+.account-reconnect-clock .clock-progress{stroke:currentColor;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.account-reconnect-clock span{position:absolute;inset:0;display:grid;place-items:center;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
+.account-reconnect-clock.is-connecting svg{animation:account-reconnect-spin 1s linear infinite}
+.account-reconnect-copy{flex:1;min-width:0}.account-reconnect-copy strong{font-size:14px}.account-reconnect-copy p{margin:5px 0;font-size:13px;line-height:1.5}.account-reconnect-copy small{color:#d1c6ac;font-size:12px}.account-reconnect button{flex-shrink:0;white-space:nowrap}
+@keyframes account-reconnect-spin{to{transform:rotate(270deg)}}

@@ -1,0 +1,13 @@
+.agent-connection-card.connector-defaults{display:block;margin-top:24px}
+.connector-defaults fieldset>label:not(:has(input[type=checkbox])){display:grid;gap:8px}
+.connector-defaults select,.connector-defaults textarea,.connector-defaults input[type=number]{width:100%;min-width:0;box-sizing:border-box;color:var(--text);background:var(--field)}
+.connector-defaults textarea{min-height:76px;resize:vertical}
+.connector-defaults fieldset>label:has(input[type=checkbox]){display:flex;align-items:center;gap:10px}
+.connector-defaults .agent-connection-actions{flex-wrap:wrap}
+.connector-defaults .pd-text-button{color:#dfc38d;border:0;background:transparent;padding:5px;font:inherit;font-size:12px;cursor:pointer}
+
+.connector-optional>label{display:grid;gap:8px;margin-top:16px}
+.connector-optional summary{cursor:pointer;color:var(--text)}
+.connector-narration-controls { display:flex; flex-wrap:wrap; align-items:center; gap:16px 24px; }
+.connector-narration-controls .speech-speed-control { min-width:260px; flex:1; }
+.connector-defaults .tb-compatible-filter { display:flex; align-items:center; gap:9px; }

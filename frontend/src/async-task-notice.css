@@ -1,0 +1,26 @@
+.async-task-notice {
+  block-size: 36px; min-block-size: 36px; flex: 0 0 36px; min-inline-size: 0;
+  box-sizing: border-box; margin: 4px 0; grid-column: 1 / -1;
+}
+.async-task-notice-row { display: flex; align-items: center; gap: 12px; block-size: 100%; min-inline-size: 0; }
+.async-task-notice-row > span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--app-muted, #acafac); font-size: 13px; }
+.async-task-notice-row > button { flex: none; white-space: nowrap; margin: 0; padding: 4px 8px; min-height: 30px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--app-accent, #dec28d); font: inherit; font-size: 13px; }
+.async-task-notice-modal .pd-dialog {
+  box-sizing: border-box; width: min(640px, calc(100vw - 32px)); max-height: calc(100dvh - 48px);
+  padding: 0; border: 1px solid var(--app-line, #454b46); border-radius: 16px;
+  color: var(--app-text, #eeefeb); background: var(--app-panel, #1b1e1f); color-scheme: dark;
+}
+.async-task-notice-modal .pd-dialog::backdrop { background: #0009; }
+.async-task-notice-modal .pd-dialog > header { display: flex; align-items: center; gap: 16px; padding: 20px 24px; border-bottom: 1px solid var(--app-line, #454b46); }
+.async-task-notice-modal .pd-dialog > header h2 { flex: 1; min-width: 0; margin: 0; font-size: 19px; overflow-wrap: anywhere; }
+.async-task-notice-modal .pd-dialog > header button { flex: none; }
+.async-task-notice-modal .pd-dialog-body { max-height: calc(100dvh - 168px); overflow: auto; padding: 20px 24px; overscroll-behavior: contain; }
+.async-task-notice-modal button { min-height: 36px; padding: 7px 12px; border: 1px solid var(--app-line, #454b46); border-radius: 8px; background: var(--app-field, #16191a); color: var(--app-text, #eeefeb); font: inherit; font-size: 13px; cursor: pointer; }
+.async-task-notice-modal .pd-text-button { border-color: transparent; background: transparent; color: var(--app-accent, #dec28d); }
+.async-task-notice-modal button:disabled { cursor: default; opacity: .55; }
+.async-task-notice-modal button:focus-visible, .async-task-notice-row > button:focus-visible { outline: 2px solid var(--app-accent, #dec28d); outline-offset: 2px; }
+.async-task-notice-details { display: grid; gap: 16px; min-inline-size: 0; padding: 0; margin: 0; border: 0; overflow-wrap: anywhere; line-height: 1.7; }
+.async-task-notice-details > * { min-width: 0; margin: 0; }
+.async-task-notice-details :is(.pd-alert, .cloud-recovery, .qp-actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.async-task-notice-details :is(.pd-alert, .cloud-recovery, .qp-actions) > span { flex: 1 1 240px; }
+.async-task-notice-details button { white-space: normal; }

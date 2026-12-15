@@ -1,0 +1,19 @@
+name: 部署、年度服务或商业授权咨询
+description: 只写公开需求概述，等待维护者提供后续沟通方式
+title: "[部署、年度服务或商业授权咨询] "
+body:
+  - type: markdown
+    attributes:
+      value: 这里公开可见。请勿填写手机号、邮箱、客户名、API Key、登录信息或私有地址，也不要上传日志原件和个人模板包。安全问题请使用仓库的 Security 页面。
+  - type: textarea
+    id: detail1
+    attributes:
+      label: "需求类型（部署、答疑、二开或商业授权）"
+    validations:
+      required: true
+  - type: textarea
+    id: detail2
+    attributes:
+      label: "使用情形（自用、内部部署或对外提供软件）"
+    validations:
+      required: true

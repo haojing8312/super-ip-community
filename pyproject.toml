@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "super-ip-community"
+dynamic = ["version"]
+description = "Super IP desktop workbench local service"
+requires-python = ">=3.11"
+# OpenCC is pinned so saved text policies use a reproducible conversion dictionary.
+dependencies = ["pywin32>=306; platform_system == 'Windows'", "Pillow>=10,<13", "fastapi>=0.115,<1", "uvicorn>=0.30,<1", "httpx>=0.27,<1", "python-dotenv>=1,<2", "mcp>=1.12,<2", "cryptography>=46,<51", "python-multipart>=0.0.32,<1", "psutil>=7,<8", "playwright>=1.50,<2", "pypinyin>=0.55,<1", "opencc==1.4.2", "jsonschema>=4.23,<5", "tzdata>=2024.1; platform_system == 'Windows'"]
+
+[project.scripts]
+superip-community = "superip.cli:main"
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10", "pytest-xdist==3.8.0"]
+ui-test = ["playwright>=1.50,<2"]
+desktop = ["pywebview>=5,<7", "yt-dlp==2026.8.19"]
+
+[tool.setuptools.packages.find]
+where = ["backend"]
+
+[tool.setuptools.dynamic]
+version = {attr = "superip.__version__"}
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+"superip.community_runtime" = ["portrait.json"]
+superip = ["ai_policy_defaults.json", "motiongit_browser.cjs", "dependency_node.cjs"]

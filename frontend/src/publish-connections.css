@@ -1,0 +1,10 @@
+.publish-connections { margin-block: 16px; border: 1px solid var(--border, #3c3f3d); border-radius: 10px; padding: 14px 16px; }
+.publish-connections > summary { cursor: pointer; font-weight: 600; }
+.publish-connections > summary:focus-visible { outline: 2px solid var(--accent, #dec18b); outline-offset: 5px; }
+.publish-connection { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 12px; border-top: 1px solid var(--border, #3c3f3d); }
+.publish-connection > div { flex: 1; min-width: 0; }
+.publish-connection small { margin-left: 12px; color: var(--text-muted, #a7aaa5); }
+.publish-connection p { font-size: 13px; margin: 6px 0 0; }
+.publish-connection button { flex-shrink: 0; }
+.publish-work-link { width: 100%; display: grid; gap: 10px; margin-top: 12px; }
+.publish-work-link input, .publish-work-link textarea { width: 100%; min-width: 0; box-sizing: border-box; }

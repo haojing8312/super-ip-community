@@ -1,0 +1,536 @@
+"""Personal provider backend for the native workbench media, generation and speech contracts.
+
+All file handles, requests and results are scoped to the local workbench identity.
+No provider credentials or temporary URLs are returned to the React client.
+"""
+
+from __future__ import annotations
+
+import base64
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import threading
+import uuid
+
+import httpx
+
+from ..cloud_media import CloudMediaService, CloudMediaError, _now, _encoded, _points
+from .storage import seal, unseal, SERVICES, Notice
+from .providers import Provider, probe, digest, download
+from .generation_catalog import MODELS
+from .rh_contract import validate_input
+
+
+def failure(message):
+    return CloudMediaError("community_unavailable", message, 409)
+
+
+class PersonalMedia(CloudMediaService):
+    def __init__(self, *args, connections, network=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        from .gallery import Gallery
+
+        self.gallery = Gallery(self)
+        self.connections = connections
+        self.network = network
+        self.pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="personal-media")
+        self.stopping = threading.Event()
+        self.running = set()
+        self.guard = threading.Lock()
+        with self._db() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS personal_files(owner TEXT,id TEXT,asset TEXT,path TEXT,PRIMARY KEY(owner,id));
+                CREATE TABLE IF NOT EXISTS personal_calls(owner TEXT,id TEXT,phase TEXT,spec BLOB,receipt BLOB,
+                    PRIMARY KEY(owner,id));
+                CREATE TABLE IF NOT EXISTS personal_voices(owner TEXT,id TEXT,revision TEXT,name TEXT,
+                    PRIMARY KEY(owner,id,revision));
+                CREATE TABLE IF NOT EXISTS personal_preflight(owner TEXT,request TEXT,id TEXT,spec BLOB,
+                    PRIMARY KEY(owner,request), UNIQUE(owner,id));
+            """)
+
+    def close(self):
+        self.stopping.set()
+        self.pool.shutdown(wait=True, cancel_futures=True)
+        super().close()
+
+    def balance(self, user_key):
+        self._headers(user_key)
+        # Numeric placeholders satisfy the legacy job contract only. There is no wallet.
+        return dict(balance="0", frozen="0", available="0")
+
+    def capabilities(self, user_key):
+        self._headers(user_key)
+        return {
+            "provider": "tenant-configured",
+            "enabled": True,
+            "community": True,
+            "operations": {
+                "voice_clone": {"enabled": True, "points": "0"},
+                "tts": {
+                    "enabled": True,
+                    "defaultModel": "rh-indextts2",
+                    "ordinaryEnabled": True,
+                    "pointsPerCharacter": "0",
+                    "minPoints": "0",
+                },
+                "photo_avatar": {
+                    "enabled": True,
+                    "maxDurationSeconds": 100,
+                    "pointsPerSecond": "0",
+                    "ultraPointsPerSecond": "0",
+                },
+                "lip_sync": {"enabled": True, "pointsPerSecond": "0"},
+                "economy_avatar": {"enabled": False},
+                "speech_transcribe": {"enabled": True, "pointsPerMinute": "0", "requiresConfirmation": True},
+                "speech_align": {"enabled": True, "pointsPerMinute": "0", "requiresConfirmation": True},
+            },
+        }
+
+    def portrait_model(self):
+        return "mt-sunburst-2k-edit" if self.connections.revision("mixtoken") else "rh-gpt-image-2-edit"
+
+    def avatar_scene_capabilities(self, user_key):
+        self._headers(user_key)
+        mt = self.portrait_model().startswith("mt-")
+        return {
+            "enabled": True,
+            "model_name": "MixToken" if mt else "RunningHub",
+            "aspect_ratios": ["9:16", "16:9"] if mt else ["9:16", "16:9", "4:3", "3:4", "1:1", "3:2", "2:3"],
+            "max_reference_bytes": 10 * 1024 * 1024 if mt else 20 * 1024 * 1024,
+            "photo_studio_version": 1,
+        }
+
+    def avatar_scene_quote(
+        self, user_key, reference_asset_id, prompt, aspect_ratio, request_id, *, style=None
+    ):
+        self._headers(user_key)
+        return self.gallery.scene(user_key, reference_asset_id, prompt, aspect_ratio, request_id, style)
+
+    def generation_models(self, user_key):
+        self._headers(user_key)
+        return {
+            "models": [
+                dict(
+                    modelCode=k,
+                    operation=v["operation"],
+                    name=v.get("display_name", k),
+                    enabled=True,
+                    parameterSchema=v["parameter_schema"],
+                    assetSlots=v["asset_slots"],
+                    outputKinds=v["output_kinds"],
+                    speechControls=v.get("speech_controls", {}),
+                )
+                for k, v in MODELS.items()
+            ]
+        }
+
+    def _file(self, owner, uid):
+        with self._db() as db:
+            row = db.execute("SELECT * FROM personal_files WHERE owner=? AND id=?", (owner, uid)).fetchone()
+        if not row:
+            raise failure("找不到当前工作区的素材。")
+        asset = json.loads(row["asset"])
+        path = Path(row["path"])
+        if not path.is_file() or path.is_symlink() or digest(path) != asset["sha256"]:
+            raise failure("素材已移动或变更，请重新选择。")
+        return dict(asset, path=str(path))
+
+    def register_asset(self, user_key, local_asset_id, path, kind, name, request_id=None):
+        self._headers(user_key)
+        path = Path(path).resolve(strict=True)
+        if not 0 < path.stat().st_size <= self.upload_limit_bytes:
+            raise failure("素材大小超出范围。")
+        sha = digest(path)
+        uid = hashlib.sha256(_encoded([user_key, local_asset_id, kind, sha]).encode()).hexdigest()
+        try:
+            family, mime, length = probe(path)
+        except Notice as exc:
+            raise failure(str(exc)) from None
+        asset = dict(
+            id=uid,
+            name=name,
+            kind=kind,
+            mime=mime,
+            size=path.stat().st_size,
+            sha256=sha,
+            status="ready",
+            durationSeconds=length,
+        )
+        with self._db(write=True) as db:
+            db.execute(
+                "INSERT OR REPLACE INTO personal_files VALUES(?,?,?,?)",
+                (user_key, uid, _encoded(asset), str(path)),
+            )
+        return asset
+
+    def list_assets(self, user_key, kind=None):
+        self._headers(user_key)
+        with self._db() as db:
+            assets = [
+                json.loads(r[0])
+                for r in db.execute("SELECT asset FROM personal_files WHERE owner=?", (user_key,))
+            ]
+        return [a for a in assets if not kind or a["kind"] == kind]
+
+    def list_voices(self, user_key):
+        self._headers(user_key)
+        with self._db() as db:
+            return [
+                dict(id=r["id"], name=r["name"], status="ready")
+                for r in db.execute(
+                    "SELECT * FROM personal_voices WHERE owner=? AND revision=?",
+                    (user_key, self.connections.revision("aihotbear")),
+                )
+            ]
+
+    def generation_quote(self, user_key, model_code, parameters, assets, request_id):
+        if model_code not in MODELS:
+            raise failure("此模型不在本地目录中。")
+        return self.quote(
+            user_key,
+            MODELS[model_code]["operation"],
+            modelCode=model_code,
+            parameters=parameters,
+            assets=assets,
+            requestId=request_id,
+        )
+
+    def quote(self, user_key, operation, *, speech_actual=False, **inputs):
+        self._headers(user_key)
+        model = MODELS.get(inputs.get("modelCode"))
+        if model:
+            service = model["provider_code"]
+        elif operation in ("voice_clone", "lip_sync", "tts"):
+            service = "aihotbear"
+        elif operation in ("speech_transcribe", "speech_align"):
+            service = "volcengine"
+        elif operation == "photo_avatar":
+            service = "runninghub"
+        else:
+            raise failure("当前流程尚未提供个人服务连接，请选择已支持的制作方式。")
+        relay = operation == "lip_sync" or (
+            operation == "speech_align" and len(inputs["text"].encode()) > 1200
+        )
+        dependencies = [service] + (["runninghub"] if relay else [])
+        versions = {key: self.connections.revision(key) for key in dependencies}
+        for key, revision in versions.items():
+            if not revision:
+                raise failure("请在设置中心的 API Key 管理中配置 " + SERVICES[key][0] + "。")
+        spec = {
+            "operation": operation,
+            "service": service,
+            "versions": versions,
+            "inputs": inputs,
+            "relay": relay,
+        }
+        if model:
+            assets = []
+            for ref in inputs["assets"]:
+                file = self._file(user_key, ref["assetId"])
+                assets.append(
+                    dict(
+                        slot=ref["slot"],
+                        kind=file["mime"].split("/")[0],
+                        size=file["size"],
+                        sha256=file["sha256"],
+                        url=file["id"],
+                    )
+                )
+            try:
+                spec["validated"] = validate_input(
+                    operation, inputs["modelCode"], dict(parameters=inputs["parameters"], assets=assets)
+                )
+            except ValueError:
+                raise failure("素材或参数不符合所选模型要求。") from None
+        if operation == "tts" and not any(v["id"] == inputs["voiceId"] for v in self.list_voices(user_key)):
+            raise failure("请先用当前火爆熊账号克隆该声音。")
+        files = {key:self._file(user_key, inputs[key]) for key in
+                 ("videoAssetId","audioAssetId","sampleAssetId","imageAssetId") if key in inputs}
+        if operation in ("speech_transcribe","speech_align") and "audioAssetId" not in files:
+            raise failure("请选择要处理的录音。")
+        fingerprint = hashlib.sha256(_encoded(spec).encode()).hexdigest()
+        request = inputs["requestId"]
+        with self._db(write=True) as db:
+            row = db.execute(
+                "SELECT q.value FROM personal_preflight p JOIN cloud_media_quotes q ON q.user_key=p.owner AND q.quote_id=p.id WHERE p.owner=? AND p.request=?",
+                (user_key, request),
+            ).fetchone()
+            if row:
+                previous = json.loads(row[0])
+                if previous["inputDigest"] != fingerprint:
+                    raise failure("原任务的输入或服务连接已变化，请重新准备。")
+                return previous
+            uid = uuid.uuid4().hex
+            result = dict(
+                id=uid,
+                operation=operation,
+                points="0",
+                inputDigest=fingerprint,
+                community=True,
+                service=SERVICES[service][0],
+                usesTemporaryUpload=relay,
+                expiresAt=(datetime.now(timezone.utc) + timedelta(hours=2)).isoformat(),
+            )
+            if operation in ("speech_transcribe", "speech_align"):
+                # The shared consent checks compare the exact decoded media clock.
+                # No platform wallet is involved. Never waive explicit authorization.
+                result["billing"] = {"mode":"duration_v1","rounding":"ceil_0.01_points",
+                    "pointsPerMinute":"0","durationSeconds":files["audioAssetId"]["durationSeconds"]}
+            db.execute(
+                "INSERT INTO personal_preflight VALUES(?,?,?,?)",
+                (user_key, request, uid, seal(_encoded(spec))),
+            )
+            db.execute(
+                "INSERT INTO cloud_media_quotes VALUES(?,?,?,?)",
+                (user_key, uid, fingerprint, _encoded(result)),
+            )
+        return result
+
+    def _perform_submission(self, user_key, quote_id, points, request_id):
+        # The native submission journal owns request_id. A quote can create only one local call.
+        self._headers(user_key)
+        with self._db(write=True) as db:
+            row = db.execute(
+                "SELECT p.spec,q.value FROM personal_preflight p JOIN cloud_media_quotes q ON q.user_key=p.owner AND q.quote_id=p.id WHERE p.owner=? AND p.id=?",
+                (user_key, quote_id),
+            ).fetchone()
+            previous = db.execute(
+                "SELECT id FROM personal_calls WHERE owner=? AND id=?", (user_key, quote_id)
+            ).fetchone()
+            valid = row and _points(points) == "0" and not previous
+            if valid:
+                spec = json.loads(unseal(row[0]))
+                valid = all(
+                    self.connections.revision(k) == v for k, v in spec["versions"].items()
+                ) and datetime.fromisoformat(json.loads(row[1])["expiresAt"]) > datetime.now(timezone.utc)
+            if valid:
+                db.execute(
+                    "INSERT INTO personal_calls VALUES(?,?,?,?,NULL)", (user_key, quote_id, "new", row[0])
+                )
+            else:
+                db.execute(
+                    "UPDATE cloud_media_job_requests SET status='rejected',error=? WHERE user_key=? AND request_id=?",
+                    (_encoded({"code": "quote_expired", "status": 409}), user_key, request_id),
+                )
+        if not valid:
+            raise failure("确认已失效或已使用，请先查看作品记录。")
+        job = dict(
+            id=quote_id,
+            requestId=request_id,
+            operation=spec["operation"],
+            points="0",
+            status="running",
+            createdAt=_now(),
+            modelCode=spec["inputs"].get("modelCode"),
+            result=None,
+            error=None,
+        )
+        self._cache_job(user_key, job)
+        self._schedule(user_key, job)
+        return job
+
+    def _schedule(self, user, job):
+        tag = user, job["id"]
+        with self.guard:
+            if tag in self.running or self.stopping.is_set():
+                return
+            self.running.add(tag)
+        self.pool.submit(self._worker, user, dict(job))
+
+    def list_jobs(self, user_key):
+        self._headers(user_key)
+        with self._db() as db:
+            jobs = [
+                json.loads(r[0])
+                for r in db.execute(
+                    "SELECT value FROM cloud_media_remote_jobs WHERE user_key=? ORDER BY rowid DESC",
+                    (user_key,),
+                )
+            ]
+        for job in jobs:
+            job.pop("_history_observed", None)
+        return jobs
+
+    def get_job(self, user_key, job_id):
+        self._headers(user_key)
+        with self._db() as db:
+            row = db.execute(
+                "SELECT value FROM cloud_media_remote_jobs WHERE user_key=? AND remote_job_id=?",
+                (user_key, job_id),
+            ).fetchone()
+        if not row:
+            raise failure("没有找到原任务。")
+        job = json.loads(row[0])
+        job.pop("_history_observed", None)
+        if job["status"] == "running":
+            self._schedule(user_key, job)
+        return job
+
+    def _worker(self, user, job):
+        uid = job["id"]
+
+        def persist(state, receipt):
+            with self._db(write=True) as db:
+                db.execute(
+                    "UPDATE personal_calls SET phase=?,receipt=? WHERE owner=? AND id=?",
+                    (state, seal(_encoded(receipt)), user, uid),
+                )
+
+        phase = "new"
+        try:
+            with self._db() as db:
+                row = db.execute(
+                    "SELECT * FROM personal_calls WHERE owner=? AND id=?", (user, uid)
+                ).fetchone()
+            phase = row["phase"]
+            spec = json.loads(unseal(row["spec"]))
+            receipt = json.loads(unseal(row["receipt"])) if row["receipt"] else {}
+
+            def begin():
+                nonlocal phase
+                with self._db(write=True) as db:
+                    if (
+                        db.execute(
+                            "UPDATE personal_calls SET phase='sent' WHERE owner=? AND id=? AND phase='new'",
+                            (user, uid),
+                        ).rowcount
+                        != 1
+                    ):
+                        raise Notice("请核对原服务。")
+                phase = "sent"
+
+            if phase == "sent":
+                raise Notice("上次提交结果不明，请先核对原服务，不会重新提交。")
+            with httpx.Client(
+                transport=self.network, trust_env=False, timeout=120, follow_redirects=False
+            ) as net:
+                provider = Provider(
+                    net,
+                    lambda key: self._file(user, key),
+                    lambda k: self.connections.secret(k, spec["versions"][k]),
+                )
+                if phase == "new":
+                    receipt = provider.submit(spec, uid, begin)
+                    phase = "poll" if "handle" in receipt else "save"
+                    persist(phase, receipt)
+                if phase == "poll":
+                    while not self.stopping.is_set():
+                        result = provider.poll(spec, str(receipt["handle"]))
+                        if result:
+                            receipt = result
+                            persist("save", receipt)
+                            phase = "save"
+                            break
+                        self.stopping.wait(5)
+                    else:
+                        return
+                if receipt.get("failed"):
+                    raise Notice("服务未完成生成，请在原服务中核对。")
+                if "voiceId" in receipt:
+                    with self._db(write=True) as db:
+                        db.execute(
+                            "INSERT OR REPLACE INTO personal_voices VALUES(?,?,?,?)",
+                            (user, receipt["voiceId"], spec["versions"]["aihotbear"], spec["inputs"]["name"]),
+                        )
+                elif "speech" not in receipt:
+                    receipt = self._save_media(net, user, uid, spec, receipt)
+            job.update(status="succeeded", result=receipt, finishedAt=_now())
+        except Exception as exc:
+            if phase in ("poll", "save") and isinstance(exc, httpx.TransportError):
+                return  # Only polling/download may be resumed by the next read.
+            message = str(exc) if isinstance(exc, Notice) else "生成或保存未完成，请检查服务权限和原任务。"
+            if phase == "sent":
+                message = "提交结果不明，请先核对服务商记录，不会自动重发。"
+            job.update(
+                status="reconciliation_required" if phase == "sent" else "failed",
+                error={"code": "provider_failed", "message": message},
+            )
+        finally:
+            try:
+                if job["status"] != "running":
+                    self._cache_job(user, job)
+            finally:
+                with self.guard:
+                    self.running.discard((user, uid))
+
+    def _save_media(self, net, user, uid, spec, receipt):
+        folder = self.output_dir / "personal" / uid
+        folder.mkdir(parents=True, exist_ok=True)
+        items = []
+        for index, url in enumerate(receipt.get("links", [None])):
+            if index >= 20:
+                raise Notice("返回文件数量过多。")
+            target = folder / str(index)
+            tmp = folder / uuid.uuid4().hex
+            try:
+                if url:
+                    download(net, spec["service"], url, tmp, self.download_limit_bytes)
+                else:
+                    tmp.write_bytes(base64.b64decode(receipt["bytes"], validate=True))
+                family, mime, duration = probe(tmp)
+                model = MODELS.get(spec["inputs"].get("modelCode"))
+                valid = (
+                    model["output_kinds"] if model else ["audio" if spec["operation"] == "tts" else "video"]
+                )
+                if family not in valid:
+                    raise Notice("结果与请求的媒体类型不符。")
+                tmp.replace(target)
+            finally:
+                tmp.unlink(missing_ok=True)
+            asset = self.register_asset(user, uid + str(index), target, family, "作品")
+            items.append(
+                dict(
+                    kind=family,
+                    assetId=asset["id"],
+                    mime=mime,
+                    sha256=asset["sha256"],
+                    size=asset["size"],
+                    durationSeconds=duration,
+                )
+            )
+        if not items:
+            raise Notice("没有可保存的结果。")
+        return {"items": items} if "modelCode" in spec["inputs"] else items[0]
+
+    def download_result(
+        self,
+        user_key,
+        asset_id,
+        destination=None,
+        expected_sha256=None,
+        *,
+        expected_size=None,
+        expected_mime=None,
+        validate_media=None,
+        cancel_event=None,
+        on_progress=None,
+    ):
+        self._headers(user_key)
+        asset = self._file(user_key, asset_id)
+        if (
+            (expected_sha256 and asset["sha256"] != expected_sha256)
+            or (expected_size and expected_size != asset["size"])
+            or (expected_mime and expected_mime != asset["mime"])
+        ):
+            raise failure("结果文件校验失败。")
+        if cancel_event and cancel_event.is_set():
+            raise failure("已停止本地保存。")
+        if destination is None:
+            return Path(asset["path"])
+        dest = Path(destination)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        temp = dest.with_name(uuid.uuid4().hex + dest.suffix)
+        try:
+            shutil.copyfile(asset["path"], temp)
+            if digest(temp) != asset["sha256"]:
+                raise failure("文件校验失败。")
+            if validate_media:
+                validate_media(temp)
+            temp.replace(dest)
+        finally:
+            temp.unlink(missing_ok=True)
+        return dest

@@ -1,0 +1,4 @@
+.cloud-cost-summary-slot { box-sizing: border-box; block-size: 64px; min-block-size: 64px; flex: 0 0 64px; min-inline-size: 0; padding: 8px 0; }
+.cloud-cost-summary { box-sizing: border-box; height: 100%; margin: 0; overflow: auto; overflow-wrap: anywhere; color: var(--app-muted, #acafac); font-size: 13px; line-height: 1.7; scrollbar-width: thin; }
+.cloud-cost-summary:focus-visible { outline: 2px solid var(--app-accent, #dec28d); outline-offset: 2px; }
+.cloud-cost-summary strong { color: var(--app-text, #eeefeb); font-weight: 600; font-variant-numeric: tabular-nums; }

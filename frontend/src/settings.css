@@ -1,0 +1,114 @@
+/* Settings owns its layout; keep selectors scoped to avoid cross-page collisions. */
+.settings-center { max-width:1080px; margin:0 auto; }
+.settings-center .page-heading { margin-bottom:22px; }
+.settings-center .settings-layout { display:grid; gap:24px; }
+.settings-center .settings-index { display:flex; gap:8px; padding-bottom:12px; border-bottom:1px solid var(--line); }
+.settings-center .settings-index button { display:inline-flex; align-items:center; justify-content:center; gap:9px; min-height:44px; padding:10px 18px; border:1px solid transparent; border-radius:8px; background:transparent; color:var(--muted); font-size:14px; line-height:1.5; white-space:nowrap; }
+.settings-center .settings-index button:hover { background:var(--surface-raised); color:var(--text); }
+.settings-center .settings-index button.active { background:var(--accent-soft); border-color:color-mix(in srgb,var(--accent) 22%,var(--line)); color:var(--text); font-weight:600; }
+.settings-center .settings-index svg { width:18px; height:18px; flex:0 0 auto; }
+.settings-center .settings-content { min-width:0; }
+.settings-center .settings-section-heading { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; }
+.settings-center .settings-section-heading p { margin:0; color:var(--muted); font-size:14px; line-height:1.65; }
+.settings-center .settings-section-heading > span { flex:0 0 auto; color:var(--muted); font-size:12px; }
+.settings-center .settings-integrations { display:grid; gap:18px; }
+.settings-center .integration-card { min-width:0; overflow:hidden; border:1px solid var(--line); border-radius:12px; background:var(--panel); box-shadow:var(--shadow); }
+.settings-center .integration-summary { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; padding:24px; border-bottom:1px solid var(--line); }
+.settings-center .integration-identity { display:flex; align-items:flex-start; gap:14px; min-width:0; }
+.settings-center .integration-identity > div { min-width:0; }
+.settings-center .provider-mark { display:grid; place-items:center; width:42px; height:42px; flex:0 0 auto; border-radius:10px; background:var(--text); color:var(--canvas); font-size:20px; font-weight:700; }
+.settings-center .integration-title { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+.settings-center .integration-title h2 { margin:0; font-size:18px; }
+.settings-center .integration-identity p { max-width:64ch; margin:6px 0 0; color:var(--muted); font-size:14px; line-height:1.7; overflow-wrap:anywhere; }
+.settings-center .integration-status { display:inline-flex; align-items:center; gap:6px; padding:3px 8px; border:1px solid var(--line); border-radius:999px; color:var(--muted); font-size:12px; white-space:nowrap; }
+.settings-center .integration-status i { width:6px; height:6px; border-radius:50%; background:currentColor; }
+.settings-center .integration-status.is-connected { color:var(--success); border-color:color-mix(in srgb,var(--success) 35%,var(--line)); }
+.settings-center .integration-status.is-saved { color:var(--warning); }
+.settings-center .integration-status.is-failed { color:var(--danger); }
+.settings-center .settings-doc-link { display:inline-flex; align-items:center; gap:5px; min-height:40px; color:var(--accent); font-size:13px; white-space:nowrap; }
+.settings-center .settings-doc-link svg { width:15px; height:15px; }
+.settings-center .integration-fields { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(190px,.8fr); gap:22px; padding:24px; }
+.settings-center .settings-field { display:grid; align-content:start; gap:8px; min-width:0; }
+.settings-center .settings-field label { font-size:14px; font-weight:600; }
+.settings-center .settings-field input, .settings-center .settings-field select { width:100%; height:44px; box-sizing:border-box; border:1px solid var(--line); border-radius:8px; background:var(--field); color:var(--text); font:inherit; font-size:14px; }
+.settings-center .settings-field select { padding:0 11px; }
+.settings-center .settings-field small { color:var(--muted); font-size:12px; line-height:1.6; }
+.settings-center .key-input { position:relative; display:flex; align-items:center; min-width:0; }
+.settings-center .key-input > svg { position:absolute; left:12px; width:17px; height:17px; color:var(--muted); pointer-events:none; }
+.app-layout .settings-center .key-input input { padding:0 46px 0 38px; }
+.settings-center .key-input button { position:absolute; right:2px; display:grid; place-items:center; width:40px; height:40px; padding:0; border:0; border-radius:7px; background:transparent; color:var(--muted); }
+.settings-center .key-input button:hover { background:var(--surface-raised); color:var(--text); }
+.settings-center .key-input button svg { width:18px; height:18px; }
+.settings-center .integration-footer { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:16px; min-height:68px; padding:16px 24px; border-top:1px solid var(--line); background:var(--field); }
+.settings-center .integration-feedback { display:grid; gap:4px; min-width:0; color:var(--muted); font-size:13px; overflow-wrap:anywhere; }
+.settings-center .integration-feedback > span { display:flex; align-items:flex-start; gap:6px; }
+.settings-center .integration-feedback svg { width:16px; height:16px; flex:0 0 auto; margin-top:3px; }
+.settings-center .integration-feedback span.success { color:var(--success); }
+.settings-center .integration-feedback span.error { color:var(--danger); }
+.settings-center .integration-feedback small { font-size:12px; }
+.settings-center .integration-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-left:auto; }
+.settings-center .settings-action { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:42px; padding:8px 13px; border:1px solid var(--line); border-radius:8px; background:var(--panel); color:var(--text); font-size:13px; line-height:1.5; }
+.settings-center .settings-action:hover:not(:disabled) { background:var(--surface-raised); }
+.settings-center .settings-action svg { width:16px; height:16px; flex:0 0 auto; }
+.settings-center .settings-action.primary { background:var(--accent); border-color:var(--accent); color:var(--canvas); }
+.settings-center .settings-action.danger { border-color:transparent; background:transparent; color:var(--danger); }
+.settings-center .settings-action:disabled { opacity:.48; cursor:not-allowed; }
+.settings-center .settings-state { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:10px; min-height:110px; padding:20px; border:1px solid var(--line); border-radius:12px; background:var(--panel); color:var(--muted); font-size:14px; overflow-wrap:anywhere; }
+.settings-center .settings-state.error { color:var(--danger); }
+.settings-center .settings-state svg { width:18px; height:18px; flex:0 0 auto; }
+.settings-center .settings-state button { min-height:40px; border:0; background:transparent; color:var(--accent); }
+.settings-center .settings-security { margin-top:18px; color:var(--muted); font-size:13px; }
+.settings-center .settings-security summary { min-height:40px; width:fit-content; cursor:pointer; line-height:40px; }
+.settings-center .settings-security svg { width:17px; height:17px; vertical-align:middle; margin-right:8px; }
+.settings-center .settings-security p { max-width:75ch; margin:4px 0 0 25px; font-size:13px; line-height:1.7; }
+.settings-center .local-setting-grid { display:grid; grid-template-columns:minmax(0,1.25fr) minmax(0,1fr); gap:20px; align-items:start; }
+.settings-center .local-agent-settings { margin:0; min-width:0; }
+.settings-center .local-agent-settings > p { font-size:14px; color:var(--muted); }
+.settings-center .local-agent-settings label { font-size:14px; }
+.settings-center .local-agent-actions { flex-wrap:wrap; margin-top:12px; }
+.settings-center .local-agent-settings > p:empty { display:none; }
+.settings-center .settings-local-tools { display:grid; gap:20px; }
+.settings-center .local-setting-card { display:grid; grid-template-columns:24px minmax(0,1fr); gap:12px; align-items:start; }
+.settings-center .local-setting-card > svg { width:24px; height:24px; color:var(--accent); }
+.settings-center .local-setting-card h2 { font-size:16px; margin:0 0 8px; }
+.settings-center .local-setting-card p { margin:0; color:var(--muted); font-size:14px; line-height:1.7; }
+.settings-center .local-setting-card button { grid-column:2; justify-self:start; margin-top:4px; }
+.settings-center .work-directory-card { display:grid; gap:22px; padding:26px; border:1px solid var(--line); border-radius:16px; background:var(--panel); box-shadow:var(--shadow); }
+.settings-center .work-directory-card > header { display:grid; grid-template-columns:32px minmax(0,1fr); align-items:start; gap:14px; }
+.settings-center .work-directory-card > header > svg { width:30px; height:30px; color:var(--accent); }
+.settings-center .work-directory-card h2 { margin:0 0 6px; font-size:19px; }
+.settings-center .work-directory-card header p { margin:0; color:var(--muted); font-size:14px; line-height:1.7; }
+.settings-center .work-directory-location { display:grid; gap:7px; padding:15px 18px; border:1px solid var(--line); border-radius:10px; background:var(--field); }
+.settings-center .work-directory-location span { color:var(--muted); font-size:12px; }
+.settings-center .work-directory-location strong { font-size:14px; font-weight:600; overflow-wrap:anywhere; user-select:text; }
+.settings-center .work-directory-location.pending { border-color:var(--accent); }
+.settings-center .work-directory-picker > div { display:flex; align-items:center; gap:10px; min-width:0; }
+.settings-center .work-directory-picker input { flex:1; min-width:0; padding:0 12px; }
+.settings-center .work-directory-picker button { flex:0 0 auto; min-height:44px; }
+.settings-center .work-directory-actions { display:flex; justify-content:flex-end; gap:10px; }
+.settings-center .work-directory-actions button { min-width:160px; min-height:44px; }
+.settings-center .work-directory-message { margin:0; padding:12px 15px; border:1px solid var(--line); border-radius:9px; color:var(--success); font-size:13px; line-height:1.6; }
+.settings-center .work-directory-message.error { color:var(--danger); }
+.settings-center .work-directory-message button { margin-left:9px; color:var(--accent); background:none; border:0; text-decoration:underline; }
+.settings-center .work-directory-muted { margin:0; color:var(--muted); font-size:13px; }
+.settings-center :is(button,a,input,select,summary):focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+
+@media (max-width:1000px) {
+  .settings-center .integration-fields { grid-template-columns:1fr; }
+  .settings-center .local-setting-grid { grid-template-columns:1fr; }
+  .settings-center .settings-local-tools { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@media (max-width:620px) {
+  .settings-center .settings-layout { gap:20px; }
+  .settings-center .settings-index { gap:4px; }
+  .settings-center .settings-index button { flex:1 1 0; padding:10px 6px; gap:6px; font-size:13px; }
+  .settings-center .settings-index svg { display:none; }
+  .settings-center .settings-section-heading { align-items:flex-start; flex-direction:column; gap:6px; }
+  .settings-center .integration-summary { flex-direction:column; gap:10px; }
+  .settings-center .settings-doc-link { min-height:32px; align-self:flex-start; }
+  .settings-center .integration-summary, .settings-center .integration-fields, .settings-center .integration-footer { padding:18px; }
+  .settings-center .integration-footer { align-items:stretch; flex-direction:column; }
+  .settings-center .integration-actions { justify-content:flex-start; margin:0; }
+  .settings-center .integration-actions .settings-action { flex:1 1 auto; }
+  .settings-center .settings-local-tools { grid-template-columns:1fr; }
+}

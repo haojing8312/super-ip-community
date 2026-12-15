@@ -1,0 +1,194 @@
+.software-update {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.software-update-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 24px;
+}
+
+.software-update-summary {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+
+.software-update-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin-bottom: 6px;
+}
+
+.software-update .software-update-title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: initial;
+}
+
+.software-update-version,
+.software-update .software-update-checked,
+.software-update .software-update-hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.software-update p {
+  margin: 0;
+}
+
+.software-update .software-update-status {
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.software-update-status[data-state="available"],
+.software-update-status[data-state="ready"] {
+  color: var(--green);
+}
+
+.software-update-status[data-state="failed"] {
+  color: var(--danger);
+}
+
+.software-update .software-update-checked {
+  margin-top: 4px;
+}
+
+.software-update-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+}
+
+.software-update .software-update-actions button {
+  max-width: 100%;
+  min-height: 38px;
+  margin: 0;
+  white-space: normal;
+}
+
+.software-update .software-update-actions .text-button {
+  padding: 8px;
+}
+
+.software-update-progress {
+  display: grid;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.software-update-progress progress {
+  display: block;
+  width: 100%;
+  height: 8px;
+  accent-color: var(--accent);
+}
+
+.software-update-notes {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.software-update .software-update-notes h3 {
+  margin: 0 0 6px;
+  font-size: 13px;
+}
+
+.software-update-notes ul {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.8;
+}
+
+.software-update-history { margin: 14px 0 0; font-size: 13px; }
+.software-update-history a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+
+.software-update .software-update-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.software-update-error p {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.software-update .software-update-error button {
+  flex: 0 0 auto;
+  color: inherit;
+}
+
+.software-update-details {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.software-update-details summary {
+  width: fit-content;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.software-update-details dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 16px;
+  margin: 12px 0 0;
+}
+
+.software-update-details dd {
+  margin: 0;
+}
+
+.software-update-details code {
+  font-size: 11px;
+}
+
+@media (max-width: 620px) {
+  .software-update {
+    padding: 18px;
+  }
+
+  .software-update-header {
+    flex-direction: column;
+  }
+
+  .software-update-summary {
+    flex-basis: auto;
+  }
+
+  .software-update-actions {
+    width: 100%;
+  }
+
+  .software-update .software-update-actions button {
+    flex: 1 1 auto;
+  }
+}
