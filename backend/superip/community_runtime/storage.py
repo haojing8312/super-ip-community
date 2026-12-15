@@ -11,6 +11,7 @@ import win32crypt
 
 SERVICES = {
     "runninghub": ("RunningHub", "IndexTTS2 配音 · 需参考音频"),
+    "workbuddy": ("超级 IP API", "WorkBuddy 资源站 · 声音克隆、普通配音和口型合成"),
     "aihotbear": ("火爆熊", "普通配音 · 需本人账户下的声音 ID"),
     "volcengine": ("火山语音", "极速转写 · 需单独开通识别资源"),
     "mixtoken": ("MixToken", "口播形象图片"),
@@ -82,6 +83,12 @@ class Store:
         }
 
     def put(self, service, key):
+        if service == "workbuddy":
+            from .workbuddy import validate_key
+
+            validate_key(key)
+        elif key and key.startswith("wb_"):
+            raise Notice("请把资源站密钥填写到超级 IP API。")
         if (
             service not in SERVICES
             or not key

@@ -21,6 +21,7 @@ import httpx
 from ..cloud_media import CloudMediaService, CloudMediaError, _now, _encoded, _points
 from .storage import seal, unseal, SERVICES, Notice
 from .providers import Provider, probe, digest, download
+from .workbuddy import WorkBuddy, Rejected, SERVICE
 from .generation_catalog import MODELS
 from .rh_contract import validate_input
 
@@ -176,6 +177,23 @@ class PersonalMedia(CloudMediaService):
             ]
         return [a for a in assets if not kind or a["kind"] == kind]
 
+    def verify_workbuddy(self, user_key, revision):
+        self._headers(user_key)
+        with httpx.Client(transport=self.network, trust_env=False, follow_redirects=False) as net:
+            remote = WorkBuddy(net, lambda: self.connections.secret(SERVICE, revision))
+            _, ops = remote.verify()
+            voices = remote.call("voices")["voices"] if "tts" in ops else []
+        if self.connections.revision(SERVICE) != revision:
+            raise Notice("密钥已更换，请重新检测。")
+        with self._db(write=True) as db:
+            db.execute("DELETE FROM personal_voices WHERE owner=? AND revision=?", (user_key, revision))
+            for voice in voices:
+                db.execute(
+                    "INSERT OR REPLACE INTO personal_voices VALUES(?,?,?,?)",
+                    (user_key, voice["id"], revision, voice["name"]),
+                )
+        return ops
+
     def list_voices(self, user_key):
         self._headers(user_key)
         with self._db() as db:
@@ -183,7 +201,7 @@ class PersonalMedia(CloudMediaService):
                 dict(id=r["id"], name=r["name"], status="ready")
                 for r in db.execute(
                     "SELECT * FROM personal_voices WHERE owner=? AND revision=?",
-                    (user_key, self.connections.revision("aihotbear")),
+                    (user_key, self.connections.revision(SERVICE) or self.connections.revision("aihotbear")),
                 )
             ]
 
@@ -205,14 +223,18 @@ class PersonalMedia(CloudMediaService):
         if model:
             service = model["provider_code"]
         elif operation in ("voice_clone", "lip_sync", "tts"):
-            service = "aihotbear"
+            service = (
+                "aihotbear"
+                if not self.connections.revision(SERVICE) and self.connections.revision("aihotbear")
+                else SERVICE
+            )
         elif operation in ("speech_transcribe", "speech_align"):
             service = "volcengine"
         elif operation == "photo_avatar":
             service = "runninghub"
         else:
             raise failure("当前流程尚未提供个人服务连接，请选择已支持的制作方式。")
-        relay = operation == "lip_sync" or (
+        relay = (operation == "lip_sync" and service != SERVICE) or (
             operation == "speech_align" and len(inputs["text"].encode()) > 1200
         )
         dependencies = [service] + (["runninghub"] if relay else [])
@@ -247,13 +269,31 @@ class PersonalMedia(CloudMediaService):
             except ValueError:
                 raise failure("素材或参数不符合所选模型要求。") from None
         if operation == "tts" and not any(v["id"] == inputs["voiceId"] for v in self.list_voices(user_key)):
-            raise failure("请先用当前火爆熊账号克隆该声音。")
-        files = {key:self._file(user_key, inputs[key]) for key in
-                 ("videoAssetId","audioAssetId","sampleAssetId","imageAssetId") if key in inputs}
-        if operation in ("speech_transcribe","speech_align") and "audioAssetId" not in files:
+            raise failure("请先检测当前密钥并同步声音，或使用当前服务重新克隆。")
+        files = {
+            key: self._file(user_key, inputs[key])
+            for key in ("videoAssetId", "audioAssetId", "sampleAssetId", "imageAssetId")
+            if key in inputs
+        }
+        if operation in ("speech_transcribe", "speech_align") and "audioAssetId" not in files:
             raise failure("请选择要处理的录音。")
         fingerprint = hashlib.sha256(_encoded(spec).encode()).hexdigest()
         request = inputs["requestId"]
+        if service == SERVICE:
+            with self._db() as db:
+                cached = db.execute(
+                    "SELECT q.value FROM personal_preflight p JOIN cloud_media_quotes q ON q.user_key=p.owner AND q.quote_id=p.id WHERE p.owner=? AND p.request=?",
+                    (user_key, request),
+                ).fetchone()
+            if not cached:
+                try:
+                    with httpx.Client(transport=self.network, trust_env=False, follow_redirects=False) as net:
+                        provider = WorkBuddy(net, lambda: self.connections.secret(SERVICE, versions[SERVICE]))
+                        spec["site_quote"] = provider.quote(operation, inputs, files, request)
+                except Notice as exc:
+                    raise failure(str(exc)) from None
+                except Exception:
+                    raise failure("未能获取资源站报价，请检查密钥和网络。尚未提交生成。") from None
         with self._db(write=True) as db:
             row = db.execute(
                 "SELECT q.value FROM personal_preflight p JOIN cloud_media_quotes q ON q.user_key=p.owner AND q.quote_id=p.id WHERE p.owner=? AND p.request=?",
@@ -275,11 +315,21 @@ class PersonalMedia(CloudMediaService):
                 usesTemporaryUpload=relay,
                 expiresAt=(datetime.now(timezone.utc) + timedelta(hours=2)).isoformat(),
             )
+            if service == SERVICE:
+                result.update(
+                    workbuddy=True,
+                    points=spec["site_quote"]["points"],
+                    expiresAt=spec["site_quote"]["expiresAt"],
+                )
             if operation in ("speech_transcribe", "speech_align"):
                 # The shared consent checks compare the exact decoded media clock.
                 # No platform wallet is involved. Never waive explicit authorization.
-                result["billing"] = {"mode":"duration_v1","rounding":"ceil_0.01_points",
-                    "pointsPerMinute":"0","durationSeconds":files["audioAssetId"]["durationSeconds"]}
+                result["billing"] = {
+                    "mode": "duration_v1",
+                    "rounding": "ceil_0.01_points",
+                    "pointsPerMinute": "0",
+                    "durationSeconds": files["audioAssetId"]["durationSeconds"],
+                }
             db.execute(
                 "INSERT INTO personal_preflight VALUES(?,?,?,?)",
                 (user_key, request, uid, seal(_encoded(spec))),
@@ -301,7 +351,7 @@ class PersonalMedia(CloudMediaService):
             previous = db.execute(
                 "SELECT id FROM personal_calls WHERE owner=? AND id=?", (user_key, quote_id)
             ).fetchone()
-            valid = row and _points(points) == "0" and not previous
+            valid = row and _points(points) == _points(json.loads(row[1])["points"]) and not previous
             if valid:
                 spec = json.loads(unseal(row[0]))
                 valid = all(
@@ -322,7 +372,7 @@ class PersonalMedia(CloudMediaService):
             id=quote_id,
             requestId=request_id,
             operation=spec["operation"],
-            points="0",
+            points=_points(points),
             status="running",
             createdAt=_now(),
             modelCode=spec["inputs"].get("modelCode"),
@@ -403,7 +453,8 @@ class PersonalMedia(CloudMediaService):
                         raise Notice("请核对原服务。")
                 phase = "sent"
 
-            if phase == "sent":
+            site = spec["service"] == SERVICE
+            if phase == "sent" and not site:
                 raise Notice("上次提交结果不明，请先核对原服务，不会重新提交。")
             with httpx.Client(
                 transport=self.network, trust_env=False, timeout=120, follow_redirects=False
@@ -413,8 +464,23 @@ class PersonalMedia(CloudMediaService):
                     lambda key: self._file(user, key),
                     lambda k: self.connections.secret(k, spec["versions"][k]),
                 )
-                if phase == "new":
-                    receipt = provider.submit(spec, uid, begin)
+                if site:
+                    provider = WorkBuddy(
+                        net, lambda: self.connections.secret(SERVICE, spec["versions"][SERVICE])
+                    )
+                if phase in ("new", "sent"):
+                    if phase == "sent":
+                        receipt = provider.recover(spec, uid)
+                    else:
+                        try:
+                            receipt = provider.submit(spec, uid, begin)
+                        except Rejected:
+                            phase = "rejected"
+                            raise
+                        except Exception:
+                            if not site or phase != "sent":
+                                raise
+                            receipt = provider.recover(spec, uid)
                     phase = "poll" if "handle" in receipt else "save"
                     persist(phase, receipt)
                 if phase == "poll":
@@ -434,10 +500,15 @@ class PersonalMedia(CloudMediaService):
                     with self._db(write=True) as db:
                         db.execute(
                             "INSERT OR REPLACE INTO personal_voices VALUES(?,?,?,?)",
-                            (user, receipt["voiceId"], spec["versions"]["aihotbear"], spec["inputs"]["name"]),
+                            (
+                                user,
+                                receipt["voiceId"],
+                                spec["versions"][spec["service"]],
+                                spec["inputs"]["name"],
+                            ),
                         )
                 elif "speech" not in receipt:
-                    receipt = self._save_media(net, user, uid, spec, receipt)
+                    receipt = self._save_media(net, user, uid, spec, receipt, provider)
             job.update(status="succeeded", result=receipt, finishedAt=_now())
         except Exception as exc:
             if phase in ("poll", "save") and isinstance(exc, httpx.TransportError):
@@ -457,7 +528,7 @@ class PersonalMedia(CloudMediaService):
                 with self.guard:
                     self.running.discard((user, uid))
 
-    def _save_media(self, net, user, uid, spec, receipt):
+    def _save_media(self, net, user, uid, spec, receipt, provider=None):
         folder = self.output_dir / "personal" / uid
         folder.mkdir(parents=True, exist_ok=True)
         items = []
@@ -467,7 +538,9 @@ class PersonalMedia(CloudMediaService):
             target = folder / str(index)
             tmp = folder / uuid.uuid4().hex
             try:
-                if url:
+                if spec["service"] == SERVICE:
+                    provider.download(receipt, tmp, self.download_limit_bytes)
+                elif url:
                     download(net, spec["service"], url, tmp, self.download_limit_bytes)
                 else:
                     tmp.write_bytes(base64.b64decode(receipt["bytes"], validate=True))

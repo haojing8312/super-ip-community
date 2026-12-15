@@ -43,7 +43,7 @@ export type CloudQuoteInput = {
   model_code?: string; pitch?: number; volume?: number; emotion_audio_asset_id?: string;
   emotion_prompt?: string; emotion_strength?: number; model_parameters?: Record<string, string | number | boolean>;
 };
-export type CloudQuote = { id: string; operation: CloudOperation; points: string | number; expiresAt?: string; expires_at?: string; billing?: CloudBillingInfo };
+export type CloudQuote = { workbuddy?: boolean; id: string; operation: CloudOperation; points: string | number; expiresAt?: string; expires_at?: string; billing?: CloudBillingInfo };
 const json = (value: unknown): RequestInit => ({ method: "POST", body: JSON.stringify(value), signal: AbortSignal.timeout(180_000) });
 type Preparation = { id: string; status: "preparing" | "paused" | "cancelled" | "ready" | "failed"; quote?: CloudQuote; asset?: { id: string; status: string }; progress?: { phase: "uploading" | "validating"; bytesDone: number; bytesTotal: number }; error?: { code: string; message: string } };
 type PreparationOptions = { onProgress?: (phase: "uploading" | "validating", progress: Preparation["progress"]) => void; isCurrent?: () => boolean };

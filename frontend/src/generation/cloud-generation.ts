@@ -45,7 +45,7 @@ export async function confirmCloudGeneration(options: {
   options.onContext?.({ ...context, points });
   if (!quote?.id || quote.operation !== input.operation || !Number.isFinite(Number(quote.points)) || Number(quote.points) < 0 || !Number.isFinite(Number(points.available)))
     throw new Error("预计积分暂时无法确认，请稍后重试。尚未提交生成。");
-  if (comparePoints(points.available, quote.points) === -1)
+  if (!quote.workbuddy && comparePoints(points.available, quote.points) === -1)
     throw new ApiError(409, "insufficient_points", `本次需要 ${formatPoints(quote.points)} 积分，可用 ${formatPoints(points.available, { rounding: "floor" })} 积分。请充值后重试，当前内容会保留。`);
   options.onPhase?.("confirming");
   const accepted = await options.confirm(cloudTaskConfirmation({ operation: input.operation, quote, availablePoints: points.available, text: input.text, ...options.summary }));

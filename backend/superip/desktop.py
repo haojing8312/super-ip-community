@@ -295,6 +295,18 @@ class DesktopBridge:
         window.events.loaded += localize
         return True
 
+    def open_community_api_keys(self):
+        """Only the fixed public application URL. No key or credentials in the link."""
+        url = "https://workbuddy.taoofagi.com/api-keys/"
+        try:
+            if os.name=="nt":
+                os.startfile(url)
+                return True
+            import webbrowser
+            return webbrowser.open_new_tab(url)
+        except OSError:
+            return False
+
     def open_motiongit(self, page):
         """Only open official destinations in the system browser, never navigate the workbench."""
         destinations = {

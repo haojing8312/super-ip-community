@@ -8,7 +8,7 @@ export const cloudGenerationActions: Record<CloudOperation | "image_edit" | "vid
   video_transform: "生成视频",
 };
 export function cloudBillingExplanation(_mode?: string, _operation?: string) {
-  return "服务由你的账号直接调用，第三方服务可能收费。";
+  return "将使用你配置的服务账号，可能产生费用。";
 }
 export const cloudFailureExplanation = "提交结果不明时请先核对原任务，避免重复生成。";
 export const cloudBackgroundNotice = "离开此页面不会中断生成，稍后返回即可查看进度和结果。";

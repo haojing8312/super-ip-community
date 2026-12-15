@@ -70,6 +70,18 @@ def keys_router(app, authenticated, error):
     def listing(auth=Depends(authenticated)):
         return items()
 
+    @router.post("/connections/workbuddy/test")
+    def verify_site(revision: str, request: Request, auth=Depends(authenticated)):
+        check(request, "workbuddy", revision)
+        try:
+            ops = app.state.cloud_media.verify_workbuddy(str(auth["user"]["id"]), revision)
+        except Notice as exc:
+            raise error(400, "key_check_failed", str(exc)) from None
+        except Exception:
+            raise error(502, "key_check_unavailable", "无法核对资源站密钥，请检查网络后重试。") from None
+        check(request, "workbuddy", revision)
+        return {"operations": ops}
+
     @router.put("/connections/{service}")
     def save(service: str, body: Credential, request: Request, auth=Depends(authenticated)):
         with lock:

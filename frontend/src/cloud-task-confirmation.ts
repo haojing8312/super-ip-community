@@ -15,7 +15,7 @@ export function photoGenerationMinutes(duration?: number): number | null {
 /** Quotes prepare an estimate. Only the caller's confirmed submission can reserve points. */
 export function cloudTaskConfirmation({
   operation, quote, availablePoints, durationSeconds, text, imageCount, shotCount,
-}: CloudTaskSummary & { operation: CloudOperation | "image_edit" | "video_generate" | "video_transform"; quote: Pick<CloudQuote, "points" | "billing">; availablePoints: string | number }): ConfirmOptions {
+}: CloudTaskSummary & { operation: CloudOperation | "image_edit" | "video_generate" | "video_transform"; quote: Pick<CloudQuote, "points" | "billing" | "workbuddy">; availablePoints: string | number }): ConfirmOptions {
   const images = operation === "image_edit" && Number.isInteger(imageCount) && Number(imageCount) > 0 ? imageCount : null;
   const minutes = operation === "photo_avatar" ? photoGenerationMinutes(durationSeconds) : null;
   const shots = ["video_generate", "video_transform"].includes(operation) && Number.isInteger(shotCount) && Number(shotCount) > 0 ? shotCount : null;
@@ -24,6 +24,14 @@ export function cloudTaskConfirmation({
   const inputSummary = shots ? `本次生成 ${shots} 个${unit}${durationSeconds && durationSeconds > 0 ? `，总时长 ${durationSeconds.toLocaleString("zh-CN", { maximumFractionDigits: 2 })} 秒` : ""}，每个${unit}单独保存结果。` : images ? `本次生成 ${images} 个场景，每个场景单独保存结果。` : durationSeconds && Number.isFinite(durationSeconds) && durationSeconds > 0
     ? `本次配音长度：${durationSeconds.toLocaleString("zh-CN", { maximumFractionDigits: 2 })} 秒。`
     : text ? `本次口播：${Array.from(text).length} 字。` : null;
+  if(quote.workbuddy) return {
+    title:"确认使用超级 IP API？",
+    message:"所需素材已提交到资源站准备报价。确认后将使用此密钥对应的积分。",
+    summary:[{label:"本次报价",value:String(quote.points)+" 积分"}],
+    details:[inputSummary, "请确认已获得声音和形象的使用授权。"].filter((v):v is string=>!!v),
+    note:"价格和充值可在 WorkBuddy 资源站查看。"+cloudCancellationNotice,
+    confirmLabel:"确认并生成",cancelLabel:"继续编辑"
+  };
   return {
     title: `确认${cloudGenerationActions[operation]}？`,
     message: "将按所选服务上传本次素材并使用你配置的账号，第三方服务可能收费。",

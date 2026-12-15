@@ -21,6 +21,10 @@ Two built-in editing styles support portrait and landscape. Import supported per
 
 This source preview excludes the hosted service and the separately distributed native customer support runtime. [Setup and limitations in Chinese](quickstart.md).
 
+## Optional WorkBuddy key
+
+Create a personal API key on the [WorkBuddy resource site](https://workbuddy.taoofagi.com/api-keys/). In Settings → API Key 管理, paste the key into 超级 IP API, save and test. No desktop sign-in is required. Voice cloning, standard TTS and video lip sync use site credits and need no separate RunningHub key on this route. Media is uploaded when preparing a quote. Review pricing before starting continuous workflows. Website keys take priority over direct Aihotbear credentials for these operations.
+
 ## Lead workspace
 
 Open 智能获客 to review public Douyin comments, classify interest, manage follow-ups and prepare replies. Reuse the desktop browser and the selected CLI. Preview and confirm a batch of messages, follows or video interactions. Recurring outreach requires separate opt-in. Publishing requires a separate confirmation. [Try the sample comments](acquisition.md). Live Douyin sessions still need verification.

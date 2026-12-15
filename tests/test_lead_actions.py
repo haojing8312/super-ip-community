@@ -15,6 +15,16 @@ PROFILE = "https://www.douyin.com/user/fixture1"
 def rig(desk, monkeypatch):
     app, client, state, post = desk
     service = app.state.leads
+    # The real desktop polls throughout a session. A single pulse at setup
+    # outlives the 20 s host lease only on fast machines. Keep the test host
+    # connected through the real poll interface when it performs a command.
+    send = client.post
+
+    def post_with_desktop(*args, **kwargs):
+        service.browser.poll(OWNER, "host")
+        return send(*args, **kwargs)
+
+    monkeypatch.setattr(client, "post", post_with_desktop)
     service.browser.poll(OWNER, "host")
     profile = service.browser.sessions.profiles.for_reading(OWNER, "douyin")["id"]
     service.put(OWNER, "verified", dict(id=profile, hash="a" * 64))
