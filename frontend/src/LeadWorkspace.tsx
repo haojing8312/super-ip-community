@@ -14,7 +14,8 @@ import LeadExecution, {
   describe,
 } from "./LeadExecution";
 
-const tabs = ["采集任务", "评论判定", "线索库", "跟进队列", "定时监控", "人设与话术"] as const;
+import { LeadReview, ImportWorkbench, siteName } from "./LeadReview";
+const tabs = ["采集任务", "评论判定", "线索库", "跟进队列", "定时监控", "人设与话术", "获客复盘"] as const;
 const modes = {
   search: "关键词搜索",
   work: "指定作品",
@@ -23,6 +24,7 @@ const modes = {
   nurture: "养号互动",
 };
 const empty = {
+  platform: "douyin",
   target: "",
   profile: "",
   mode: "search",
@@ -44,10 +46,14 @@ const empty = {
   save: 0,
   share: 0,
 };
-const levels = ["高意向", "待判断", "普通互动", "无关"],
+const levels = ["高意向", "中意向", "低意向", "待判断", "普通互动", "无关"],
   stages = ["待跟进", "已联系", "成交", "未成交"];
 type Config = typeof empty;
-type Lead = {
+export type Lead = {
+  persona?: string;
+  platform: string;
+  excluded: boolean;
+  binding: string;
   id: string;
   nickname: string;
   text: string;
@@ -81,6 +87,8 @@ type Run = {
 };
 type Asset = { id: string; title: string; text: string; builtin?: boolean };
 type Desk = {
+  scheduled: { id: string; ids: string[]; error?: string; due: number; platform: string }[];
+  exclude: { id: string; name: string; platform: string; reason: string }[];
   lead: Lead[];
   run: Run[];
   monitor: {
@@ -122,8 +130,9 @@ const status: Record<string, string> = {
 function download(rows: Lead[]) {
   const escape = (x: string) => '"' + (/^\s*[=+@-]/.test(x) ? "'" : "") + x.replaceAll('"', '""') + '"';
   const lines = [
-    ["昵称", "评论", "判断", "理由", "进度", "来源", "作品", "关键词", "地区", "时间"],
+    ["平台", "昵称", "评论", "判断", "理由", "进度", "来源", "作品", "关键词", "地区", "时间"],
     ...rows.map((r) => [
+      siteName(r.platform),
       r.nickname,
       r.text,
       r.intent,
@@ -150,8 +159,10 @@ export default function LeadWorkspace({
   onNavigate,
   onAuthError,
   originWork,
+  onWrite,
 }: {
-  originWork: { url: string; account: string } | null;
+  onWrite: (brief: string) => void;
+  originWork: { platform: string; url: string; account: string } | null;
   onNavigate: (entry: AppMenuEntry) => void;
   onAuthError: (e: unknown) => void;
 }) {
@@ -162,11 +173,14 @@ export default function LeadWorkspace({
   const [busy, setBusy] = useState(false),
     [message, note] = useState(""),
     [error, fail] = useState("");
+  const [allSites, setAllSites] = useState(false);
   const [period, setPeriod] = useState(60),
     [search, query] = useState(""),
     [intent, level] = useState(""),
     [stage, filterStage] = useState(""),
     [origin, setOrigin] = useState("");
+  const [business, setBusiness] = useState("");
+  const [byPerson, groupPeople] = useState(false);
   const [picked, pick] = useState<string[]>([]),
     [current, see] = useState(""),
     [page, go] = useState(0),
@@ -193,10 +207,12 @@ export default function LeadWorkspace({
       setData(next);
       if (!initialized.current) {
         initialized.current = true;
+        const platform = originWork?.platform || next.defaults?.config.platform || "douyin";
+        const options = next.accounts.filter((a) => a.platform === platform);
         const acc =
-          next.accounts.find((x) => x.account && x.account === originWork?.account) ??
-          next.accounts.find((x) => x.selected) ??
-          (next.accounts.length === 1 ? next.accounts[0] : null);
+          options.find((x) => x.account && x.account === originWork?.account) ??
+          options.find((x) => x.selected) ??
+          (options.length === 1 ? options[0] : null);
         if (originWork) {
           const url = originWork.url
             .split(/[?#]/)[0]
@@ -205,6 +221,7 @@ export default function LeadWorkspace({
           setCfg({
             ...empty,
             ...next.defaults?.config,
+            platform,
             profile: acc?.id || "",
             target: url,
             mode: "work",
@@ -217,9 +234,14 @@ export default function LeadWorkspace({
             query(url);
             setOrigin("本人作品");
           }
-        } else setCfg({ ...empty, ...next.defaults?.config, profile: acc?.id || "" });
-      } else if (next.accounts.length === 1 && next.accounts[0].tag) {
-        setCfg((old) => (old.profile ? old : { ...old, profile: next.accounts[0].id }));
+        } else setCfg({ ...empty, ...next.defaults?.config, platform, profile: acc?.id || "" });
+      } else {
+        setCfg((old) => {
+          const options = next.accounts.filter((a) => a.platform === old.platform);
+          return old.profile || options.length !== 1 || !options[0].tag
+            ? old
+            : { ...old, profile: options[0].id };
+        });
       }
     } catch (e) {
       if (seq === serial.current) show(e);
@@ -249,12 +271,20 @@ export default function LeadWorkspace({
     query("");
     level("");
     filterStage("");
+    setBusiness("");
     setOrigin("");
     note("");
     fail("");
   };
   async function action(op: string, params: object = {}, next?: (typeof tabs)[number]) {
     if (lock.current) return false;
+    if (op === "enqueue" && "ids" in params && Array.isArray(params.ids)) {
+      const chosen = params.ids as string[];
+      if (data?.lead.some((l) => chosen.includes(l.id) && l.platform !== cfg.platform)) {
+        fail("批量跟进请先选择同一平台的线索，核对顶部平台后再试。");
+        return false;
+      }
+    }
     lock.current = true;
     setBusy(true);
     fail("");
@@ -263,9 +293,26 @@ export default function LeadWorkspace({
       const res = await api<{ message?: string; reply?: string }>("/acquisition", {
         method: "POST",
         headers,
-        body: JSON.stringify({ op, request: crypto.randomUUID(), ...params }),
+        body: JSON.stringify({ op, platform: cfg.platform, request: crypto.randomUUID(), ...params }),
       });
-      if (next) switchTo(next);
+      if (next) {
+        if (next === "跟进队列" && op === "enqueue" && "id" in params) {
+          const destination = data?.lead.find((l) => l.id === params.id)?.platform;
+          if (destination && destination !== cfg.platform) {
+            const options = data?.accounts.filter((a) => a.platform === destination) || [];
+            setCfg({
+              ...empty,
+              platform: destination,
+              profile:
+                (options.find((a) => a.selected) ?? (options.length === 1 ? options[0] : null))?.id || "",
+            });
+            setAllSites(false);
+            setPostTitle("");
+            setIntro("");
+          }
+        }
+        switchTo(next);
+      }
       if (res.reply) draftText(res.reply);
       note(res.message || "");
       await load();
@@ -308,15 +355,39 @@ export default function LeadWorkspace({
         {error || "正在读取本机资料…"}
       </section>
     );
-  const { run, lead, queue, monitor } = data;
+  const isXhs = cfg.platform === "xhs",
+    platformName = siteName(cfg.platform);
+  const accounts = data.accounts.filter((a) => a.platform === cfg.platform);
+  const run = data.run.filter((r) => (r.config.platform || "douyin") === cfg.platform);
+  const lead =
+    allSites && ["线索库", "评论判定", "获客复盘"].includes(tab)
+      ? data.lead
+      : data.lead.filter((l) => l.platform === cfg.platform);
+  const queue = data.queue.filter((q) => q.platform === cfg.platform);
+  const monitor = data.monitor.filter((r) => (r.config.platform || "douyin") === cfg.platform);
+  const changePlatform = (platform: string) => {
+    switchTo(tab);
+    setAllSites(false);
+    selectQueue([]);
+    setPostTitle("");
+    setIntro("");
+    const options = data.accounts.filter((a) => a.platform === platform);
+    setCfg({
+      ...empty,
+      ...data.defaults?.config,
+      platform,
+      profile: (options.find((a) => a.selected) ?? (options.length === 1 ? options[0] : null))?.id || "",
+    });
+  };
   const real = lead.filter((l) => !["无关", "普通互动"].includes(l.intent));
-  const account = data.accounts.find((a) => a.id === cfg.profile);
+  const account = accounts.find((a) => a.id === cfg.profile);
   const todo = queue.filter((q) => q.status === "待处理");
   const high = real.filter((l) => l.intent === "高意向");
   const closed = lead.filter((l) => l.stage === "成交");
   const focus = lead.find((l) => l.id === current);
-  const list = (tab === "评论判定" ? lead : real).filter(
+  const matched = (tab === "评论判定" ? lead : real).filter(
     (l) =>
+      (!business || l.persona === business) &&
       (!intent || l.intent === intent) &&
       (!stage || l.stage === stage) &&
       (!origin || l.source === origin) &&
@@ -325,8 +396,18 @@ export default function LeadWorkspace({
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
-  if (sort === "意向优先") list.sort((a, b) => levels.indexOf(a.intent) - levels.indexOf(b.intent));
-  if (sort === "最早") list.reverse();
+  if (sort === "意向优先") matched.sort((a, b) => levels.indexOf(a.intent) - levels.indexOf(b.intent));
+  if (sort === "最早") matched.reverse();
+  const seen = new Set<string>();
+  const list =
+    tab === "线索库" && byPerson
+      ? matched.filter((l) => {
+          const key = l.platform + ":" + (l.profile || l.id);
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
+      : matched;
   const shown = list.slice(page * 10, page * 10 + 10);
   const rows = list.filter((l) => picked.includes(l.id));
   const activeRun = run.find(active);
@@ -357,14 +438,20 @@ export default function LeadWorkspace({
   const field = (key: keyof Config, title: string, hint: string) => (
     <label>
       {title}
-      <input value={String(cfg[key])} placeholder={hint} onChange={(e) => update({ [key]: e.target.value })} />
+      <input
+        value={String(cfg[key])}
+        placeholder={hint}
+        onChange={(e) => update({ [key]: e.target.value })}
+      />
     </label>
   );
   const askAI = () =>
     confirm({
       title: "使用所选 AI 分析？",
       message:
-        "将评论正文、判断人设和所填参考话术提交给 " + data.provider + "。请确认有权使用这些内容，服务可能收费。",
+        "将评论正文、判断人设和所填参考话术提交给 " +
+        data.provider +
+        "。请确认有权使用这些内容，服务可能收费。",
       confirmLabel: "继续",
     });
   const start = async (monitor = false) => {
@@ -376,7 +463,9 @@ export default function LeadWorkspace({
         message:
           "工作台运行期间每 " +
           period +
-          " 分钟按此条件读取抖音。" +
+          " 分钟按此条件读取" +
+          platformName +
+          "。" +
           (cfg.ai ? "每轮新评论也会按设置提交给 AI。" : "") +
           "可随时暂停，未授权任何对外互动。",
         confirmLabel: "开启监控",
@@ -417,19 +506,30 @@ export default function LeadWorkspace({
       <header>
         <div>
           <h2>智能获客</h2>
-          <span>从抖音评论发现需求，跟进每一条有效咨询</span>
+          <span>从{platformName}评论发现需求，跟进每一条有效咨询</span>
         </div>
         <div className="ld-row">
           <select
-            aria-label="获客使用的抖音账号"
+            aria-label="获客平台"
+            value={cfg.platform}
+            disabled={busy}
+            onChange={(e) => changePlatform(e.target.value)}
+          >
+            <option value="douyin">抖音</option>
+            <option value="xhs">小红书</option>
+          </select>
+          <select
+            aria-label={"获客使用的" + platformName + "账号"}
             value={cfg.profile}
             onChange={(e) => {
               update({ profile: e.target.value });
               selectQueue([]);
             }}
           >
-            <option value="">{data.accounts.length ? "选择抖音账号" : "工作台抖音账号"}</option>
-            {data.accounts.map((a) => (
+            <option value="">
+              {accounts.length ? "选择" + platformName + "账号" : "工作台" + platformName + "账号"}
+            </option>
+            {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
                 {a.tag ? " · " + a.tag.slice(-6) : ""}
@@ -439,10 +539,14 @@ export default function LeadWorkspace({
           <button
             disabled={busy}
             onClick={() =>
-              action("start", { config: { ...empty, profile: cfg.profile, mode: "connect" } }, "采集任务")
+              action(
+                "start",
+                { config: { ...empty, platform: cfg.platform, profile: cfg.profile, mode: "connect" } },
+                "采集任务",
+              )
             }
           >
-            连接抖音
+            连接{platformName}
           </button>
         </div>
       </header>
@@ -478,9 +582,55 @@ export default function LeadWorkspace({
           </button>
         ))}
       </nav>
+      {["线索库", "评论判定", "获客复盘"].includes(tab) && (
+        <div className="ld-row ld-scope">
+          <label className="ld-check">
+            <input
+              type="checkbox"
+              checked={allSites}
+              onChange={(e) => {
+                switchTo(tab);
+                setAllSites(e.target.checked);
+              }}
+            />
+            查看全部平台
+          </label>
+          {tab === "线索库" && (
+            <label className="ld-check">
+              <input
+                type="checkbox"
+                checked={byPerson}
+                onChange={(e) => {
+                  groupPeople(e.target.checked);
+                  go(0);
+                  pick([]);
+                  see("");
+                }}
+              />
+              按客户合并 · {list.length} 条
+            </label>
+          )}
+          <span>
+            {allSites ? "抖音与小红书分开识别客户，分平台执行跟进。" : platformName + " · 当前平台"}
+          </span>
+        </div>
+      )}
+      {tab === "获客复盘" && (
+        <LeadReview
+          rows={lead}
+          action={action}
+          onWrite={onWrite}
+          view={(l) => {
+            switchTo("评论判定");
+            see(l.id);
+            query(l.work || l.text);
+          }}
+        />
+      )}
       {activeRun?.waiting && (
         <div className="ld-row ld-callout">
-          请完成抖音登录或验证。<button onClick={() => showPlatformPage().catch(show)}>打开原页面</button>
+          请完成{platformName}登录或验证。
+          <button onClick={() => showPlatformPage().catch(show)}>打开原页面</button>
         </div>
       )}
       {(error || message || busy) && (
@@ -514,14 +664,20 @@ export default function LeadWorkspace({
                 isManual
                   ? "关联作品（可选）"
                   : isWork
-                    ? "抖音作品链接"
+                    ? isXhs
+                      ? "小红书笔记链接"
+                      : "抖音作品链接"
                     : cfg.mode === "account"
-                      ? "抖音主页链接"
+                      ? platformName + "主页链接"
                       : "搜索关键词",
                 isManual || isWork
-                  ? "https://www.douyin.com/video/…"
+                  ? isXhs
+                    ? "https://www.xiaohongshu.com/explore/…"
+                    : "https://www.douyin.com/video/…"
                   : cfg.mode === "account"
-                    ? "https://www.douyin.com/user/…"
+                    ? isXhs
+                      ? "https://www.xiaohongshu.com/user/profile/…"
+                      : "https://www.douyin.com/user/…"
                     : "例如  上海办公室装修",
               )}
               {isManual && (
@@ -599,7 +755,7 @@ export default function LeadWorkspace({
               )}
               {!isManual && (
                 <LeadExecution
-                  key={cfg.mode + cfg.profile}
+                  key={cfg.platform + cfg.mode + cfg.profile}
                   config={cfg}
                   account={account}
                   templates={data.template}
@@ -612,7 +768,9 @@ export default function LeadWorkspace({
                   ? "可仅生成待办，或确认后连续浏览并按设定概率互动。分享只复制链接，会覆盖剪贴板。"
                   : isManual
                     ? "仅导入你有权使用的评论。请移除联系方式，重复评论将自动跳过。"
-                    : "使用已有抖音登录，只读取当前可见的公开评论。搜索和主页采集归为行业对标。请遵守平台规则。"}
+                    : "使用已有" +
+                      platformName +
+                      "登录，只读取当前可见的公开评论。搜索和主页采集归为行业对标。请遵守平台规则。"}
               </p>
               <div className="ld-row">
                 <button className="primary" onClick={() => start()}>
@@ -736,6 +894,23 @@ export default function LeadWorkspace({
         {(tab === "线索库" || tab === "评论判定") && (
           <>
             <div className="ld-row ld-filter">
+              <select
+                aria-label="业务人设筛选"
+                value={business}
+                onChange={(e) => {
+                  setBusiness(e.target.value);
+                  go(0);
+                  pick([]);
+                  see("");
+                }}
+              >
+                <option value="">全部业务人设</option>
+                {data.persona.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.title}
+                  </option>
+                ))}
+              </select>
               <input
                 type="search"
                 value={search}
@@ -748,7 +923,7 @@ export default function LeadWorkspace({
               />
               {(
                 [
-                  ["全部意向", intent, level, tab === "线索库" ? levels.slice(0, 2) : levels],
+                  ["全部意向", intent, level, tab === "线索库" ? levels.slice(0, 4) : levels],
                   ["跟进进度", stage, filterStage, stages],
                   ["全部来源", origin, setOrigin, ["本人作品", "行业对标"]],
                 ] as const
@@ -806,7 +981,11 @@ export default function LeadWorkspace({
                       <button
                         onClick={async () => {
                           if (await askAI())
-                            await action("judge", { ids: rows.map((x) => x.id), title: cfg.persona }, "采集任务");
+                            await action(
+                              "judge",
+                              { ids: rows.map((x) => x.id), title: cfg.persona },
+                              "采集任务",
+                            );
                         }}
                       >
                         AI 判定
@@ -830,7 +1009,9 @@ export default function LeadWorkspace({
                       />
                       <button
                         disabled={!draft.trim()}
-                        onClick={() => action("enqueue", { ids: rows.map((x) => x.id), text: draft }, "跟进队列")}
+                        onClick={() =>
+                          action("enqueue", { ids: rows.map((x) => x.id), text: draft }, "跟进队列")
+                        }
                       >
                         加入私信队列
                       </button>
@@ -840,7 +1021,7 @@ export default function LeadWorkspace({
                 {!shown.length && (
                   <div className="ld-empty">
                     <strong>{list.length ? "本页没有更多记录" : "没有符合条件的记录"}</strong>
-                    <p>线索库展示高意向和待判断评论。全部记录可在评论判定中查看。</p>
+                    <p>线索库展示意向和待判断评论。全部记录可在评论判定中查看。</p>
                     <button onClick={() => switchTo("采集任务")}>新建采集任务</button>
                   </div>
                 )}
@@ -864,6 +1045,7 @@ export default function LeadWorkspace({
                       <div>
                         <b>{l.nickname}</b>{" "}
                         <span>
+                          {siteName(l.platform)} · {l.excluded ? "已排除 · " : ""}
                           {l.region} · {l.source} · {clock(l.created_at)}
                         </span>
                         <p>{l.text}</p>
@@ -894,7 +1076,8 @@ export default function LeadWorkspace({
                     </button>
                   </div>
                   <p>
-                    {focus.source} · {focus.account} · {focus.title || focus.keyword}
+                    {siteName(focus.platform)} · {focus.source} · {focus.account} ·{" "}
+                    {focus.title || focus.keyword}
                   </p>
                   {focus.work && (
                     <div className="ld-row">
@@ -914,6 +1097,37 @@ export default function LeadWorkspace({
                     </div>
                   )}
                   <blockquote>{focus.text}</blockquote>
+                  {focus.profile && (
+                    <details>
+                      <summary>同一客户的其他咨询</summary>
+                      {data.lead
+                        .filter(
+                          (l) =>
+                            l.id !== focus.id && l.platform === focus.platform && l.profile === focus.profile,
+                        )
+                        .map((l) => (
+                          <p key={l.id}>
+                            <button
+                              onClick={() => {
+                                see(l.id);
+                                draftText("");
+                                write("");
+                              }}
+                            >
+                              {l.text}
+                            </button>{" "}
+                            · {l.stage}
+                          </p>
+                        ))}
+                    </details>
+                  )}
+                  {focus.excluded ? (
+                    <p>已排除，可在人设与话术中恢复。</p>
+                  ) : (
+                    <button onClick={() => action("exclude", { id: focus.id, text: memo })}>
+                      加入排除名单
+                    </button>
+                  )}
                   <p>
                     {focus.method} · {focus.reason}
                   </p>
@@ -985,6 +1199,24 @@ export default function LeadWorkspace({
                     <button onClick={() => action("enqueue", { id: focus.id, channel: "关注" }, "跟进队列")}>
                       待关注
                     </button>
+                    {focus.platform === "xhs" &&
+                      focus.work &&
+                      focus.profile &&
+                      ["评论", "首作评论", "首作点赞", "首作收藏"].map((channel) => (
+                        <button
+                          key={channel}
+                          disabled={focus.excluded || (channel.endsWith("评论") && !draft.trim())}
+                          onClick={() =>
+                            action(
+                              "enqueue",
+                              { id: focus.id, channel, text: channel.endsWith("评论") ? draft : "" },
+                              "跟进队列",
+                            )
+                          }
+                        >
+                          {channel === "评论" ? "原笔记评论" : channel}
+                        </button>
+                      ))}
                     <button className="ld-link" onClick={() => remove("lead", focus.id)}>
                       删除
                     </button>
@@ -1013,17 +1245,28 @@ export default function LeadWorkspace({
               <button onClick={() => onNavigate("publishing")}>作品发布</button>
             </div>
             <details className="ld-execution">
-              <summary>抖音作品 · 分步发布</summary>
+              <summary>{isXhs ? "小红书图文" : "抖音作品"} · 分步发布</summary>
               <p>
-                使用上方已核验的账号。先打开创作者中心，自行上传视频，完成封面等设置。返回工作台后可填写文案，只有最后确认才会提交。
+                使用上方已核验的账号。先打开创作者中心，自行上传
+                {isXhs ? "图片并核对顺序" : "视频，完成封面等设置"}
+                。返回工作台后可填写文案，只有最后确认才会提交。
               </p>
               <label>
                 作品标题
-                <input value={postTitle} maxLength={60} onChange={(e) => setPostTitle(e.target.value)} />
+                <input
+                  value={postTitle}
+                  maxLength={isXhs ? 20 : 60}
+                  onChange={(e) => setPostTitle(e.target.value)}
+                />
               </label>
               <label>
                 作品简介
-                <textarea value={intro} maxLength={1600} onChange={(e) => setIntro(e.target.value)} rows={3} />
+                <textarea
+                  value={intro}
+                  maxLength={1600}
+                  onChange={(e) => setIntro(e.target.value)}
+                  rows={3}
+                />
               </label>
               <div className="ld-row">
                 <button
@@ -1058,10 +1301,10 @@ export default function LeadWorkspace({
                   onClick={async () => {
                     if (
                       await confirm({
-                        title: "发布当前抖音作品？",
-                        message: "请确认已核对视频、账号和文案，提交后作品可能对外展示。",
+                        title: "发布当前" + platformName + "作品？",
+                        message: "请确认已核对作品、账号和文案，提交后作品可能对外展示。",
                         details: [account?.name + " · " + account?.tag.slice(-6), postTitle, intro],
-                        confirmLabel: "确认发布到抖音",
+                        confirmLabel: "确认发布到" + platformName,
                         tone: "danger",
                       })
                     )
@@ -1078,11 +1321,19 @@ export default function LeadWorkspace({
                 </button>
               </div>
             </details>
+            {data.scheduled
+              .filter((s) => s.platform === cfg.platform)
+              .map((s) => (
+                <article key={s.id}>
+                  {s.error || "已排期"} · {new Date(s.due * 1000).toLocaleString()} · {s.ids.length} 项{" "}
+                  <button onClick={() => action("cancel_schedule", { id: s.id })}>取消排期</button>
+                </article>
+              ))}
             {!history && (
               <>
                 <p>勾选当前账号的待办，可先试运行。没有准确主页的私信、关注只支持人工处理。</p>
                 <LeadExecution
-                  key={cfg.profile}
+                  key={cfg.platform + cfg.profile}
                   config={cfg}
                   account={account}
                   templates={data.template}
@@ -1111,7 +1362,9 @@ export default function LeadWorkspace({
                       checked={eligible(r, account) && selectedQueue.includes(r.id)}
                       onChange={(e) =>
                         selectQueue(
-                          e.target.checked ? [...selectedQueue, r.id] : selectedQueue.filter((x) => x !== r.id),
+                          e.target.checked
+                            ? [...selectedQueue, r.id]
+                            : selectedQueue.filter((x) => x !== r.id),
                         )
                       }
                     />
@@ -1281,18 +1534,36 @@ export default function LeadWorkspace({
                 </div>
               </section>
               <section className="ld-panel">
-                <h3>从获客 Agent 导入</h3>
-                <p>
-                  可选。请先启动本机原项目（端口 8790）。读取最近 500
-                  条线索、已有话术或人设，保留原数据。请确认仅导入有权使用的资料。
-                </p>
-                <div className="ld-row">
-                  {["线索", "人设", "话术"].map((title) => (
-                    <button key={title} onClick={() => action("legacy", { title })}>
-                      导入{title}
-                    </button>
+                <h3>排除名单</h3>
+                {data.exclude
+                  .filter((e) => e.platform === cfg.platform)
+                  .map((e) => (
+                    <p key={e.id}>
+                      {e.name} · {e.reason}
+                      <button onClick={() => action("restore", { id: e.id })}>移出名单</button>
+                    </p>
                   ))}
-                </div>
+                <p>已排除的对象不能加入或执行触达。没有主页时只排除该条记录。</p>
+              </section>
+              <section className="ld-panel">
+                {isXhs ? (
+                  <ImportWorkbench action={action} />
+                ) : (
+                  <>
+                    <h3>从获客 Agent 导入</h3>
+                    <p>
+                      可选。请先启动本机原项目（端口 8790）。读取最近 500
+                      条线索、已有话术或人设，保留原数据。请确认仅导入有权使用的资料。
+                    </p>
+                    <div className="ld-row">
+                      {["线索", "人设", "话术"].map((title) => (
+                        <button key={title} onClick={() => action("legacy", { title })}>
+                          导入{title}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
               </section>
             </aside>
           </div>

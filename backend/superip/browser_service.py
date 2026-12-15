@@ -233,11 +233,12 @@ class BrowserService:
 
     def start(self,owner,body,*,radar=False,lead=None):
         if lead:
-            if body.platform != 'douyin' or body.operation not in ('connect','account','search','work'):
-                raise self.error(400,'invalid_request','获客仅支持抖音账号和作品读取')
+            channel = (lead.get('config') or {}).get('platform','douyin')
+            if body.platform != {'douyin':'douyin','xhs':'xiaohongshu'}.get(channel) or body.operation not in ('connect','account','search','work'):
+                raise self.error(400,'invalid_request','获客平台与读取请求不一致')
             profile = self.sessions.profiles.get(owner, lead['profile'])
-            if profile['platform'] != 'douyin':
-                raise self.error(409,'account_mismatch','请选择抖音账号')
+            if profile['platform'] != channel:
+                raise self.error(409,'account_mismatch','请选择对应平台的账号')
         elif radar:
             if body.operation not in ('account','search') or body.platform not in ('douyin','xiaohongshu') or not body.background:
                 raise self.error(400,'invalid_request','雷达仅支持后台读取对标主页与搜索结果')

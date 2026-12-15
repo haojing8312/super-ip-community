@@ -7,7 +7,7 @@ import time
 from contextlib import contextmanager
 
 from ..browser_extract import identity
-from .lead_browser import link
+from .lead_browser import link, site
 
 PROFILE = '[data-e2e="user-info"],[data-e2e="user-detail"],[class*="userInfoWrap"]'
 PANEL = '[data-e2e="msg-panel"],[data-e2e="message-panel"],[data-e2e="msg-dialog"],[class*="messagePanel"],[class*="MessagePanel"],[class*="chatPanel"],[class*="conversationPanel"],[role="dialog"]'
@@ -76,6 +76,8 @@ def active(button):
 
 
 class PageActions:
+    platform = "douyin"
+
     def __init__(self, page, actor, check, stop):
         self.page, self.actor, self.check, self.stop = page, actor, check, stop
         self.target = ""
@@ -189,10 +191,11 @@ class PageActions:
             )
             links = header.locator('a[href*="/user/"]').evaluate_all("nodes=>nodes.map(n=>n.href)")
             if links:
-                if set(link(url, "user") for url in links) != {self.target}:
+                if set(link(url, "user", self.platform) for url in links) != {self.target}:
                     raise ValueError("会话对象与目标主页不一致。")
             elif (
-                not row["name"]
+                self.platform == "xhs"
+                or not row["name"]
                 or row["name"] == "匿名"
                 or not any(clean(label) == row["name"] for label in header.all_inner_texts())
             ):
@@ -311,7 +314,12 @@ class PageActions:
 def session(desk, user, run):
     sessions = desk.browser.sessions
     profile = sessions.profiles.get(user, run["profile"])
-    if profile["platform"] != "douyin":
-        raise ValueError("请选择抖音账号。")
+    if profile["platform"] != site(run.get("config", {})):
+        raise ValueError("请选择本批指定的平台账号。")
     with sessions.page(user, profile, operation="acquisition", stop=desk.stop) as (_, page, check):
-        yield PageActions(page, run["identity"], check, desk.stop)
+        adapter = PageActions
+        if profile["platform"] == "xhs":
+            from .lead_xhs import NoteActions
+
+            adapter = NoteActions
+        yield adapter(page, run["identity"], check, desk.stop)

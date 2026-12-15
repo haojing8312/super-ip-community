@@ -1,3 +1,4 @@
+import {PlanTopics} from "./LeadReview";
 import { isAuthenticationError } from "./feedback-policy";
 import { useScopedError, useFeedbackNotice } from "./Notifications";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
@@ -98,8 +99,9 @@ function displayFields(fields: PlanFields) {
 export default function OperatingPlan({
   onAuthError,
   active,
-  onStartCreation,
+  onStartCreation,onWrite,
 }: {
+  onWrite?:(text:string)=>void;
   onAuthError: (failure: unknown) => void;
   active: boolean;
   onStartCreation?: (source: { version: number; brief: string }) => void;
@@ -322,6 +324,7 @@ export default function OperatingPlan({
           {notice}
         </div>
       )}
+      {!editor && onWrite && <PlanTopics active={active} onWrite={onWrite}/>}
       {!editor && !data?.plan && pending.length === 0 && <section className="panel plan-prepare">
         <div className="plan-prepare-main">
         <h2>制定第一份计划</h2>

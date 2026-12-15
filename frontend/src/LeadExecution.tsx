@@ -1,8 +1,17 @@
 import { useEffect, useState } from "react";
 import { useConfirmDialog } from "./ConfirmDialog";
 
-export type Account = { id: string; name: string; selected: boolean; account?: string; tag: string };
+export type Account = {
+  platform: string;
+  id: string;
+  name: string;
+  selected: boolean;
+  account?: string;
+  tag: string;
+};
 export type Item = {
+  platform: string;
+  excluded?: boolean;
   id: string;
   lead: string;
   name: string;
@@ -16,6 +25,7 @@ export type Item = {
   note?: string;
 };
 export type Execution = {
+  platform: string;
   account_tag: string;
   mode: "live" | "preview";
   auto_dm: boolean;
@@ -31,6 +41,7 @@ export type Dispatch = (
   next?: "采集任务" | "定时监控" | "跟进队列",
 ) => Promise<boolean>;
 type Config = {
+  platform: string;
   intent: string;
   persona: string;
   mode: string;
@@ -64,11 +75,18 @@ export function describe(plan: Execution) {
 export function eligible(r: Item, account?: Account) {
   return (
     !!account?.tag &&
+    !r.excluded &&
+    account.platform === r.platform &&
     (!r.binding || r.binding === account.id) &&
     r.status === "待处理" &&
-    (r.channel === "互动"
-      ? r.url.startsWith("https://www.douyin.com/video/")
-      : r.url.startsWith("https://www.douyin.com/user/"))
+    (r.platform === "xhs"
+      ? r.url.startsWith(
+          "https://www.xiaohongshu.com/" +
+            (["互动", "评论"].includes(r.channel) ? "explore/" : "user/profile/"),
+        )
+      : r.channel === "互动"
+        ? r.url.startsWith("https://www.douyin.com/video/")
+        : r.url.startsWith("https://www.douyin.com/user/"))
   );
 }
 export function Reconcile({ item, action }: { item: Item; action: Dispatch }) {
@@ -78,7 +96,9 @@ export function Reconcile({ item, action }: { item: Item; action: Dispatch }) {
       await confirm({
         title: "已在平台上核对结果？",
         message: item.channel + " · " + item.name + " · " + item.text,
-        note: completed ? "将记为完成，不再重复操作。" : "仅在确认操作未生效时选择。移回待处理后仍需重新确认。",
+        note: completed
+          ? "将记为完成，不再重复操作。"
+          : "仅在确认操作未生效时选择。移回待处理后仍需重新确认。",
         confirmLabel: completed ? "登记已执行" : "确认未执行",
         tone: "danger",
       })
@@ -122,6 +142,7 @@ export default function LeadExecution({
     [template, setTemplate] = useState("");
   const [followLimit, setFollowLimit] = useState(10),
     [dmLimit, setDmLimit] = useState(10);
+  const [due, setDue] = useState("");
   const [consent, setConsent] = useState(false);
   const choices = (items || []).filter((r) => eligible(r, account));
   const rows = choices.filter((r) => selected?.includes(r.id));
@@ -133,6 +154,8 @@ export default function LeadExecution({
     (outreach && ((!follow && !dm) || (dm && !template.trim())));
   const consentScope = JSON.stringify([
     account?.tag,
+    due,
+    config.platform,
     config.target,
     config.intent,
     config.persona,
@@ -152,6 +175,7 @@ export default function LeadExecution({
       dwell: number;
       force: boolean;
     } = {
+      platform: config.platform,
       permission: consent,
       profile: account.id,
       account_tag: account.tag,
@@ -166,8 +190,13 @@ export default function LeadExecution({
       follow_limit: followLimit,
       template: dm ? template : "",
     };
+    const when = live && items && due ? Math.round(new Date(due).getTime() / 1000) : 0;
     const summary = items
-      ? "按列表顺序处理 " + rows.length + " 条记录。"
+      ? (when ? due.replace("T", " ") + " 到时自动执行，" : "") +
+        "按列表顺序处理 " +
+        rows.length +
+        " 条记录。" +
+        (rows.some((x) => x.channel.startsWith("首作")) ? "首作以执行时目标主页第一篇可见笔记为准。" : "")
       : nurture
         ? "关键词「" +
           config.target +
@@ -196,7 +225,14 @@ export default function LeadExecution({
         message: summary,
         details: rows.map((x) => x.channel + " · " + x.name + " · " + (x.text || x.url)),
         summary: [
-          { label: "执行账号", value: account.name + " · " + account.tag.slice(-6) },
+          {
+            label: "执行账号",
+            value:
+              (account.platform === "xhs" ? "小红书 · " : "抖音 · ") +
+              account.name +
+              " · " +
+              account.tag.slice(-6),
+          },
           { label: "间隔", value: gap + " 秒" },
         ],
         note: live
@@ -210,9 +246,14 @@ export default function LeadExecution({
     const ok = await action(
       items ? "batch" : monitor ? "monitor" : "start",
       items
-        ? { execution, ids: rows.map((x) => x.id), proofs: Object.fromEntries(rows.map((x) => [x.id, x.proof])) }
+        ? {
+            execution,
+            due: when,
+            ids: rows.map((x) => x.id),
+            proofs: Object.fromEntries(rows.map((x) => [x.id, x.proof])),
+          }
         : { execution, config, interval },
-      monitor ? "定时监控" : "采集任务",
+      when ? "跟进队列" : monitor ? "定时监控" : "采集任务",
     );
     if (ok) {
       setSelected?.([]);
@@ -234,6 +275,13 @@ export default function LeadExecution({
             ? "自动养号 · 执行设置"
             : "批量执行 · 已选择 " + rows.length + " 条"}
       </summary>
+      {items && config.platform === "xhs" && (
+        <label>
+          定时跟进（本机时间，留空立即执行）
+          <input type="datetime-local" value={due} onChange={(e) => setDue(e.target.value)} />
+          <span>仅确认执行后生效。工作台需运行，错过 10 分钟将暂停。</span>
+        </label>
+      )}
       {outreach && (
         <>
           <p>仅处理新增且有明确主页的高意向线索。每轮分别计数，暂停后不再开始新操作。</p>
@@ -275,7 +323,7 @@ export default function LeadExecution({
         {number("间隔（秒）", gap, setGap, 600)}
         {!outreach && number("每条浏览（秒）", dwell, setDwell, 120)}
         <span>
-          {account?.tag ? account.name + " · " + account.tag.slice(-6) : "请先选择账号并点击「连接抖音」完成核验"}
+          {account?.tag ? account.name + " · " + account.tag.slice(-6) : "请先选择账号并连接平台完成核验"}
         </span>
       </div>
       {nurture && (
@@ -307,7 +355,11 @@ export default function LeadExecution({
         <button disabled={blocked} onClick={() => run(false)}>
           试运行
         </button>
-        <button className="primary" disabled={blocked || (needsPermission && !consent)} onClick={() => run(true)}>
+        <button
+          className="primary"
+          disabled={blocked || (needsPermission && !consent)}
+          onClick={() => run(true)}
+        >
           {items ? "批量执行（" + rows.length + "）" : nurture ? "自动养号" : "采集并触达"}
         </button>
         {outreach && (

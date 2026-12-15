@@ -28,10 +28,16 @@ def verify():
     thread.start()
     errors, external, failed = [], [], []
     try:
-        for _ in range(180):
+        started=time.monotonic()
+        # Default remains 90 seconds. A separate slow-disk diagnostic can
+        # measure cold setup without changing the UI action deadlines.
+        budget=int(os.environ.get("SIP_QA_STARTUP_SECONDS","90"))
+        print("Cold startup budget (seconds):",budget,flush=True)
+        for _ in range(2*budget):
             if server.started:
                 break
             time.sleep(0.5)
+        print("Cold startup elapsed (seconds):",round(time.monotonic()-started,1),flush=True)
         assert server.started
         with sync_playwright() as pw:
             browser = pw.chromium.launch(
@@ -198,6 +204,33 @@ def verify():
             assert all(not r.get("execution") for r in service.rows(owner, "monitor"))
             assert not service.rows(owner, "receipt")
             assert not (errors or external or failed), (errors, external, failed)
+            root.get_by_label("获客平台",exact=True).select_option("xhs")
+            button("连接小红书").wait_for()
+            button("采集任务").click()
+            button("导入评论").click()
+            root.get_by_label("评论内容").fill("小红|成都|求价")
+            button("导入并判定").click()
+            root.get_by_text("已完成",exact=False).first.wait_for()
+            button("线索库").click()
+            root.get_by_text("小红",exact=True).click()
+            assert not root.get_by_text("小林",exact=True).count()
+            root.get_by_label("查看全部平台").check()
+            root.get_by_text("小林",exact=True).wait_for()
+            button("获客复盘").click()
+            button("行业对标").click()
+            button("生成选题").first.click()
+            root.get_by_label("选题草稿").fill("咨询前要准备哪些材料？")
+            button("加入内容计划").click()
+            root.get_by_text("已加入内容计划的获客选题。",exact=True).wait_for()
+            shoot("xhs-review")
+            page.set_viewport_size({"width":1000,"height":680})
+            shoot("xhs-narrow")
+            page.locator(".sidebar").get_by_text("内容计划",exact=True).click()
+            page.locator(".plan-workspace").get_by_text("咨询前要准备哪些材料？",exact=True).wait_for()
+            page.locator(".plan-workspace").get_by_text("创建口播稿",exact=True).click()
+            page.locator("#creation-topic").wait_for()
+            assert page.locator("#creation-topic").input_value()=="咨询前要准备哪些材料？"
+            assert not (errors or external or failed),(errors,external,failed)
             print("Lead workspace check passed")
             browser.close()
     finally:

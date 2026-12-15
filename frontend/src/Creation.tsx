@@ -212,12 +212,12 @@ function CreationForUser({
     const request = startIntent;
     let cancelled = false;
     void (async () => {
-      if (request.planVersion && hasNewDraft && !await confirm({ title: "按计划新建草稿？", message: "当前尚未提交的主题和要求将被替换，请先复制需要保留的内容。", confirmLabel: "按计划新建", cancelLabel: "继续已有草稿" })) {
+      if ((request.planVersion || request.brief) && hasNewDraft && !await confirm({ title: request.planVersion ? "按计划新建草稿？" : "使用获客选题新建草稿？", message: "当前尚未提交的主题和要求将被替换，请先复制需要保留的内容。", confirmLabel: request.planVersion ? "按计划新建" : "按选题新建", cancelLabel: "继续已有草稿" })) {
         if (!cancelled) { handledStartIntent.current = request.token; setShowCreate(true); onStartIntentHandled?.(request.token); }
         return;
       }
       if (cancelled || !preserveEditorDraft()) return;
-      if (request.planVersion && !newDraft.update({ ...blankCreation(), brief: request.brief || "", sourcePlanVersion: request.planVersion })) return;
+      if ((request.planVersion || request.brief) && !newDraft.update({ ...blankCreation(), topic: request.planVersion ? "" : request.brief || "", brief: request.planVersion ? request.brief || "" : "", sourcePlanVersion: request.planVersion })) return;
       handledStartIntent.current = request.token;
       initialViewChosen.current = true; setShowCreate(true); setNotice(""); setError("");
       onStartIntentHandled?.(request.token); requestAnimationFrame(() => topicRef.current?.focus());

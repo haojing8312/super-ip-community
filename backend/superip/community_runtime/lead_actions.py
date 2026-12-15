@@ -10,10 +10,11 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import lead_page
-from .lead_browser import link, select
+from .lead_browser import link, select, site
 
 
 class Plan(BaseModel):
+    platform: Literal["douyin", "xhs"] = "douyin"
     model_config = ConfigDict(extra="forbid", strict=True)
     mode: Literal["preview", "live"] = "preview"
     profile: str = Field(min_length=1, max_length=200)
@@ -43,17 +44,34 @@ def render(text, lead):
         "昵称": "nickname",
         "nickname": "nickname",
         "评论": "text",
+        "comment": "text",
+        "noteTitle": "title",
+        "作品": "title",
         "keyword": "keyword",
         "关键词": "keyword",
     }
     return re.sub(
-        r"\{(昵称|nickname|评论|keyword|关键词)\}", lambda m: lead.get(fields[m[1]]) or "", text
+        r"\{(昵称|nickname|评论|keyword|关键词|comment|noteTitle|作品)\}",
+        lambda m: lead.get(fields[m[1]]) or "",
+        text,
     ).strip()
 
 
 def proof(row):
     return stamp(
-        *(row.get(f) for f in ("id", "updated_at", "url", "name", "text", "channel", "binding", "status"))
+        *(
+            row.get(f)
+            for f in (
+                "id",
+                "updated_at",
+                "url",
+                "name",
+                "text",
+                "channel",
+                "binding",
+                "status",
+            )
+        )
     )
 
 
@@ -74,11 +92,11 @@ def approve(desk, user, a):
     if plan.mode == "live" and not plan.confirm:
         raise ValueError("真实操作需要明确确认。")
     if not desk.browser.available():
-        raise ValueError("请在桌面工作台连接抖音。")
-    selected = select(desk.browser, user, plan.profile)
+        raise ValueError("请在桌面工作台连接对应平台。")
+    selected = select(desk.browser, user, plan.profile, plan.platform)
     identity = actor(desk, user, selected["id"])
     if not identity or tag(selected["id"], identity) != plan.account_tag:
-        raise ValueError("账号尚未核验或已切换，请重新连接抖音。")
+        raise ValueError("账号尚未核验或已切换，请重新连接对应平台。")
     outreach = plan.auto_follow or plan.auto_dm
     if a.op == "batch":
         if outreach or not a.ids or len(a.ids) != len(set(a.ids)):
@@ -86,10 +104,11 @@ def approve(desk, user, a):
     elif a.op in ("monitor", "start"):
         if (
             not a.config
+            or a.config.platform != plan.platform
             or a.config.profile != plan.profile
             or a.config.mode not in ("search", "work", "account", "nurture")
         ):
-            raise ValueError("自动任务必须指定同一个抖音账号和在线来源。")
+            raise ValueError("自动任务必须指定同一个平台账号和在线来源。")
         if (a.config.mode == "nurture") == outreach:
             raise ValueError("请核对自动执行类型。")
         if plan.auto_dm and not plan.template.strip():
@@ -103,11 +122,13 @@ def approve(desk, user, a):
     return plan.model_dump(), identity
 
 
-def allowed(row, profile):
+def allowed(row, profile, platform="douyin"):
+    if site(row) != platform:
+        return False
     if row.get("binding") and row["binding"] != profile:
         return False
-    kind = "video" if row["channel"] == "互动" else "user"
-    return bool(link(row["url"], kind)) and not row["url"].endswith("/self")
+    kind = "video" if row["channel"] in ("互动", "评论") else "user"
+    return bool(link(row["url"], kind, platform)) and not row["url"].endswith("/self")
 
 
 def prepare_batch(desk, user, a, plan, identity):
@@ -116,7 +137,9 @@ def prepare_batch(desk, user, a, plan, identity):
         row = desk.get(user, "queue", key)
         if row["status"] != "待处理" or a.proofs.get(key) != proof(row):
             raise ValueError("队列已变化，请刷新后确认。")
-        if not allowed(row, plan["profile"]):
+        if desk.excluded(user, row):
+            raise ValueError("该对象已排除，请重新选择。")
+        if not allowed(row, plan["profile"], site(plan)):
             raise ValueError("包含其他账号的任务或缺少准确主页，请重新选择。")
         if row["channel"] == "私信" and not row["text"].strip():
             raise ValueError("没有可发送的文字。")
@@ -128,11 +151,37 @@ def prepare_batch(desk, user, a, plan, identity):
         for r in desk.rows(user, "run")
     ):
         raise ValueError("已有批次正在处理选中记录。")
+    existing = desk.rows(user, "scheduled")
+    if any(set(ids).intersection(x["ids"]) and x["request"] != a.request for x in existing):
+        raise ValueError("该待办已排期，请先取消排期。")
+    if a.due:
+        if (
+            not time.time() < a.due <= time.time() + 90 * 86400
+            or plan["mode"] != "live"
+            or site(plan) != "xhs"
+        ):
+            raise ValueError("请选择未来 90 天内的小红书跟进时间。")
+        if any(x["request"] == a.request for x in existing):
+            raise ValueError("选中记录已有排期。")
+        return desk.put(
+            user,
+            "scheduled",
+            dict(
+                id=stamp(user, a.request),
+                platform="xhs",
+                ids=ids,
+                proofs=a.proofs,
+                identity=identity,
+                plan=plan,
+                due=a.due,
+                request=a.request,
+            ),
+        )
     from .leads import Source
 
     return desk.queue(
         user,
-        Source(profile=plan["profile"]).model_dump(),
+        Source(profile=plan["profile"], platform=site(plan)).model_dump(),
         a.request,
         previous={"identity": identity},
         execution=plan,
@@ -141,13 +190,41 @@ def prepare_batch(desk, user, a, plan, identity):
     )
 
 
+def dispatch_due(desk, user):
+    from .leads import Action
+
+    for task in desk.rows(user, "scheduled"):
+        if task.get("error") or task["due"] > time.time():
+            continue
+        try:
+            if time.time() - task["due"] > 600:
+                raise ValueError("已错过排期，请重新确认。")
+            a = Action(
+                op="batch",
+                ids=task["ids"],
+                proofs=task["proofs"],
+                execution=task["plan"],
+                request=task["request"],
+            )
+            plan, identity = approve(desk, user, a)
+            if identity != task["identity"]:
+                raise ValueError("原账号已变化。")
+            prepare_batch(desk, user, a, plan, identity)
+            desk.remove(user, "scheduled", task["id"])
+        except Exception:
+            task["error"] = "未执行，请核对时间、账号及待办后重新安排。"
+            desk.put(user, "scheduled", task)
+
+
 def actions(row):
-    if row["channel"] in ("关注", "私信"):
+    if row["channel"] != "互动":
         return [row["channel"]]
     return ["浏览"] + [s for s in ("点赞", "收藏", "分享") if s in row["text"]]
 
 
 def key_for(run, row, part):
+    if site(row) == "xhs":
+        return stamp("xhs", run["identity"], row["url"], part)
     return stamp(run["identity"], row["url"], part)
 
 
@@ -226,7 +303,7 @@ def execute_batch(desk, user, run, rows, progress):
     for row in rows:
         if row["channel"] == "私信" and not preview and not plan.get("permission"):
             raise ValueError("缺少私信授权，请重新确认。")
-        if not allowed(row, run["profile"]):
+        if desk.excluded(user, row) or not allowed(row, run["profile"], site(plan)):
             raise ValueError("请核对操作账号和目标。")
         if row["status"] != "待处理":
             raise ValueError("队列状态已改变。")
@@ -246,7 +323,7 @@ def execute_batch(desk, user, run, rows, progress):
             acted = False
             with desk.lock:
                 check(desk, user, run)
-                if proof(desk.get(user, "queue", row["id"])) != proof(row):
+                if desk.excluded(user, row) or proof(desk.get(user, "queue", row["id"])) != proof(row):
                     raise ValueError("队列已变化。")
                 desk.reserved = row["id"]
             try:
@@ -270,14 +347,18 @@ def execute_batch(desk, user, run, rows, progress):
                         nonlocal acted
                         with desk.lock:
                             check(desk, user, run)
-                            if preview or not plan["confirm"]:
+                            if desk.excluded(user, row) or preview or not plan["confirm"]:
                                 raise ValueError("未确认执行。")
                             if desk.get(user, "receipt", key, True):
                                 raise ValueError("已有操作记录。")
                             # Durable intent is written before the first irreversible browser input.
                             row.update(status="执行中", uncertain=key, note=part + "结果待核实")
                             desk.put(user, "queue", row)
-                            desk.put(user, "receipt", dict(id=key, state="pending", run=run["id"], part=part))
+                            desk.put(
+                                user,
+                                "receipt",
+                                dict(id=key, state="pending", run=run["id"], part=part),
+                            )
                             acted = True
 
                     outcome = page.perform(row, part, preview, before, plan["dwell"])
@@ -286,14 +367,21 @@ def execute_batch(desk, user, run, rows, progress):
                         desk.put(
                             user,
                             "receipt",
-                            dict(id=key, state="done", run=run["id"], part=part, result=outcome),
+                            dict(
+                                id=key,
+                                state="done",
+                                run=run["id"],
+                                part=part,
+                                result=outcome,
+                            ),
                         )
                         row.update(status="待处理", uncertain="", note=" · ".join(notes))
                         desk.put(user, "queue", row)
                 message = " · ".join(notes)
                 if not preview:
                     row.update(
-                        status="已完成" if acted or row["channel"] == "互动" else "已跳过", note=message
+                        status="已完成" if acted or row["channel"] == "互动" else "已跳过",
+                        note=message,
                     )
                     desk.put(user, "queue", row)
                     if acted:
@@ -321,7 +409,10 @@ def contact(desk, user, run, progress):
     candidates = [
         x
         for x in reversed(desk.rows(user, "lead"))
-        if x["run"] == run["id"] and x["intent"] == "高意向" and link(x["profile"], "user")
+        if x["run"] == run["id"]
+        and x["intent"] == "高意向"
+        and link(x["profile"], "user", site(plan))
+        and not desk.excluded(user, x)
     ]
     for channel, enabled, cap in [
         ("关注", plan["auto_follow"], plan["follow_limit"]),
@@ -340,6 +431,7 @@ def contact(desk, user, run, progress):
             item = dict(
                 id=stamp(run["id"], channel, url),
                 lead=lead["id"],
+                platform=site(plan),
                 name=lead["nickname"],
                 text=text,
                 url=url,

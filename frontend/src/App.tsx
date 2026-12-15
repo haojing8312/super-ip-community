@@ -150,7 +150,7 @@ export default function App() {
   const [reportIntent, setReportIntent] = useState<{ reportId: string; token: string; userId: string } | null>(null);
   const [creationStartIntent, setCreationStartIntent] = useState<{ token: string; userId: string; planVersion?: number; brief?: string } | null>(null);
   const [creationOpenIntent, setCreationOpenIntent] = useState<{ creationId: string; token: string; userId: string } | null>(null);
-  const [leadOrigin,setLeadOrigin]=useState<{owner:string;url:string;account:string;token:string}|null>(null);
+  const [leadOrigin,setLeadOrigin]=useState<{owner:string;platform:string;url:string;account:string;token:string}|null>(null);
   const [radarIntent,setRadarIntent]=useState<string|null>(null);
   const [creationView,setCreationView]=useState<'topics'|'writing'|'radar'>('topics');
   useEffect(()=>{if(creationOpenIntent||creationStartIntent||reportIntent)setCreationView('writing');},[creationOpenIntent?.token,creationStartIntent?.token,reportIntent?.token]);
@@ -720,7 +720,7 @@ export default function App() {
           </div>
           {alerts}
           {gray.failed && <p role="status">暂时无法读取功能列表，请刷新页面重试。</p>}
-          {tab === "acquisition" && <LeadWorkspace key={user.id} originWork={leadOrigin?.owner===user.id?leadOrigin:null} onNavigate={openUnifiedEntry} onAuthError={fail} />}
+          {tab === "acquisition" && <LeadWorkspace onWrite={brief=>startCreation({brief})} key={user.id} originWork={leadOrigin?.owner===user.id?leadOrigin:null} onNavigate={openUnifiedEntry} onAuthError={fail} />}
           <CustomerServiceWorkspace key={`customer-${user.id}`} active={tab === "knowledge" || tab === "customer-service"}
             mode={tab === "knowledge" ? "knowledge" : "customer-service"} onAuthError={fail}
             onNativeNavigate={openUnifiedEntry}
@@ -729,7 +729,7 @@ export default function App() {
             <WorkbenchHome key={user.id} active onAuthError={fail} onNavigate={setTab} onOpenCreation={creationId => { setReportIntent(null); setCreationOpenIntent({ creationId, token: crypto.randomUUID(), userId: user.id }); setTab("creation"); }} />
           )}
           <div hidden={tab !== "content"}>
-            <ContentCenter onAcquire={item=>{setLeadOrigin({owner:user.id,url:item.work_id&&/^\d+$/.test(item.work_id)?"https://www.douyin.com/video/"+item.work_id:item.work_url||"",account:item.account_id||"",token:crypto.randomUUID()});setTab("acquisition")}} workflowReference={workflowContentIntent?.userId===user.id?workflowContentIntent:null} accountAnalyticsIntent={accountAnalyticsIntent?.userId===user.id?accountAnalyticsIntent:null} onManagePlatformAccounts={()=>openPublishing("accounts")} onNavigateTask={target => void openTask(target)} key={user.id} userId={user.id} active={tab === "content"} onAuthError={fail}
+            <ContentCenter onAcquire={item=>{setLeadOrigin({owner:user.id,platform:item.platform,url:item.platform==="xhs"?(item.work_id?"https://www.xiaohongshu.com/explore/"+item.work_id:item.work_url||""):item.work_id&&/^\d+$/.test(item.work_id)?"https://www.douyin.com/video/"+item.work_id:item.work_url||"",account:item.account_id||"",token:crypto.randomUUID()});setTab("acquisition")}} workflowReference={workflowContentIntent?.userId===user.id?workflowContentIntent:null} accountAnalyticsIntent={accountAnalyticsIntent?.userId===user.id?accountAnalyticsIntent:null} onManagePlatformAccounts={()=>openPublishing("accounts")} onNavigateTask={target => void openTask(target)} key={user.id} userId={user.id} active={tab === "content"} onAuthError={fail}
               onPrepareContent={id => openMaterials({ source_kind: "content", source_id: id }, "content")} onOpenPublish={(...args) => { void openContentPublish(...args); }}
               onOpenCreation={creationId => { setReportIntent(null); setCreationOpenIntent({ creationId, token: crypto.randomUUID(), userId: user.id }); setTab("creation"); }}
               onOpenLegacyWorkspace={() => setTab("content_workspace")} />
@@ -751,7 +751,7 @@ export default function App() {
             <Benchmarks onRadar={sourceId=>{setRadarIntent(sourceId);setTab("radar");}} key={user.id} active={tab === "benchmarks"} onAuthError={fail} onOpenCreation={(creationId)=>{setReportIntent(null);setCreationOpenIntent({creationId,token:crypto.randomUUID(),userId:user.id});setTab('creation');}} onCreateFromReport={(reportId) => { setCreationOpenIntent(null); setReportIntent({ reportId, token: crypto.randomUUID(), userId: user.id }); setTab("creation"); }} />
           </div>
           <div hidden={tab !== "plan"}>
-            <OperatingPlan
+            <OperatingPlan onWrite={brief=>startCreation({brief})}
               onStartCreation={source => startCreation({ planVersion: source.version, brief: source.brief })}
               key={user.id}
               onAuthError={fail}

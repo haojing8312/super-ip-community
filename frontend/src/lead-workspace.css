@@ -394,3 +394,38 @@
   vertical-align: middle;
   margin-right: 8px;
 }
+
+.lead-desk .ld-scope {
+  margin: 0 0 14px;
+}
+.lead-desk .ld-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 12px;
+  margin: 16px 0 24px;
+}
+.lead-desk .ld-summary > div {
+  display: grid;
+  gap: 6px;
+  background: var(--accent-soft);
+  padding: 14px;
+  border-radius: 10px;
+}
+.lead-desk .ld-summary strong {
+  font-size: 22px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.lead-desk :is(article strong, article button, article p) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.lead-desk header .ld-row > select {
+  max-width: 230px;
+}
+.lead-desk .ld-row > strong {
+  flex: 1 1 220px;
+}
+.lead-desk .ld-panel > article + h3 {
+  margin-top: 24px;
+}

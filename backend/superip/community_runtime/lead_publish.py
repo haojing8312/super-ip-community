@@ -13,7 +13,37 @@ TITLE = 'input[placeholder*="作品标题"],input[placeholder*="填写标题"]'
 BODY = '[contenteditable="true"][data-slate-editor="true"],.zone-container[contenteditable="true"],.zone-container [contenteditable="true"]'
 
 
-def editor(page):
+def note_editor(page):
+    parsed = urlsplit(page.url)
+    if (
+        parsed.scheme != "https"
+        or parsed.netloc != "creator.xiaohongshu.com"
+        or not parsed.path.startswith("/publish/")
+    ):
+        raise ValueError("请在小红书创作中心上传图片。")
+    title = one(visible(page, 'input[placeholder*="标题"]'), "请核对笔记标题。")
+    body = one(visible(page, ".tiptap[contenteditable=true],#post-textarea"), "请核对笔记正文。")
+    button = (
+        platform.XhsPublishButton(page)
+        if page.locator("xhs-publish-btn").count()
+        else one(
+            page.get_by_role("button", name="发布", exact=True).filter(visible=True), "请核对笔记发布按钮。"
+        )
+    )
+    images = page.evaluate("""()=>{
+      if(document.querySelector('.uploading,.upload-failed,.upload-error'))return null;
+      const imgs=[...document.querySelectorAll('.img-preview img,.image-list img,.upload-list img,.image-item img')].filter(i=>i.getClientRects().length);
+      if(!imgs.length||imgs.some(i=>!i.complete||!i.naturalWidth))return null;
+      return [performance.timeOrigin,imgs.map(i=>[i.currentSrc,i.naturalWidth,i.naturalHeight])];
+    }""")
+    if not images:
+        raise ValueError("未能核对已上传图片，请在创作中心检查。")
+    return title, body, button, stamp(images)
+
+
+def editor(page, channel="douyin"):
+    if channel == "xhs":
+        return note_editor(page)
     parsed = urlsplit(page.url)
     if (
         parsed.scheme != "https"
@@ -41,22 +71,26 @@ def editor(page):
     return title, description, button, stamp(video)
 
 
-def check_account(page, expected):
-    user = platform.read_identity(page, "douyin")
+def check_account(page, expected, channel="douyin"):
+    user = platform.read_identity(page, channel)
     if not user or hashlib.sha256(str(user["uid"]).encode()).hexdigest() != expected:
-        raise ValueError("请在创作者中心登录与所选抖音账号一致的账号。")
+        raise ValueError("请在创作者中心登录与所选平台账号一致的账号。")
 
 
-def submit(page, guard):
-    title, description, button, version = editor(page)
+def submit(page, guard, channel="douyin"):
+    title, description, button, version = editor(page, channel)
     receipts = []
 
     def on_response(response):
         try:
-            if response.request.method != "POST" or urlsplit(response.url).hostname != "creator.douyin.com":
+            if response.request.method != "POST" or urlsplit(response.url).hostname not in (
+                {"edith.xiaohongshu.com", "creator.xiaohongshu.com"}
+                if channel == "xhs"
+                else {"creator.douyin.com"}
+            ):
                 return
             result = platform.receipt_from_response(
-                "douyin", response.url, response.request.method, response.json()
+                channel, response.url, response.request.method, response.json()
             )
             if result:
                 receipts.append(result)
@@ -78,16 +112,17 @@ def submit(page, guard):
 def operate(desk, user, a):
     if not a.id or not a.request:
         raise ValueError("请选择账号。")
-    select(desk.browser, user, a.id)
+    channel = getattr(a, "platform", "douyin")
+    select(desk.browser, user, a.id, channel)
     expected = actor(desk, user, a.id)
     if not expected or tag(a.id, expected) != a.account_tag:
-        raise ValueError("请先连接并核对抖音账号。")
+        raise ValueError("请先连接并核对发布账号。")
     sessions = desk.browser.sessions
     profile = sessions.profiles.get(user, a.id)
-    if profile["platform"] != "douyin":
-        raise ValueError("请选择抖音账号。")
+    if profile["platform"] != channel:
+        raise ValueError("请选择对应平台的账号。")
     opening = a.op == "publish_open"
-    if not opening and (not a.title or len(a.title) > 60 or not a.text):
+    if not opening and (not a.title or len(a.title) > (20 if channel == "xhs" else 60) or not a.text):
         raise ValueError("请填写作品标题及简介。")
     if a.op == "publish_submit" and not a.verified:
         raise ValueError("请单独确认发布作品。")
@@ -97,6 +132,12 @@ def operate(desk, user, a):
         lease,
     ):
         page.set_default_timeout(4500)
+        if opening and channel == "xhs":
+            if urlsplit(page.url).hostname != "creator.xiaohongshu.com" or not urlsplit(
+                page.url
+            ).path.startswith("/publish/"):
+                platform.open_creator(page, "https://creator.xiaohongshu.com/publish/publish?target=image")
+            return {"message": "请切到上传图文，选好图片并检查顺序，再返回填写。"}
         if opening:
             if urlsplit(page.url).hostname != "creator.douyin.com" or not urlsplit(page.url).path.startswith(
                 "/creator-micro/content/"
@@ -104,7 +145,7 @@ def operate(desk, user, a):
                 platform.open_creator(page, platform.PLATFORMS["douyin"]["url"])
             return {"message": "请在官方页面上传并核对作品，上传完成后返回工作台。"}
         lease()
-        check_account(page, expected)
+        check_account(page, expected, channel)
         staged = desk.get(user, "publish", a.id, True)
 
         def validate(title, description, version):
@@ -120,15 +161,15 @@ def operate(desk, user, a):
                 raise ValueError("作品、账号或文案与填写时不符，请重新核对。")
             platform.verify_text(title, a.title, label="标题")
             platform.verify_text(description, a.text, label="简介")
-            check_account(page, expected)
+            check_account(page, expected, channel)
             lease()
-            if editor(page)[3] != version:
-                raise ValueError("视频已更换。")
+            if editor(page, channel)[3] != version:
+                raise ValueError("作品已更换。")
             staged.update(phase="pending", updated_at=clock())
             desk.put(user, "publish", staged)
 
         if a.op == "publish_fill":
-            title, description, _, version = editor(page)
+            title, description, _, version = editor(page, channel)
             if (
                 staged
                 and staged.get("version") == version
@@ -138,8 +179,8 @@ def operate(desk, user, a):
             platform.fill_text(title, a.title, label="标题")
             platform.fill_text(description, a.text, label="简介")
             lease()
-            if editor(page)[3] != version:
-                raise ValueError("视频已变化，请重新核对。")
+            if editor(page, channel)[3] != version:
+                raise ValueError("作品已变化，请重新核对。")
             desk.put(
                 user,
                 "publish",
@@ -151,7 +192,7 @@ def operate(desk, user, a):
                 ),
             )
             return {"message": "已填写并核对标题和简介，尚未提交。可重新打开官方页面检查。"}
-        result = submit(page, validate)
+        result = submit(page, validate, channel)
         if result.get("status") == "failed":
             staged.update(phase="failed")
             desk.put(user, "publish", staged)

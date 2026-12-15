@@ -26,6 +26,7 @@ Push-Location $root
 try {
     $cases=@('tests/test_community_native.py','tests/test_personal_providers.py','tests/test_motiongit_guide.py','tests/test_motion_import.py','tests/test_acquisition.py','tests/test_lead_actions.py')
     $parallel=@()
+    $cases += 'tests/test_lead_xhs.py'
     & "$root\.venv\Scripts\python.exe" -B -u -m pytest @parallel -v @cases --tb=short --basetemp "$qa\tests" -o "cache_dir=$qa\cache" --junitxml "$qa\results.xml" 2>&1 | Tee-Object -FilePath "$qa\tests.log"
     if ($LASTEXITCODE) {throw 'Check test failures in the QA directory.'}
 } finally {
