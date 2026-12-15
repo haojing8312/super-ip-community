@@ -198,7 +198,11 @@ def create_app(settings=None, *, control_transport=None, parser=None, media_runn
         app.state.ai_policy_sync.start(enabled=control_transport is None and cloud_media_transport is None)
         if not community:
             app.state.edit_harness_reports.start()
+        from .community_runtime.leads import LeadDesk
+        app.state.leads = LeadDesk(app)
+        app.state.leads.start()
         yield
+        await asyncio.to_thread(app.state.leads.close)
         app.state.connector_workflow.stopping = True
         if not await asyncio.to_thread(app.state.ai_policy_sync.close):
             raise RuntimeError("AI配置同步尚未安全停止，保留当前工作目录")
@@ -717,6 +721,8 @@ def create_app(settings=None, *, control_transport=None, parser=None, media_runn
     app.include_router(create_benchmark_router(app, authenticated, ApiError))
     from .browser_service import register_browser
     register_browser(app, authenticated, ApiError)
+    from .community_runtime.leads import register_leads
+    register_leads(app, authenticated, ApiError)
     from .article_service import register_articles
     register_articles(app, authenticated)
     from .discovery import create_discovery_router

@@ -1,0 +1,143 @@
+"""Browser-level regression of the built workspace. Never submits credentials or visits external sites."""
+
+from pathlib import Path
+import os
+import socket
+import threading
+import time
+
+from playwright.sync_api import sync_playwright
+import uvicorn
+
+from superip.app import create_app
+
+
+def verify():
+    root = Path(os.environ["TEMP"]).resolve() / "lead-ui"
+    assert root.drive.upper() == "E:"
+    folder = root / str(time.time_ns())
+    folder.mkdir(parents=True)
+    print(folder, flush=True)
+    os.environ["SIP_COMMUNITY_HOME"] = str(folder / "data")
+    sock = socket.socket()
+    sock.bind(("127.0.0.1", 0))
+    url = "http://127.0.0.1:" + str(sock.getsockname()[1])
+    server = uvicorn.Server(uvicorn.Config(create_app(), log_level="error", access_log=False))
+    thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
+    thread.start()
+    errors, external, failed = [], [], []
+    try:
+        for _ in range(180):
+            if server.started:
+                break
+            time.sleep(0.5)
+        assert server.started
+        with sync_playwright() as pw:
+            browser = pw.chromium.launch(
+                executable_path=os.getenv("SIP_QA_BROWSER"),
+                headless=True,
+                args=[
+                    "--disable-background-networking",
+                    "--disable-component-update",
+                    "--disk-cache-dir=" + str(folder / "cache"),
+                ],
+            )
+            # No network: exercise the actual host extractor against a synthetic rendered page.
+            import json
+            from superip.browser_extract import DOM_SCRIPT
+            from superip.community_runtime.lead_browser import comment_script
+
+            fixture = browser.new_page()
+            video = "https://www.douyin.com/video/2345678"
+            fixture.route(
+                "**/*",
+                lambda route: route.fulfill(
+                    status=200,
+                    content_type="text/html; charset=utf-8",
+                    body="""
+            <div data-e2e="comment-list"><div data-e2e="comment-item">
+            <a href="/user/local_x">提问者</a><span data-e2e="comment-content">怎么预约？</span>
+            <span data-e2e="comment-time">昨天·上海</span>
+            <div data-e2e="comment-item"><a href="/user/local_y">另一位</a><div>准备周六去</div><button>回复</button></div>
+            </div></div>""",
+                ),
+            )
+            fixture.goto(video)
+            records = json.loads(fixture.evaluate(comment_script(DOM_SCRIPT, video)))["lead_comments"]
+            assert [r["text"] for r in records] == ["怎么预约？", "准备周六去"], records
+            assert records[0]["region"] == "上海" and records[0]["profile"].endswith("/local_x")
+            assert not json.loads(fixture.evaluate(comment_script(DOM_SCRIPT, video + "9"))).get(
+                "lead_comments"
+            )
+            fixture.close()
+            page = browser.new_page(viewport={"width": 1280, "height": 800})
+            page.set_default_timeout(60000)
+
+            def local_only(route):
+                if not route.request.url.startswith(url + "/"):
+                    external.append(route.request.url)
+                    route.abort()
+                else:
+                    route.continue_()
+
+            def button(title):
+                return page.get_by_role("button", name=title, exact=True).filter(visible=True).first
+
+            def shoot(name):
+                page.wait_for_timeout(240)
+                page.screenshot(path=folder / (name + ".png"))
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+            page.route("**/*", local_only)
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            page.on("response", lambda r: failed.append(r.status) if r.status >= 400 else None)
+            page.goto(url, wait_until="domcontentloaded")
+            page.locator(".sidebar").get_by_text("智能获客", exact=True).click()
+            root = page.locator(".lead-desk")
+            root.get_by_text("新建任务", exact=True).wait_for()
+            shoot("start")
+            button("导入评论").click()
+            root.locator("textarea").fill(
+                "小林|上海|周末能不能来店里，怎么预约？\n阿禾|成都|想了解具体价格\n青松|杭州|在家冲咖啡总是有点苦\n南山|杭州|好看"
+            )
+            button("导入并判定").click()
+            root.get_by_text("已完成", exact=False).first.wait_for()
+            button("线索库").click()
+            root.get_by_text("阿禾", exact=True).wait_for()
+            root.get_by_text("小林", exact=True).click()
+            root.get_by_label("跟进备注").fill("已预约周六的体验课")
+            root.get_by_label("更新跟进进度").select_option("已联系")
+            root.get_by_text("已预约周六的体验课", exact=True).wait_for()
+            shoot("leads")
+            page.set_viewport_size({"width": 1000, "height": 680})
+            shoot("narrow")
+            root.get_by_label("回复草稿").fill("你好，{昵称}，方便聊聊具体需求吗？")
+            button("加入私信队列").click()
+            button("登记已完成").click()
+            button("查看记录").click()
+            root.get_by_text("你好，小林，方便聊聊具体需求吗？", exact=True).wait_for()
+            button("人设与话术").click()
+            button("私信话术").click()
+            root.get_by_label("名称", exact=True).fill("预约")
+            root.get_by_label("内容", exact=True).fill("你好，{昵称}")
+            button("保存").click()
+            root.get_by_text("预约", exact=True).wait_for()
+            button("采集任务").click()
+            button("关键词搜索").click()
+            root.get_by_label("搜索关键词").fill("手冲咖啡课程")
+            button("设为监控").click()
+            button("开启监控").click()
+            button("暂停").click()
+            button("恢复").wait_for()
+            shoot("monitors")
+            assert not (errors or external or failed), (errors, external, failed)
+            print("Lead workspace check passed")
+            browser.close()
+    finally:
+        server.should_exit = True
+        thread.join(25)
+        sock.close()
+
+
+if __name__ == "__main__":
+    verify()

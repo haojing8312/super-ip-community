@@ -14,6 +14,7 @@ from .task_timing import timing, instant, seconds, nonnegative, public_execution
 from .business_number_store import owned_numbers
 
 TABLES = {
+    "acquisition": ("lead_runs", "id", "owner"),
     "connector": ("connector_workflows", "id", "owner"),
     "replica": ("remix_jobs", "id", "user_id"),
     "preparation_speech": ("preparation_speech_jobs", "id", "user_id"),
@@ -38,7 +39,7 @@ TABLES = {
     "downloads": ("video_download_jobs", "id", "user_id"),
     "reviews": ("copy_review_runs", "id", "user_id"),
 }
-NAMES = {"preparation_speech": "视频内容识别", "content_prepare": "视频发布信息", "creation_writing": "正文生成", "creations": "写稿", "preparation": "标题封面", "covers": "渠道封面", "voices": "配音", "scenes": "形象场景图", "orchestration": "一键成片", "downloads": "视频导入", "reviews": "文案检查",
+NAMES = {"acquisition": "智能获客", "preparation_speech": "视频内容识别", "content_prepare": "视频发布信息", "creation_writing": "正文生成", "creations": "写稿", "preparation": "标题封面", "covers": "渠道封面", "voices": "配音", "scenes": "形象场景图", "orchestration": "一键成片", "downloads": "视频导入", "reviews": "文案检查",
          "projects": "创作流程", "writing": "口播稿", "scripts": "口播稿", "brain": "对标分析",
          "topics": "选题", "marketing": "营销文案", "narration": "配音", "tts": "配音", "audio_generate": "配音",
          "avatar": "数字人视频（未剪辑）", "lip_sync": "数字人视频（未剪辑）", "photo_avatar": "图片数字人视频",
@@ -564,7 +565,7 @@ def task_destination(db, user, source, identifier):
     value = _read(db, user, source, identifier)
     if not value:
         return {"destination": None, "destination_message": "此任务所在的页面暂不可用，已有结果仍可在这里查看。"}
-    if source in {"replica", "voices", "scenes", "learning", "media", "editing", "publishing", "manual_publishing", "cloud", "handoffs", "projects", "creations"}:
+    if source in {"acquisition", "replica", "voices", "scenes", "learning", "media", "editing", "publishing", "manual_publishing", "cloud", "handoffs", "projects", "creations"}:
         return {"destination": {"source": source, "id": identifier}}
     if source == "creation_writing" and "creations" in _tables(db) and db.execute("SELECT 1 FROM creations WHERE id=? AND user_id=?", (value.get("creation_id"), user)).fetchone():
         return {"destination": {"source": "creations", "id": value["creation_id"]}}

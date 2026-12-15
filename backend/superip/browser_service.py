@@ -231,8 +231,14 @@ class BrowserService:
                          'history':job.get('history',[]), 'errors':(job.get('result') or {}).get('errors',[])})
         return {'available':self.available(),'startup_failure':self.startup_failure(),'jobs':jobs}
 
-    def start(self,owner,body,*,radar=False):
-        if radar:
+    def start(self,owner,body,*,radar=False,lead=None):
+        if lead:
+            if body.platform != 'douyin' or body.operation not in ('connect','account','search','work'):
+                raise self.error(400,'invalid_request','获客仅支持抖音账号和作品读取')
+            profile = self.sessions.profiles.get(owner, lead['profile'])
+            if profile['platform'] != 'douyin':
+                raise self.error(409,'account_mismatch','请选择抖音账号')
+        elif radar:
             if body.operation not in ('account','search') or body.platform not in ('douyin','xiaohongshu') or not body.background:
                 raise self.error(400,'invalid_request','雷达仅支持后台读取对标主页与搜索结果')
             profile = self.sessions.profiles.for_radar(owner,body.platform)
@@ -242,6 +248,11 @@ class BrowserService:
                    'directory': self.sessions.profiles.relative_directory(owner, profile['id']),
                    'expected_identity_hash':self.sessions.profiles.identity_hash(owner,profile['id'])}
         if radar:profile['native_read']=True
+        if lead:
+            expected = profile['expected_identity_hash']
+            if expected and lead.get('identity') and expected != lead['identity']:
+                raise self.error(409,'account_mismatch','原账号已变化，请重新选择')
+            profile.update(lead_read=True,expected_identity_hash=expected or lead.get('identity'))
         with self.lock,self.store.transaction() as db:
             db.execute('BEGIN IMMEDIATE')
             payload=encoded(body.model_dump(exclude={'request_id'}))
@@ -352,6 +363,16 @@ class BrowserService:
                 raise self.error(400,'invalid_browser_result','平台读取结果格式无效。') from exc
             if (value.get('_profile') or {}).get('native_read') and event.state in ('succeeded','partial') and not (result or {}).get('login_verified'):
                 raise self.error(409,'unverified_account','请在工作台确认平台账号后再试。')
+            if (value.get('_profile') or {}).get('lead_read') and event.state in ('partial','succeeded'):
+                from .community_runtime.lead_browser import capture
+                try:
+                    value['_lead'] = capture(value, event.result)
+                except ValueError as exc:
+                    event.state = 'failed'
+                    event.message = str(exc)
+                    result = None
+                if result:
+                    result['text'] = ''
             value.update(status=event.state,message=event.message,result=result)
             value['ui_owned']=event.ui_owned
             if event.stage:
@@ -362,7 +383,8 @@ class BrowserService:
                 self.sessions.release(value['_profile']['profile_id'], 'read:'+value['id'])
             self._save(db,value)
             from .topic_library import ingest
-            ingest(db,str(owner),value)
+            if not (value.get('_profile') or {}).get('lead_read'):
+                ingest(db,str(owner),value)
             if event.result.get('_media'):
                 self.media[value['id']]=event.result['_media']
             return self.public(value)

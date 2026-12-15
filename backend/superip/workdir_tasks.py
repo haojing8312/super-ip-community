@@ -7,6 +7,7 @@ from .update_jobs import JOB_STATES
 ACTIVE = {"queued", "running", "processing", "submitting", "submitted", "uploading", "publishing",
           "accepted", "creating_flow", "cancelling", "cancel_requested", "stopping"}
 NAMES = {
+    "lead_runs": "智能获客",
     "connector_workflows": "连接器成片准备",
     "jobs": "资料扫描", "media_jobs": "视频生成", "media_handoffs": "视频制作",
     "video_download_jobs": "视频下载", "video_transcription_jobs": "视频转文字",

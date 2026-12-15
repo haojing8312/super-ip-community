@@ -41,6 +41,7 @@ import SettingsCenter, { type SettingsSection } from "./SettingsCenter";
 import VoiceManagement from "./VoiceManagement";
 import AvatarManagement from "./AvatarManagement";
 import MaterialManagement from "./MaterialManagement";
+import LeadWorkspace from "./LeadWorkspace";
 import CustomerServiceWorkspace from "./CustomerServiceWorkspace";
 import { UpdateNotice } from "./SoftwareUpdate";
 import { useConfirmDialog } from "./ConfirmDialog";
@@ -127,7 +128,7 @@ export default function App() {
   const [contentsError, setContentsError] = useScopedError();
   const [job, setJob] = useState<Job | null>(null);
   const [tab, setTab] = useState<
-    "home" | "content" | "content_workspace" | "publishing" | "connection" | "ip" | "benchmarks" | "radar" | "plan" | "creation" | "video_copy" | "ai_edit" | "media" | "reference" | "store_replica" | "commerce_replica" | "walking" | "dance" | "omni_reference" | "media-settings" | "settings" | "voice-management" | "avatar-management" | "material-management" | "knowledge" | "customer-service"
+    "home" | "content" | "content_workspace" | "publishing" | "connection" | "ip" | "benchmarks" | "radar" | "plan" | "creation" | "video_copy" | "ai_edit" | "media" | "reference" | "store_replica" | "commerce_replica" | "walking" | "dance" | "omni_reference" | "media-settings" | "settings" | "voice-management" | "avatar-management" | "material-management" | "knowledge" | "customer-service" | "acquisition"
   >("video_copy");
   useEffect(() => {
     if (gray.ready && !gray.visible(tab)) setTab("home");
@@ -149,6 +150,7 @@ export default function App() {
   const [reportIntent, setReportIntent] = useState<{ reportId: string; token: string; userId: string } | null>(null);
   const [creationStartIntent, setCreationStartIntent] = useState<{ token: string; userId: string; planVersion?: number; brief?: string } | null>(null);
   const [creationOpenIntent, setCreationOpenIntent] = useState<{ creationId: string; token: string; userId: string } | null>(null);
+  const [leadOrigin,setLeadOrigin]=useState<{owner:string;url:string;account:string;token:string}|null>(null);
   const [radarIntent,setRadarIntent]=useState<string|null>(null);
   const [creationView,setCreationView]=useState<'topics'|'writing'|'radar'>('topics');
   useEffect(()=>{if(creationOpenIntent||creationStartIntent||reportIntent)setCreationView('writing');},[creationOpenIntent?.token,creationStartIntent?.token,reportIntent?.token]);
@@ -489,6 +491,7 @@ export default function App() {
   function openUnifiedEntry(entry: AppMenuEntry) {
     if (!gray.visible(entry)) return;
     setSettingsReturn("home");
+    if(entry==="acquisition") setLeadOrigin(null);
     if (entry === "video_copy") { openReferenceEntry("workflow"); return; }
     if (entry === "publishing") { openPublishing(); return; }
     if (entry === "connection") { setSettingsSection("tools"); setTab("settings"); return; }
@@ -538,6 +541,7 @@ export default function App() {
   }
   async function openTask(target: TaskTarget) {
     if (!user) return;
+    if(target.source==="acquisition"){setLeadOrigin(null);setTab("acquisition");return;}
     if (target.source === "replica") {
       const owner = user.id, epoch = selectionEpoch.current;
       try { const result = await replicaApi.job(target.id); if (selectionEpoch.current === epoch && activeUserId.current === owner) {
@@ -716,6 +720,7 @@ export default function App() {
           </div>
           {alerts}
           {gray.failed && <p role="status">暂时无法读取功能列表，请刷新页面重试。</p>}
+          {tab === "acquisition" && <LeadWorkspace key={user.id} originWork={leadOrigin?.owner===user.id?leadOrigin:null} onNavigate={openUnifiedEntry} onAuthError={fail} />}
           <CustomerServiceWorkspace key={`customer-${user.id}`} active={tab === "knowledge" || tab === "customer-service"}
             mode={tab === "knowledge" ? "knowledge" : "customer-service"} onAuthError={fail}
             onNativeNavigate={openUnifiedEntry}
@@ -724,7 +729,7 @@ export default function App() {
             <WorkbenchHome key={user.id} active onAuthError={fail} onNavigate={setTab} onOpenCreation={creationId => { setReportIntent(null); setCreationOpenIntent({ creationId, token: crypto.randomUUID(), userId: user.id }); setTab("creation"); }} />
           )}
           <div hidden={tab !== "content"}>
-            <ContentCenter workflowReference={workflowContentIntent?.userId===user.id?workflowContentIntent:null} accountAnalyticsIntent={accountAnalyticsIntent?.userId===user.id?accountAnalyticsIntent:null} onManagePlatformAccounts={()=>openPublishing("accounts")} onNavigateTask={target => void openTask(target)} key={user.id} userId={user.id} active={tab === "content"} onAuthError={fail}
+            <ContentCenter onAcquire={item=>{setLeadOrigin({owner:user.id,url:item.work_id&&/^\d+$/.test(item.work_id)?"https://www.douyin.com/video/"+item.work_id:item.work_url||"",account:item.account_id||"",token:crypto.randomUUID()});setTab("acquisition")}} workflowReference={workflowContentIntent?.userId===user.id?workflowContentIntent:null} accountAnalyticsIntent={accountAnalyticsIntent?.userId===user.id?accountAnalyticsIntent:null} onManagePlatformAccounts={()=>openPublishing("accounts")} onNavigateTask={target => void openTask(target)} key={user.id} userId={user.id} active={tab === "content"} onAuthError={fail}
               onPrepareContent={id => openMaterials({ source_kind: "content", source_id: id }, "content")} onOpenPublish={(...args) => { void openContentPublish(...args); }}
               onOpenCreation={creationId => { setReportIntent(null); setCreationOpenIntent({ creationId, token: crypto.randomUUID(), userId: user.id }); setTab("creation"); }}
               onOpenLegacyWorkspace={() => setTab("content_workspace")} />
@@ -802,7 +807,7 @@ export default function App() {
           <div hidden={tab !== "media-settings"}><MediaDeviceSettings onComponents={openComponents} onWorkDirectory={openWorkDirectory} onRuntimeConfigDirty={setRuntimeConfigDirty} key={user.id} active={tab === "media-settings"} focus={mediaSettingsReturn === "video_copy" ? "asr" : "production"} onAuthError={fail} onBack={() => setTab(mediaSettingsReturn)} /></div>
           <div className="settings-host" hidden={tab !== "settings"}><SettingsCenter key={user.id} userId={user.id} active={tab === "settings"} section={settingsSection} onSectionChange={setSettingsSection} onBack={() => setTab(settingsReturn)} backLabel={settingsReturn === "home" ? "返回工作台" : settingsReturn === "publishing" ? "返回多渠道发布" : "返回创作"} onOpenPublishing={() => openPublishing("accounts")} onAuthError={fail} preparationBlocked={runtimeConfigDirty || agentConfigDirty} onAgentDraftDirtyChange={setAgentConfigDirty} onOpenMediaSettings={() => { setMediaSettingsReturn("settings"); setTab("media-settings"); }} onOpenConnection={() => setTab("connection")} /></div>
           {tab === "settings" || tab === "media-settings" || tab === "reference" || tab === "store_replica" || tab === "commerce_replica" || tab === "walking" || tab === "dance" || tab === "omni_reference" || tab === "media" || tab === "home" || Boolean(managementEntry) ||
-          tab === "knowledge" || tab === "customer-service" ||
+          tab === "acquisition" || tab === "knowledge" || tab === "customer-service" ||
           tab === "ip" ||
           tab === "creation" ||
           tab === "video_copy" ||

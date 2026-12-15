@@ -468,5 +468,8 @@ def create_customer_service_router(app, authenticated, error, session_lock):
         with store().transaction() as db:
             db.execute("UPDATE cs_documents SET enabled=0 WHERE id=? AND owner=?", (document_id, owner))
 
-    app.state.customer_knowledge = {"native_documents": native_documents, "save": save_document, "withdraw": native_withdraw}
+    def reply_sources(request, auth, question):
+        return knowledge_chunks(documents(identity(request, auth), published=True), question)
+
+    app.state.customer_knowledge = {"reply_sources":reply_sources, "native_documents": native_documents, "save": save_document, "withdraw": native_withdraw}
     return router

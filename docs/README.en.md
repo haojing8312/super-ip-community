@@ -21,6 +21,10 @@ Two built-in editing styles support portrait and landscape. Import supported per
 
 This source preview excludes the hosted service and the separately distributed native customer support runtime. [Setup and limitations in Chinese](quickstart.md).
 
+## Lead workspace
+
+Open 智能获客 to review public Douyin comments, classify interest, manage follow-ups and prepare replies. Reuse the desktop browser and the selected CLI. Messages, follows and publishing stay under manual control. [Try the sample comments](acquisition.md). Live Douyin sessions still need verification.
+
 ## License
 
 Source available under the [Super IP Community Source License 1.0](../LICENSE). Personal use, monetizing your creative output and internal use are permitted. Selling or white-labeling the software, or operating a commercial service that exposes its functionality to others, requires separate written authorization. The Chinese license controls. [Third-party notices](../THIRD_PARTY.md).

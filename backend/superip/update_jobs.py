@@ -2,6 +2,7 @@
 import json
 
 JOB_STATES = {
+    "lead_runs": ("queued","running"),
     "cs_reply_runs": ("running",),
     "cs_import_runs": ("running",),
     "cs_native_runs": ("running",),

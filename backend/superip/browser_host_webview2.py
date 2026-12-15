@@ -315,6 +315,7 @@ class NativeBrowserHost:
         self.verified.pop(job['input']['platform'],None)
         self.final_status=None
         self.manual=bool(job['input'].get('start_paused'));self.pending_read=False;self.load_done=0;self.rounds=0
+        self.lead_identity=None
         self.last_identity_probe=0;self.last_access_probe=0;self.pending_access=False
         self.last_human_input=0;self.require_login=False
         self.remaining=180 if job['input']['platform']=='webpage' else 120;self.last_tick=time.monotonic();self.started=self.last_tick
@@ -451,6 +452,7 @@ class NativeBrowserHost:
         if login['verified'] and expected and login.get('identity_hash')!=expected:
             self._complete('failed','当前登录账号与所选账号不一致，请在原账号页面重新登录。')
             return
+        self.lead_identity=login.get('identity_hash') if login['verified'] else None
         self.verified[platform]=login['verified']
         if login['verified'] and self.job['input']['operation']=='connect':
             # The official identity response confirms login even during manual input.
@@ -582,7 +584,7 @@ class NativeBrowserHost:
             self._complete('partial' if self.items else 'failed','本次读取时间已到，已取得的资料保留。');return
         if not self.load_done or tick-self.load_done<3 or self.pending_read:return
         ctrl=self.controls[platform]
-        if (self.job.get('_profile') or {}).get('native_read') and not self.verified.get(platform):
+        if ((self.job.get('_profile') or {}).get('native_read') or (self.job.get('_profile') or {}).get('lead_read')) and not self.verified.get(platform):
             self._probe_login(ctrl,tick)
             if tick-self.load_done>18:
                 self.require_login=True
@@ -669,6 +671,13 @@ class NativeBrowserHost:
                         canonical_account(platform,data.get('url',''))==account_target(platform,self.job) and
                         canonical_account(platform,item.get('account_url',''))==account_target(platform,self.job)):
                         self.items[item['id']]=item
+                if (self.job.get('_profile') or {}).get('lead_read') and self.job['input']['operation']=='work':
+                    if not data.get('lead_comments') and self.rounds < 3:
+                        self.rounds+=1
+                        self.last_content=time.monotonic()
+                        return
+                    self._complete('succeeded','已核对作品页面',data)
+                    return
                 limit=self.job['input']['limit']
                 if self.job['input']['operation'] in {'account','search'} and len(self.items)<limit and self.rounds<2:
                     self.rounds+=1;self.last_content=time.monotonic()
@@ -692,6 +701,9 @@ class NativeBrowserHost:
         callback=Action[Task[String]](finished);self.delegates.append(callback)
         from .article_content import capture_script
         script = capture_script() if self.job['input']['platform'] == 'webpage' else DOM_SCRIPT
+        if (self.job.get('_profile') or {}).get('lead_read') and self.job['input']['operation']=='work':
+            from .community_runtime.lead_browser import comment_script
+            script=comment_script(script,self.job['input']['url'])
         ctrl.CoreWebView2.ExecuteScriptAsync(script).ContinueWith(callback,TaskScheduler.FromCurrentSynchronizationContext())
 
     def _complete(self,status,message,data=None):
@@ -727,7 +739,9 @@ class NativeBrowserHost:
                 status='failed';message='已确认登录，但未读取到该账号的作品资料，请稍后重试。' if self.verified.get(platform) else '未取得本次目标的作品资料，请检查页面是否需要登录或验证。'
         data.update(items=selected,errors=self.errors[-20:],
                     login_verified=bool(self.verified.get(platform)))
-        if self.media:data['_media']=self.media
+        if (self.job.get('_profile') or {}).get('lead_read'):
+            data['lead_identity']=self.lead_identity
+        elif self.media:data['_media']=self.media
         if not data.get('url'):
             ctrl=self.controls.get(platform)
             data['url']=str(ctrl.Source) if ctrl is not None and ctrl.Source is not None else BrowserRead(request_id='result',**self.job['input']).target()
