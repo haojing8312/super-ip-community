@@ -8,6 +8,7 @@
 | social-auto-upload | [MIT](backend/superip/LICENSE.social-auto-upload) |
 | Video Downloader Enhanced 与上游视频处理工具 | [MIT](backend/superip/video_providers/LICENSE.video-downloader-enhanced) · [来源及修改说明](backend/superip/video_providers/NOTICE.video-downloader-enhanced) |
 | Python 媒体代理相关代码 | [Python 许可及历史声明](backend/superip/motiongit_media_proxy_LICENSE.txt) |
+| 获客雷达使用的 [Phosphor Icons](https://github.com/phosphor-icons/core) 图标 | [MIT](frontend/src/lead-radar/PHOSPHOR-LICENSE.txt)，取自 @phosphor-icons/core 2.1.1，按深色画面修改颜色 |
 | Bootstrap Icons | [MIT](frontend/src/reference-clone/icons/LICENSE) |
 | [ADu Motion Video](https://github.com/adunext/adu-motion-video) 部分源码 | [MIT](integrations/adu-motion-video/LICENSE) · [组件、字体和素材说明](integrations/adu-motion-video/THIRD_PARTY.md) |
 | Acorn、Playwright Core 许可文本 | [Acorn](integrations/adu-motion-video/third-party/acorn/LICENSE) · [Playwright](integrations/adu-motion-video/third-party/playwright-core/LICENSE) · [NOTICE](integrations/adu-motion-video/third-party/playwright-core/NOTICE) |

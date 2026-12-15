@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { api } from "./api";
 import { useConfirmDialog } from "./ConfirmDialog";
 import { showPlatformPage } from "./PlatformBrowser";
@@ -15,6 +15,7 @@ import LeadExecution, {
 } from "./LeadExecution";
 
 import { LeadReview, ImportWorkbench, siteName } from "./LeadReview";
+const LeadRadar = lazy(() => import("./lead-radar/LeadRadar"));
 const tabs = ["采集任务", "评论判定", "线索库", "跟进队列", "定时监控", "人设与话术", "获客复盘"] as const;
 const modes = {
   search: "关键词搜索",
@@ -173,6 +174,7 @@ export default function LeadWorkspace({
   const [busy, setBusy] = useState(false),
     [message, note] = useState(""),
     [error, fail] = useState("");
+  const [radar, setRadar] = useState(false);
   const [allSites, setAllSites] = useState(false);
   const [period, setPeriod] = useState(60),
     [search, query] = useState(""),
@@ -509,6 +511,9 @@ export default function LeadWorkspace({
           <span>从{platformName}评论发现需求，跟进每一条有效咨询</span>
         </div>
         <div className="ld-row">
+          <button disabled={busy} onClick={() => setRadar(true)}>
+            获客雷达
+          </button>
           <select
             aria-label="获客平台"
             value={cfg.platform}
@@ -550,6 +555,25 @@ export default function LeadWorkspace({
           </button>
         </div>
       </header>
+      {radar && (
+        <Suspense fallback={<span>正在加载获客雷达…</span>}>
+          <LeadRadar
+            rows={data.lead}
+            accounts={data.accounts}
+            initialPlatform={allSites ? "" : cfg.platform}
+            initialAccount={allSites ? "" : cfg.profile}
+            error={error}
+            onClose={() => setRadar(false)}
+            onInspect={(row) => {
+              setRadar(false);
+              switchTo("评论判定");
+              setAllSites(row.platform !== cfg.platform);
+              query(row.text);
+              see(row.id);
+            }}
+          />
+        </Suspense>
+      )}
       <div className="ld-kpis">
         {(
           [
