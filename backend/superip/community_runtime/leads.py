@@ -14,6 +14,7 @@ import httpx
 from fastapi import Depends, Request
 from pydantic import BaseModel, ConfigDict, Field
 
+from . import lead_actions as automation
 from .lead_browser import accounts, link, read, select
 from ..browser_publish_platforms import BrowserPublishError
 from ..local_text_results import generate_json
@@ -82,6 +83,11 @@ class Source(Strict):
 class Action(Strict):
     op: Literal[
         "start",
+        "batch",
+        "publish_open",
+        "publish_fill",
+        "publish_submit",
+        "resolve",
         "rerun",
         "stop",
         "monitor",
@@ -103,6 +109,11 @@ class Action(Strict):
     id: str = ""
     ids: list[str] = Field(default_factory=list, max_length=100)
     config: Source | None = None
+    execution: automation.Plan | None = None
+    account_tag: str = ""
+    proofs: dict[str, str] = Field(default_factory=dict, max_length=100)
+    verified: bool = Field(default=False, strict=True)
+    completed: bool = Field(default=False, strict=True)
     title: str = Field(default="", max_length=90)
     text: str = ""
     interval: int = Field(default=60, ge=10, le=10080)
@@ -204,6 +215,7 @@ class LeadDesk:
         self.reply_stop = threading.Event()
         self.wake = threading.Event()
         self.current = None
+        self.reserved = None
         self.thread = threading.Thread(target=self.loop, daemon=True, name="community-acquisition")
         with self.db.transaction() as db:
             db.executescript("""
@@ -211,6 +223,7 @@ class LeadDesk:
             CREATE INDEX IF NOT EXISTS lead_owner ON lead_runs(owner);
             CREATE TABLE IF NOT EXISTS lead_records(owner TEXT NOT NULL,kind TEXT NOT NULL,id TEXT NOT NULL,value TEXT NOT NULL,PRIMARY KEY(owner,kind,id));
             """)
+            automation.recover(db)
             db.execute("""UPDATE lead_runs SET value=json_set(value,'$.status','interrupted','$.message','工作台已重启，可手动重跑','$.waiting',json('false'))
                         WHERE json_extract(value,'$.status') IN ('running','queued')""")
 
@@ -291,15 +304,31 @@ class LeadDesk:
         data = {key: self.rows(user, key) for key in ("lead", "run", "template", "monitor", "queue")}
         data["persona"] = self.personas(user)
         data["accounts"] = accounts(self.browser, user)
+        for account in data["accounts"]:
+            account["tag"] = automation.tag(account["id"], automation.actor(self, user, account["id"]))
+        for item in data["queue"]:
+            item["proof"] = automation.proof(item)
+            item.pop("uncertain", None)
         data["defaults"] = self.get(user, "settings", "defaults", True)
         data["ready"] = self.browser.available()
         data["provider"] = self.app.state.local_agent_config(user).provider
         for row in data["run"] + data["monitor"]:
-            for key in ("identity", "browser", "request", "prompt"):
+            for key in ("identity", "browser", "request", "prompt", "proofs"):
                 row.pop(key, None)
         return data
 
-    def queue(self, user, cfg, request="", watch=None, previous=None, ids=None):
+    def queue(
+        self,
+        user,
+        cfg,
+        request="",
+        watch=None,
+        previous=None,
+        ids=None,
+        execution=None,
+        batch=None,
+        proofs=None,
+    ):
         if request:
             recent = next((r for r in self.rows(user, "run") if r.get("request") == request), None)
             if recent:
@@ -325,6 +354,12 @@ class LeadDesk:
         }[cfg["mode"]]
         if ids:
             action = "AI 判定"
+        if watch and previous:
+            execution = previous.get("execution")
+        if batch:
+            action = "批量跟进"
+        if execution:
+            action += " · 试运行" if execution["mode"] == "preview" else " · 自动执行"
         run = dict(
             id=uid(),
             kind="acquisition",
@@ -344,6 +379,9 @@ class LeadDesk:
             skipped=0,
             waiting=False,
             judge=ids or [],
+            execution=execution,
+            batch=batch or [],
+            proofs=proofs or {},
             works=[],
         )
         self.put(user, "run", run)
@@ -420,6 +458,7 @@ class LeadDesk:
         cfg = run["config"]
         mode, target = cfg["mode"], cfg["target"]
         pending = []
+        interactions = []
 
         def progress(message, browser=None, waiting=False):
             with self.lock:
@@ -429,7 +468,9 @@ class LeadDesk:
         def fetch(op, url):
             if self.stop.is_set():
                 raise ValueError("已停止")
-            return read(self.browser, user, run, op, url, self.stop, progress)
+            data = read(self.browser, user, run, op, url, self.stop, progress)
+            self.put(user, "verified", dict(id=run["profile"], hash=run["identity"]))
+            return data
 
         def collect(rows, video):
             for item in rows[: cfg["comments"]]:
@@ -444,6 +485,13 @@ class LeadDesk:
                 else:
                     run["skipped"] += 1
 
+        if run.get("execution"):
+            automation.check(self, user, run)
+            if run.get("batch"):
+                rows = [self.get(user, "queue", key) for key in run["batch"]]
+                return automation.execute_batch(self, user, run, rows, progress)
+            if mode == "nurture" and run["execution"]["mode"] == "live":
+                automation.cooldown(self, user, run)
         if run["judge"]:
             pending = [self.get(user, "lead", k) for k in run["judge"]]
         elif mode == "connect":
@@ -479,7 +527,7 @@ class LeadDesk:
                         for field, title in [("like", "点赞"), ("save", "收藏"), ("share", "分享")]
                         if int(digest(run["id"], v["url"], field)[:8], 16) % 100 < cfg[field]
                     ]
-                    self.put(
+                    planned = self.put(
                         user,
                         "queue",
                         dict(
@@ -494,6 +542,7 @@ class LeadDesk:
                             created_at=now(),
                         ),
                     )
+                    interactions.append(planned)
                     continue
                 result, rows = fetch("work", v["url"])
                 meta = next((x for x in result["items"] if link(x.get("url")) == v["url"]), {})
@@ -505,7 +554,9 @@ class LeadDesk:
                 run["works"].append(dict(url=v["url"], title=short(work["title"], 120), count=len(rows)))
                 collect(rows, work)
             if mode == "nurture":
-                return f"已生成 {len(videos)} 条互动计划，请到跟进队列逐条处理。"
+                if run.get("execution"):
+                    return automation.execute_batch(self, user, run, interactions, progress)
+                return f"已生成 {len(videos)} 条互动计划，请到跟进队列选择执行方式。"
             if not any(w["count"] for w in run["works"]):
                 raise ValueError("页面未显示可读评论，请核对作品或手动导入。")
         if cfg["ai"] and pending:
@@ -545,6 +596,8 @@ class LeadDesk:
                         )
                         self.put(user, "lead", row)
                         run["checked"] += 1
+        if run.get("execution"):
+            return automation.contact(self, user, run, progress)
         return f"新增 {run['added']} 条 · 去重或过滤 {run['skipped']} 条 · AI 判定 {run['checked']} 条"
 
     def schedule(self, user):
@@ -660,6 +713,15 @@ class LeadDesk:
         op = a.op
         if self.closing.is_set():
             raise ValueError("工作台正在退出。")
+        if op in ("publish_open", "publish_fill", "publish_submit"):
+            from .lead_publish import operate
+
+            try:
+                return operate(self, user, a)
+            except (BrowserPublishError, ValueError):
+                raise
+            except Exception:
+                raise ValueError("平台页面操作中断，请核对官网结果后再继续。") from None
         if op == "legacy":
             if a.title not in ("线索", "话术", "人设"):
                 raise ValueError("不支持该导入项目。")
@@ -684,8 +746,28 @@ class LeadDesk:
             except Exception:
                 raise ValueError("未生成回复，请核对设置中心的 AI 连接。") from None
         with self.lock:
+            plan, identity = None, None
+            if a.execution:
+                if a.request:
+                    previous = self.db.one(
+                        "SELECT id FROM lead_runs WHERE owner=? AND json_extract(value,'$.request')=?",
+                        (user, a.request),
+                    )
+                    if previous:
+                        return {"run": previous["id"], "message": "该批次已提交，请查看原记录。"}
+                plan, identity = automation.approve(self, user, a)
+            if op == "batch":
+                if not plan:
+                    raise ValueError("请先核对执行方式和账号。")
+                run = automation.prepare_batch(self, user, a, plan, identity)
+                return {"run": run["id"], "message": "已加入执行队列。"}
+            if op == "resolve":
+                automation.reconcile(self, user, a)
+                return {"message": "核对结果已保存。"}
             if op == "start":
-                run = self.queue(user, prepare(a.config), a.request)
+                run = self.queue(
+                    user, prepare(a.config), a.request, previous={"identity": identity}, execution=plan
+                )
                 return {"run": run["id"], "message": "已加入任务。"}
             if op == "defaults":
                 if not a.config:
@@ -700,6 +782,8 @@ class LeadDesk:
                 )
             if op == "rerun":
                 old = self.get(user, "run", a.id)
+                if old.get("execution"):
+                    raise ValueError("自动操作不能直接重跑，请核对剩余项目后重新确认。")
                 if old["status"] in ACTIVE:
                     raise ValueError("任务仍在运行。")
                 self.queue(user, old["config"], a.request, previous=old, ids=old.get("judge"))
@@ -726,6 +810,8 @@ class LeadDesk:
                     "monitor",
                     dict(
                         id=key,
+                        execution=plan,
+                        identity=identity,
                         title=a.title or cfg["target"],
                         account=selected["name"],
                         config=cfg,
@@ -741,6 +827,10 @@ class LeadDesk:
                     r["watch"] == a.id and r["status"] in ACTIVE for r in self.rows(user, "run")
                 ):
                     raise ValueError("这条监控正在执行，请等待本轮结束。")
+                if watch.get("execution") and (op == "edit" or not watch["enabled"]) and not a.verified:
+                    raise ValueError("请确认监控中的自动触达规则。")
+                if op == "edit" and watch.get("execution") and not watch["enabled"]:
+                    raise ValueError("请先恢复自动监控。")
                 if op == "toggle":
                     watch.update(enabled=not watch["enabled"], next=time.time() + watch["interval"] * 60)
                     self.put(user, "monitor", watch)
@@ -755,6 +845,11 @@ class LeadDesk:
             if op == "remove":
                 if a.title not in ("monitor", "template", "persona", "lead", "queue"):
                     raise ValueError("不支持此操作。")
+                if a.title in ("queue", "lead"):
+                    for item in self.rows(user, "queue"):
+                        if item["id"] == a.id or (a.title == "lead" and item["lead"] == a.id):
+                            if item["status"] in ("待核对", "执行中") or item["id"] == self.reserved:
+                                raise ValueError("请先完成执行结果核对。")
                 self.remove(user, a.title, a.id)
                 if a.title == "lead":
                     for row in self.rows(user, "queue"):
@@ -785,7 +880,7 @@ class LeadDesk:
                     count = 0
                     for row in items:
                         target = row["profile"] or row["work"]
-                        text = a.text.replace("{昵称}", row["nickname"]).replace("{评论}", row["text"])
+                        text = automation.render(a.text, row)
                         key = digest(row["profile"] or row["id"], row["binding"], a.channel, text)
                         if self.get(user, "queue", key, True):
                             continue
@@ -805,9 +900,13 @@ class LeadDesk:
                             ),
                         )
                         count += 1
-                    return {"message": f"已加入 {count} 条，重复项自动跳过。请逐条确认，工作台不会自动发送。"}
+                    return {
+                        "message": f"已加入 {count} 条，重复项自动跳过。可在跟进队列试运行或确认批量执行。"
+                    }
             if op in ("done", "open"):
                 row = self.get(user, "queue", a.id)
+                if self.reserved == row["id"] or row["status"] == "执行中":
+                    raise ValueError("该条任务正在执行。")
                 if op == "open":
                     url = link(row["url"], "user") or link(row["url"])
                     if not url:

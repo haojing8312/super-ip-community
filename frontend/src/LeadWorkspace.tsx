@@ -5,6 +5,14 @@ import { showPlatformPage } from "./PlatformBrowser";
 import type { AppMenuEntry } from "./AppChrome";
 import { isAuthenticationError } from "./feedback-policy";
 import "./lead-workspace.css";
+import LeadExecution, {
+  type Account,
+  type Item,
+  type Execution,
+  Reconcile,
+  eligible,
+  describe,
+} from "./LeadExecution";
 
 const tabs = ["采集任务", "评论判定", "线索库", "跟进队列", "定时监控", "人设与话术"] as const;
 const modes = {
@@ -12,7 +20,7 @@ const modes = {
   work: "指定作品",
   account: "账号主页",
   manual: "导入评论",
-  nurture: "账号运营",
+  nurture: "养号互动",
 };
 const empty = {
   target: "",
@@ -58,6 +66,8 @@ type Lead = {
   history: { at: string; action: string; text: string }[];
 };
 type Run = {
+  execution?: Execution;
+  results?: { name: string; channel: string; message: string }[];
   id: string;
   title: string;
   status: string;
@@ -74,6 +84,7 @@ type Desk = {
   lead: Lead[];
   run: Run[];
   monitor: {
+    execution?: Execution;
     id: string;
     title: string;
     account: string;
@@ -83,19 +94,10 @@ type Desk = {
     message: string;
     config: Config;
   }[];
-  queue: {
-    id: string;
-    lead: string;
-    name: string;
-    text: string;
-    channel: string;
-    status: string;
-    url: string;
-    created_at: string;
-  }[];
+  queue: Item[];
   persona: Asset[];
   template: Asset[];
-  accounts: { id: string; name: string; selected: boolean; account?: string }[];
+  accounts: Account[];
   ready: boolean;
   provider: string;
   defaults?: { config: Config };
@@ -174,6 +176,9 @@ export default function LeadWorkspace({
     [record, edit] = useState<Asset>({ id: "", title: "", text: "" });
   const [kind, chooseKind] = useState<"persona" | "template">("persona"),
     [history, showHistory] = useState(false);
+  const [postTitle, setPostTitle] = useState(""),
+    [intro, setIntro] = useState("");
+  const [selectedQueue, selectQueue] = useState<string[]>([]);
   const serial = useRef(0),
     initialized = useRef(false),
     lock = useRef(false);
@@ -213,6 +218,8 @@ export default function LeadWorkspace({
             setOrigin("本人作品");
           }
         } else setCfg({ ...empty, ...next.defaults?.config, profile: acc?.id || "" });
+      } else if (next.accounts.length === 1 && next.accounts[0].tag) {
+        setCfg((old) => (old.profile ? old : { ...old, profile: next.accounts[0].id }));
       }
     } catch (e) {
       if (seq === serial.current) show(e);
@@ -229,6 +236,10 @@ export default function LeadWorkspace({
     };
   }, []);
   const switchTo = (v: (typeof tabs)[number]) => {
+    if (v === "跟进队列") {
+      showHistory(false);
+      selectQueue([]);
+    }
     setTab(v);
     go(0);
     pick([]);
@@ -299,6 +310,7 @@ export default function LeadWorkspace({
     );
   const { run, lead, queue, monitor } = data;
   const real = lead.filter((l) => !["无关", "普通互动"].includes(l.intent));
+  const account = data.accounts.find((a) => a.id === cfg.profile);
   const todo = queue.filter((q) => q.status === "待处理");
   const high = real.filter((l) => l.intent === "高意向");
   const closed = lead.filter((l) => l.stage === "成交");
@@ -411,12 +423,16 @@ export default function LeadWorkspace({
           <select
             aria-label="获客使用的抖音账号"
             value={cfg.profile}
-            onChange={(e) => update({ profile: e.target.value })}
+            onChange={(e) => {
+              update({ profile: e.target.value });
+              selectQueue([]);
+            }}
           >
             <option value="">{data.accounts.length ? "选择抖音账号" : "工作台抖音账号"}</option>
             {data.accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
+                {a.tag ? " · " + a.tag.slice(-6) : ""}
               </option>
             ))}
           </select>
@@ -581,16 +597,26 @@ export default function LeadWorkspace({
                   </div>
                 </details>
               )}
+              {!isManual && (
+                <LeadExecution
+                  key={cfg.mode + cfg.profile}
+                  config={cfg}
+                  account={account}
+                  templates={data.template}
+                  action={action}
+                  interval={period}
+                />
+              )}
               <p>
                 {nurture
-                  ? "按比例生成浏览、点赞、收藏、分享待办，在跟进队列逐条打开原作，由你决定是否互动。"
+                  ? "可仅生成待办，或确认后连续浏览并按设定概率互动。分享只复制链接，会覆盖剪贴板。"
                   : isManual
                     ? "仅导入你有权使用的评论。请移除联系方式，重复评论将自动跳过。"
                     : "使用已有抖音登录，只读取当前可见的公开评论。搜索和主页采集归为行业对标。请遵守平台规则。"}
               </p>
               <div className="ld-row">
                 <button className="primary" onClick={() => start()}>
-                  {isManual ? "导入并判定" : nurture ? "生成互动计划" : "开始采集"}
+                  {isManual ? "导入并判定" : nurture ? "仅生成待办" : "开始采集"}
                 </button>
                 {!isManual && !nurture && (
                   <>
@@ -650,8 +676,27 @@ export default function LeadWorkspace({
                         ))}
                       </details>
                     )}
+                    {!!r.results?.length && (
+                      <details>
+                        <summary>操作记录 · {r.results.length}</summary>
+                        {r.results.map((item, i) => (
+                          <p key={i}>
+                            {item.channel} · {item.name} · {item.message}
+                          </p>
+                        ))}
+                      </details>
+                    )}
                     {active(r) ? (
                       <button onClick={() => action("stop", { id: r.id })}>停止</button>
+                    ) : r.execution ? (
+                      <button
+                        onClick={() => {
+                          showHistory(false);
+                          switchTo("跟进队列");
+                        }}
+                      >
+                        核对队列
+                      </button>
                     ) : (
                       <button
                         onClick={async () => {
@@ -967,13 +1012,115 @@ export default function LeadWorkspace({
               <button onClick={() => showHistory(!history)}>{history ? "查看待办" : "查看记录"}</button>
               <button onClick={() => onNavigate("publishing")}>作品发布</button>
             </div>
-            <p>核对抖音登录账号与对象，在官方页面手动完成。打开网页或复制话术不会发送消息。</p>
+            <details className="ld-execution">
+              <summary>抖音作品 · 分步发布</summary>
+              <p>
+                使用上方已核验的账号。先打开创作者中心，自行上传视频，完成封面等设置。返回工作台后可填写文案，只有最后确认才会提交。
+              </p>
+              <label>
+                作品标题
+                <input value={postTitle} maxLength={60} onChange={(e) => setPostTitle(e.target.value)} />
+              </label>
+              <label>
+                作品简介
+                <textarea value={intro} maxLength={1600} onChange={(e) => setIntro(e.target.value)} rows={3} />
+              </label>
+              <div className="ld-row">
+                <button
+                  disabled={!account?.tag}
+                  onClick={() => action("publish_open", { id: account?.id, account_tag: account?.tag })}
+                >
+                  打开上传页
+                </button>
+                <button
+                  disabled={!account?.tag || !postTitle.trim() || !intro.trim()}
+                  onClick={async () => {
+                    if (
+                      await confirm({
+                        title: "填写当前作品？",
+                        message: "将覆盖当前编辑页的标题和简介，不会提交。",
+                        details: [postTitle, intro],
+                        confirmLabel: "填写文案",
+                      })
+                    )
+                      await action("publish_fill", {
+                        id: account?.id,
+                        account_tag: account?.tag,
+                        title: postTitle,
+                        text: intro,
+                      });
+                  }}
+                >
+                  填写标题和简介
+                </button>
+                <button
+                  disabled={!account?.tag || !postTitle.trim() || !intro.trim()}
+                  onClick={async () => {
+                    if (
+                      await confirm({
+                        title: "发布当前抖音作品？",
+                        message: "请确认已核对视频、账号和文案，提交后作品可能对外展示。",
+                        details: [account?.name + " · " + account?.tag.slice(-6), postTitle, intro],
+                        confirmLabel: "确认发布到抖音",
+                        tone: "danger",
+                      })
+                    )
+                      await action("publish_submit", {
+                        id: account?.id,
+                        account_tag: account?.tag,
+                        title: postTitle,
+                        text: intro,
+                        verified: true,
+                      });
+                  }}
+                >
+                  提交作品
+                </button>
+              </div>
+            </details>
+            {!history && (
+              <>
+                <p>勾选当前账号的待办，可先试运行。没有准确主页的私信、关注只支持人工处理。</p>
+                <LeadExecution
+                  key={cfg.profile}
+                  config={cfg}
+                  account={account}
+                  templates={data.template}
+                  interval={period}
+                  action={action}
+                  items={queue}
+                  selected={selectedQueue}
+                  setSelected={selectQueue}
+                />
+              </>
+            )}
             {queue
-              .filter((r) => history === (r.status !== "待处理"))
+              .filter((r) => r.status === "待核对")
+              .map((r) => (
+                <Reconcile key={r.id} item={r} action={action} />
+              ))}
+            {queue
+              .filter((r) => r.status !== "待核对" && history === (r.status !== "待处理"))
               .map((r) => (
                 <article key={r.id}>
+                  {!history && (
+                    <input
+                      type="checkbox"
+                      aria-label={"选择待办 " + r.name}
+                      disabled={!eligible(r, account)}
+                      checked={eligible(r, account) && selectedQueue.includes(r.id)}
+                      onChange={(e) =>
+                        selectQueue(
+                          e.target.checked ? [...selectedQueue, r.id] : selectedQueue.filter((x) => x !== r.id),
+                        )
+                      }
+                    />
+                  )}{" "}
                   <b>{r.name}</b> · {r.channel} · {r.status} · {clock(r.created_at)}
-                  <p>{r.text}</p>
+                  <p>
+                    {r.text}
+                    {r.note && " · " + r.note}
+                  </p>
                   <div className="ld-row">
                     {r.text && <button onClick={() => copy(r.text)}>复制内容</button>}
                     {!history && (
@@ -1009,15 +1156,48 @@ export default function LeadWorkspace({
               </button>
             </div>
             <p>
-              在采集任务中选择条件和间隔，点击「设为监控」。仅在工作台运行时定时读取，发生异常会暂停。暂停不会停止已经开始的任务。
+              在采集任务中选择条件和间隔，点击「设为监控」。仅在工作台运行时定时读取，发生异常会暂停。暂停后不再发起新的对外操作。
             </p>
             {monitor.map((r) => (
               <article key={r.id}>
                 <b>{r.title}</b> · {r.account} · {r.enabled ? "下次 " + clock(r.next * 1000) : "已暂停"} · 每{" "}
-                {r.interval} 分钟<p>{r.message}</p>
+                {r.interval} 分钟{r.execution && <p className="ld-warning">{describe(r.execution)}</p>}
+                <p>{r.message}</p>
                 <div className="ld-row">
-                  <button onClick={() => action("edit", { id: r.id }, "采集任务")}>立即运行</button>
-                  <button onClick={() => action("toggle", { id: r.id })}>{r.enabled ? "暂停" : "恢复"}</button>
+                  <button
+                    disabled={!!r.execution && !r.enabled}
+                    onClick={async () => {
+                      if (
+                        !r.execution ||
+                        (await confirm({
+                          title: "立即执行自动触达？",
+                          message: r.account + " · " + r.title + " · " + describe(r.execution),
+                          confirmLabel: "确认执行",
+                          tone: "danger",
+                        }))
+                      )
+                        await action("edit", { id: r.id, verified: true }, "采集任务");
+                    }}
+                  >
+                    立即运行
+                  </button>
+                  <button
+                    onClick={async () => {
+                      if (
+                        r.enabled ||
+                        !r.execution ||
+                        (await confirm({
+                          title: "恢复自动触达？",
+                          message: r.account + " · " + r.title + " · " + describe(r.execution),
+                          confirmLabel: "确认恢复",
+                          tone: "danger",
+                        }))
+                      )
+                        await action("toggle", { id: r.id, verified: true });
+                    }}
+                  >
+                    {r.enabled ? "暂停" : "恢复"}
+                  </button>
                   <button onClick={() => remove("monitor", r.id)}>删除</button>
                 </div>
               </article>

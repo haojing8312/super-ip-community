@@ -23,7 +23,7 @@ This source preview excludes the hosted service and the separately distributed n
 
 ## Lead workspace
 
-Open 智能获客 to review public Douyin comments, classify interest, manage follow-ups and prepare replies. Reuse the desktop browser and the selected CLI. Messages, follows and publishing stay under manual control. [Try the sample comments](acquisition.md). Live Douyin sessions still need verification.
+Open 智能获客 to review public Douyin comments, classify interest, manage follow-ups and prepare replies. Reuse the desktop browser and the selected CLI. Preview and confirm a batch of messages, follows or video interactions. Recurring outreach requires separate opt-in. Publishing requires a separate confirmation. [Try the sample comments](acquisition.md). Live Douyin sessions still need verification.
 
 ## License
 

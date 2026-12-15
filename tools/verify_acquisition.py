@@ -22,7 +22,8 @@ def verify():
     sock = socket.socket()
     sock.bind(("127.0.0.1", 0))
     url = "http://127.0.0.1:" + str(sock.getsockname()[1])
-    server = uvicorn.Server(uvicorn.Config(create_app(), log_level="error", access_log=False))
+    app = create_app()
+    server = uvicorn.Server(uvicorn.Config(app, log_level="error", access_log=False))
     thread = threading.Thread(target=server.run, kwargs={"sockets": [sock]}, daemon=True)
     thread.start()
     errors, external, failed = [], [], []
@@ -130,6 +131,72 @@ def verify():
             button("暂停").click()
             button("恢复").wait_for()
             shoot("monitors")
+
+            # A single synthetic workbench account. No native host, credentials or platform actions.
+            service = app.state.leads
+            owner = "local-creator"
+            profile = service.browser.sessions.profiles.for_reading(owner, "douyin")["id"]
+            service.put(owner, "verified", {"id": profile, "hash": "c" * 64})
+            for channel, name, recipient in [("私信", "小齐", "demo1"), ("关注", "阿禾", "demo2")]:
+                service.put(
+                    owner,
+                    "queue",
+                    dict(
+                        id=recipient,
+                        lead="",
+                        binding=profile,
+                        name=name,
+                        text="你好，你想了解周末的体验课吗？" if channel == "私信" else "",
+                        url="https://www.douyin.com/user/" + recipient,
+                        channel=channel,
+                        status="待处理",
+                        created_at="2026-12-14T12:00:00Z",
+                    ),
+                )
+            page.set_viewport_size({"width": 1280, "height": 820})
+            button("采集任务").click()
+            button("刷新").click()
+            page.get_by_label("获客使用的抖音账号").select_option(profile, timeout=15000)
+            button("跟进队列").click()
+            if button("查看待办").count():
+                button("查看待办").click()
+            button("选择前 2 条").click(timeout=10000)
+            execute = button("批量执行（2）")
+            assert execute.is_disabled()
+            root.get_by_text("已确认有权向本批对象发送所选私信", exact=True).click()
+            assert execute.is_enabled()
+            shoot("batch")
+            execute.click()
+            button("确认执行").wait_for()
+            shoot("confirmation")
+            page.keyboard.press("Escape")
+            button("采集任务").click()
+            button("养号互动").click()
+            root.get_by_label("搜索关键词").fill("手冲咖啡")
+            root.get_by_label("点赞计划（%）").fill("20")
+            root.get_by_label("收藏计划（%）").fill("10")
+            shoot("nurture")
+            button("自动养号").click()
+            button("确认执行").wait_for()
+            page.keyboard.press("Escape")
+            button("关键词搜索").click()
+            root.get_by_label("搜索关键词").fill("手冲咖啡")
+            root.locator(".ld-execution summary").click()
+            root.get_by_label("自动关注", exact=True).check()
+            button("监控并触达").click()
+            button("确认执行").wait_for()
+            page.keyboard.press("Escape")
+            button("跟进队列").click()
+            root.get_by_text("抖音作品 · 分步发布",exact=True).click()
+            root.get_by_label("作品标题",exact=True).fill("手冲咖啡体验")
+            root.get_by_label("作品简介",exact=True).fill("仅供测试，不发布")
+            button("提交作品").click()
+            button("确认发布到抖音").wait_for()
+            page.keyboard.press("Escape")
+            assert not service.rows(owner,"publish")
+            assert all(not r.get("execution") for r in service.rows(owner, "run"))
+            assert all(not r.get("execution") for r in service.rows(owner, "monitor"))
+            assert not service.rows(owner, "receipt")
             assert not (errors or external or failed), (errors, external, failed)
             print("Lead workspace check passed")
             browser.close()

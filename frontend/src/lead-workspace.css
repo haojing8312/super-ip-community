@@ -366,3 +366,31 @@
     padding: 9px;
   }
 }
+
+.lead-desk .ld-timing {
+  align-items: flex-end;
+  margin: 12px 0;
+  gap: 16px;
+}
+.lead-desk .ld-timing input[type="number"] {
+  max-width: 120px;
+}
+.lead-desk .ld-timing span {
+  padding: 8px 0;
+}
+.lead-desk .ld-warning {
+  color: var(--warning);
+  background: var(--warning-soft);
+  padding: 10px 14px;
+  border-radius: 9px;
+}
+.lead-desk .ld-execution textarea {
+  margin: 8px 0;
+}
+.lead-desk .ld-execution .ld-check {
+  margin-bottom: 10px;
+}
+.lead-desk article input[type="checkbox"] {
+  vertical-align: middle;
+  margin-right: 8px;
+}

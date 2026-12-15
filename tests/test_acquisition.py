@@ -13,8 +13,8 @@ HEAD = {"X-Lead-Workspace": "1"}
 VIDEO = "https://www.douyin.com/video/72334396809032"
 
 
-@pytest.fixture()
-def desk(tmp_path, monkeypatch):
+@pytest.fixture(name="desk")
+def workbench_fixture(tmp_path, monkeypatch):
     monkeypatch.setenv("SIP_COMMUNITY_HOME", str(tmp_path / "space"))
     app = create_app()
     with TestClient(app, base_url="http://127.0.0.1:34720") as c:
