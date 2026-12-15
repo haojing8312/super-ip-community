@@ -103,29 +103,28 @@ def verify():
             root = page.locator(".lead-desk")
             root.get_by_text("新建任务", exact=True).wait_for()
             shoot("start")
-            # A radar visit is read-only, even in demo mode.
+            # Verify the integrated read-only dashboard against the local application.
             writes = []
             def record_write(req):
-                if "/api/acquisition" in req.url and req.method != "GET":
+                if ("/api/acquisition" in req.url or "/api/task-activity/" in req.url) and req.method!="GET":
                     writes.append(req.method)
-            page.on("request", record_write)
+            page.on("request",record_write)
             button("获客雷达").click()
-            radar = page.get_by_role("dialog", name="获客雷达")
-            radar.get_by_text("当前范围还没有评论", exact=False).wait_for()
-            radar.get_by_role("button", name="观看模拟回放", exact=True).click()
-            radar.locator('canvas[aria-label="模拟回放"]').wait_for()
-            radar.get_by_role("button", name="暂停", exact=True).click()
-            bar = radar.get_by_label("回放进度")
-            bar.fill("8")
-            page.wait_for_function("""()=>document.querySelector('.radar-seek')?.getAttribute('aria-valuetext')==='00:08'""")
-            shoot("radar-demo")
-            radar.get_by_role("button", name="查看高意向").click()
-            radar.get_by_text("高意向 · 18",exact=True).wait_for()
-            assert not radar.get_by_text("回到评论判定").count()
-            button("返回雷达").click()
-            radar.get_by_role("button",name="本机记录").click()
-            radar.get_by_text("当前范围还没有评论",exact=False).wait_for()
-            button("关闭雷达").click()
+            radar=page.get_by_role("dialog",name="获客雷达")
+            radar.get_by_text("实时更新",exact=True).wait_for()
+            radar.get_by_text("暂无评论",exact=False).first.wait_for()
+            assert radar.locator(".op-card").count()==14
+            assert radar.locator(".op-station").count()==12
+            assert not radar.get_by_text("模拟",exact=False).count()
+            assert radar.locator(".op-scores b").all_text_contents()==["0","0","0"]
+            assert not radar.locator(".op-log-list button").count()
+            radar.get_by_role("button",name="暂停",exact=True).click()
+            radar.get_by_text("已暂停显示",exact=True).wait_for()
+            radar.get_by_role("button",name="继续",exact=True).click()
+            radar.get_by_text("实时更新",exact=True).wait_for()
+            page.wait_for_function("Array.from(document.querySelectorAll('.ops-shell img')).every(img=>img.naturalWidth>0)")
+            shoot("ops-empty")
+            button("关闭").click()
             assert not writes
             page.remove_listener("request",record_write)
             button("导入评论").click()
@@ -136,12 +135,16 @@ def verify():
             root.get_by_text("已完成", exact=False).first.wait_for()
             page.on("request",record_write)
             button("获客雷达").click()
-            radar.locator('canvas[aria-label="本机记录回放"]').wait_for()
-            radar.get_by_text("最近 4 条回放",exact=False).wait_for()
-            radar.get_by_role("button",name="暂停",exact=True).click()
-            bar.fill("2")
-            shoot("radar-real")
-            radar.get_by_role("button", name="查看全部评论").click()
+            radar.get_by_text("实时更新",exact=True).wait_for()
+            radar.get_by_text("全部评论 · 4",exact=False).first.wait_for()
+            assert radar.locator(".op-scores b").all_text_contents()==["2","1","1"]
+            radar.locator(".op-log-list button").first.wait_for()
+            radar.locator(".op-card").last.click()
+            radar.locator(".op-list article").first.wait_for()
+            assert "导入评论" in radar.locator(".op-list").inner_text()
+            button("返回大屏").click()
+            shoot("ops-real")
+            radar.get_by_role("button",name="查看全部评论",exact=True).click()
             radar.get_by_text("全部评论 · 4",exact=True).wait_for()
             radar.get_by_text("想了解具体价格",exact=True).wait_for()
             radar.get_by_role("button",name="回到评论判定").first.click()
@@ -258,25 +261,25 @@ def verify():
             root.get_by_text("小林",exact=True).wait_for()
             page.on("request",record_write)
             button("获客雷达").click()
-            radar.get_by_text("最近 5 条回放",exact=False).wait_for()
-            radar.get_by_role("button",name="小红书",exact=True).click()
-            radar.get_by_text("最近 1 条回放",exact=False).wait_for()
-            shoot("radar-xhs")
-            hit=radar.get_by_role("button",name="查看评论判定依据")
-            assert hit.bounding_box()["height"]<50
-            hit.click()
-            radar.get_by_text("求价",exact=True).wait_for()
-            button("返回雷达").click()
-            radar.get_by_role("button",name="查看高意向").click()
+            radar.get_by_text("实时更新",exact=True).wait_for()
+            radar.get_by_text("全部评论 · 5",exact=False).first.wait_for()
+            assert radar.locator(".op-scores b").all_text_contents()==["3","1","1"]
+            page.set_viewport_size({"width":1600,"height":900})
+            shoot("ops-wide")
+            radar.get_by_label("雷达平台").select_option("xhs")
+            radar.get_by_text("全部评论 · 1",exact=False).first.wait_for()
+            page.set_viewport_size({"width":1000,"height":680})
+            shoot("ops-xhs")
+            radar.get_by_role("button",name="查看高意向",exact=True).click()
             radar.get_by_text("求价",exact=True).wait_for()
             assert not radar.get_by_text("想了解具体价格",exact=True).count()
             page.keyboard.press("Escape")
-            radar.get_by_role("button",name="抖音",exact=True).click()
-            radar.get_by_text("最近 4 条回放",exact=False).wait_for()
+            radar.get_by_label("雷达平台").select_option("douyin")
+            radar.get_by_text("全部评论 · 4",exact=False).first.wait_for()
             radar.get_by_label("雷达账号").select_option(profile)
-            radar.get_by_text("当前范围还没有评论",exact=False).wait_for()
+            radar.get_by_text("暂无评论",exact=False).first.wait_for()
             radar.get_by_label("雷达账号").select_option(":local")
-            radar.get_by_text("最近 4 条回放",exact=False).wait_for()
+            radar.get_by_text("全部评论 · 4",exact=False).first.wait_for()
             page.keyboard.press("Escape")
             radar.wait_for(state="detached")
             assert root.get_by_label("获客平台",exact=True).input_value()=="xhs"
@@ -297,6 +300,45 @@ def verify():
             page.locator("#creation-topic").wait_for()
             assert page.locator("#creation-topic").input_value()=="咨询前要准备哪些材料？"
             assert not (errors or external or failed),(errors,external,failed)
+            # Feed the real local queue in an isolated, offline installation.
+            # The board must freeze without stopping the worker, then catch up.
+            from superip.community_runtime.leads import Action, Source
+            from uuid import uuid4
+            page.locator(".sidebar").get_by_text("智能获客", exact=True).click()
+            button("获客雷达").click()
+            radar.get_by_text("实时更新",exact=True).wait_for()
+            radar.get_by_label("雷达平台").select_option("")
+            radar.get_by_label("雷达账号").select_option("")
+            radar.get_by_text("全部评论 · 5",exact=False).first.wait_for()
+            page.on("request",record_write)
+            from unittest.mock import patch
+            gate = threading.Event()
+            original = service.execute
+            def controlled(user, run):
+                if not gate.wait(50):
+                    raise AssertionError("test worker was not released")
+                return original(user, run)
+            with patch.object(service, "execute", controlled):
+                try:
+                    service.act(owner, Action(op="start",request=uuid4().hex,
+                        config=Source(platform="xhs", mode="manual", lines="本地验收|上海|私有化部署怎么报价")))
+                    radar.get_by_role("button", name="智能获客 · 执行中",exact=True).wait_for(timeout=35000)
+                    assert radar.locator(".op-wall strong").inner_text()=="6 件"
+                    shoot("ops-running")
+                    button("暂停").click()
+                    radar.get_by_text("已暂停显示",exact=True).wait_for()
+                finally:
+                    gate.set()
+            with page.expect_response(lambda resp: resp.url.endswith("/api/acquisition") and resp.request.method=="GET") as updated:
+                pass
+            assert updated.value.status==200
+            assert radar.get_by_text("全部评论 · 5",exact=False).count()
+            button("继续").click()
+            radar.get_by_text("全部评论 · 6",exact=False).first.wait_for()
+            assert radar.locator(".op-scores b").all_text_contents()==["4","1","1"]
+            radar.get_by_role("button",name="智能获客 · 空闲",exact=True).wait_for()
+            shoot("ops-updated")
+            assert not writes and not (errors or failed or external),(writes,errors,failed,external)
             print("Lead workspace check passed")
             browser.close()
     finally:

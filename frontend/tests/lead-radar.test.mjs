@@ -1,96 +1,113 @@
+import test from "node:test";
 import assert from "node:assert/strict";
-import { test } from "node:test";
-import { records, frame, snippet } from "../src/lead-radar/records.js";
-import { moment } from "../src/lead-radar/stream.js";
-const verdicts = ["高意向", "中意向", "低意向", "待判断", "普通互动", "无关"];
-const readings = Array.from({ length: 72 }, (_, i) =>
+import { comments, groupTasks, normalizedTasks, roles, excerpt, buckets } from "../src/lead-radar/records.js";
+const now = Date.parse("2026-11-16T12:34:00Z");
+const stamp = (n) => new Date(now - 60000 * n).toISOString();
+const intents = ["高意向", "中意向", "低意向", "待判断", "普通互动", "无关"];
+const rows = Array.from({ length: 150 }, (_, i) =>
   Object.freeze({
     id: String(i),
     platform: i % 2 ? "xhs" : "douyin",
     binding: i % 3 ? String(i % 2) : "",
-    created_at: new Date(1749300000000 + i * 5000).toISOString(),
-    intent: verdicts[i % verdicts.length],
-    text: "请问这是第" + i + "条消息，怎么预约？",
-    source: i % 4 ? "行业对标" : "本人作品",
-    reason: "已核对",
+    created_at: stamp(i),
+    intent: intents[i % 6],
+    reason: "人工复核",
+    text: "如何安装？",
   }),
 );
-
-test("空库不注入样例，真实回放按原始状态分组并保留判定依据", () => {
-  const empty = records([], "", "", false);
-  assert.equal(empty.rows.length, 0);
-  assert.equal(frame(empty, 0), null);
-  const real = records(readings, "", "", false);
-  assert.deepEqual(real.count, [12, 36, 24]);
-  assert.equal(real.all.length, 72);
-  assert.equal(real.rows.length, 26);
-  assert.deepEqual(
-    real.rows.map((x) => x.item.id),
-    readings.slice(-26).map((x) => x.id),
-  );
-  assert.equal(real.rows.at(-1).item.reason, "已核对");
-  assert.deepEqual(
-    real.rows.slice(-6).map((x) => x.item.intent),
-    verdicts,
-  );
-  for (let i = 0; i <= real.duration * 30; i++) {
-    const now = frame(real, i / 30);
-    assert.equal(now.done.length, 72);
-    assert.ok(now.current.row >= now.offset && now.current.row < now.offset + 12);
-  }
+const task = (source, status, state, key = source) => ({
+  target: { source, id: key },
+  key,
+  task_number: key,
+  kind: "生成任务",
+  title: "任务",
+  status,
+  state,
+  attempt_count: 1,
+  created_at: stamp(4),
+  updated_at: stamp(2),
 });
-
-test("平台与账号严格隔离，未绑定资料单独查看", () => {
-  const dy = records(readings, "douyin", "0", false);
-  assert.ok(dy.all.length && dy.all.every((x) => x.item.platform === "douyin" && x.item.binding === "0"));
-  assert.equal(records(readings, "xhs", "0", false).all.length, 0);
-  const local = records(readings, "xhs", ":local", false);
-  assert.ok(local.all.length && local.all.every((x) => x.item.platform === "xhs" && !x.item.binding));
+test("空库没有任务、评论、图表数据或活跃工位", () => {
+  const work = normalizedTasks([], []);
+  assert.equal(work.length, 0);
+  assert.ok(buckets(work, now).every((b) => b.total === 0));
+  assert.equal(groupTasks(work).length, 14);
+  assert.equal(groupTasks(work).filter((g) => g.state !== "idle").length, 0);
+  assert.equal(comments([], "", "").rows.length, 0);
+});
+test("六种原始判断按记录分组，最近记录的展示上限不会截断统计", () => {
+  const result = comments(rows, "", "");
+  assert.deepEqual(
+    result.groups.map((g) => g.items.length),
+    [25, 75, 50],
+  );
+  assert.equal(result.rows.length, 150);
+  assert.equal(result.rows[0].item.id, "0");
+  assert.equal(result.rows[0].item.reason, "人工复核");
+  assert.equal(result.groups[1].items[0].item.intent, "中意向");
+  assert.equal(result.groups[2].items.at(-1).item.intent, "无关");
+  assert.equal(comments([{ ...rows[0], intent: "无关" }], "", "").groups[0].items.length, 0);
+});
+test("平台、绑定账号、手工导入相互隔离", () => {
+  const all = comments(rows, "", "");
+  assert.deepEqual(all.byPlatform, { douyin: 75, xhs: 75 });
+  assert.equal(comments(rows, "xhs", "0").rows.length, 0);
+  assert.equal(comments(rows, "xhs", "1").rows.length, 50);
+  assert.equal(comments(rows, "xhs", ":local").rows.length, 25);
+  assert.ok(
+    comments(rows, "douyin", "0").rows.every((r) => r.item.platform === "douyin" && r.item.binding === "0"),
+  );
+});
+test("工位由任务来源和流水线阶段决定，不解析用户标题冒充任务类型", () => {
+  const jobs = [
+    task("orchestration", "进行中", "running"),
+    task("acquisition", "已完成", "ended"),
+    task("projects", "处理中", "running"),
+    task("editing", "等待开始", "running"),
+    task("covers", "未完成", "attention"),
+  ];
+  jobs[1].title = "声音克隆与剪辑";
+  jobs[2].execution = { current_stage: "s", stages: [{ id: "s", label: "合成配音" }] };
+  const group = groupTasks(normalizedTasks(jobs, []));
+  assert.equal(group[0].active, 1);
+  assert.equal(group[5].active, 1);
+  assert.equal(group[9].state, "queued");
+  assert.equal(group[4].attention, 1);
+  assert.equal(group[13].complete, 1);
   assert.equal(
-    records(readings, "douyin", "", false).all.length + records(readings, "xhs", "", false).all.length,
-    72,
+    group.reduce((n, g) => n + g.items.length, 0),
+    jobs.length,
+  );
+  assert.equal(roles.length, 14);
+});
+test("取消不算完成，待处理和待核对不冒充执行，跟进不泄露私信正文", () => {
+  const queue = ["已完成", "已跳过", "待处理", "待核对", "执行中"].map((status, i) => ({
+    status,
+    channel: "私信",
+    id: i,
+    created_at: stamp(i),
+    text: "不展示的正文",
+    platform: "xhs",
+  }));
+  const tasks = normalizedTasks([task("publishing", "已取消", "ended")], queue);
+  assert.ok(!JSON.stringify(tasks).includes("不展示的正文"));
+  const g = groupTasks(tasks);
+  assert.equal(g[10].complete, 0);
+  assert.deepEqual([g[11].active, g[11].attention, g[11].complete, g[11].waiting], [1, 1, 1, 1]);
+});
+test("小时分布仅统计窗口内实际更新时间，忽略缺失、未来及过期记录", () => {
+  const input = [0, 180, 24 * 60, 24 * 60 * 2, -15].map((n) => ({ at: Date.parse(stamp(n)), role: 9 }));
+  const slots = buckets([...input, { at: 0, role: 0 }], now);
+  assert.equal(slots.length, 24);
+  assert.equal(slots.at(-1).counts[9], 1);
+  assert.equal(slots.at(-4).counts[9], 1);
+  assert.equal(
+    slots.reduce((s, r) => s + r.total, 0),
+    2,
   );
 });
-test("编辑判定和删除即时反映于数据快照，重放不记为新线索", () => {
-  const row = { ...readings[1], intent: "高意向" };
-  const a = records([row], "", "", false);
-  const b = records([{ ...row, intent: "无关" }], "", "", false);
-  assert.deepEqual(frame(a, a.duration).count, [1, 0, 0]);
-  assert.deepEqual(frame(b, 0).count, [0, 0, 1]);
-  assert.equal(records([], "", "", false).all.length, 0);
-});
-test("长评论、特殊字符、重复关键词及空正文均保留可见片段", () => {
-  for (const text of [
-    "📌".repeat(80) + "如何远程部署？",
-    "报价报价报价",
-    "a",
-    "   ",
-    "哈哈哈",
-    "很长很长的说明文案 " + "ABC123".repeat(10),
-  ]) {
-    const sn = snippet(text);
-    assert.ok(sn.key && sn.text.includes(sn.key));
-    assert.ok(Array.from(sn.text).length <= 10);
-  }
-});
-test("模拟任务与真实记录互不混入，逐帧分组总量一致", () => {
-  const demo = records(readings, "", "0", true),
-    dy = records([], "douyin", "", true),
-    xhs = records([], "xhs", "", true);
-  assert.ok(demo.all.every((x) => !x.item));
-  assert.deepEqual(moment(demo, 8).count, [18, 32, 78]);
-  for (let i = 0; i <= 630; i++) {
-    const t = i / 30,
-      full = moment(demo, t),
-      a = moment(dy, t),
-      b = moment(xhs, t);
-    assert.deepEqual(
-      full.count,
-      a.count.map((v, k) => v + b.count[k]),
-    );
-    assert.equal(
-      full.done.length,
-      full.count.reduce((s, n) => s + n),
-    );
-  }
+test("蛛网标签取自原评论，不补造文案", () => {
+  assert.equal(excerpt("想先问一下如何安装这个软件"), "安装");
+  assert.equal(excerpt(""), "—");
+  assert.equal(excerpt("周末还有名额"), "周末还有");
 });

@@ -175,6 +175,7 @@ export default function LeadWorkspace({
     [message, note] = useState(""),
     [error, fail] = useState("");
   const [radar, setRadar] = useState(false);
+  const [syncFailed, setSyncFailed] = useState(false);
   const [allSites, setAllSites] = useState(false);
   const [period, setPeriod] = useState(60),
     [search, query] = useState(""),
@@ -206,6 +207,7 @@ export default function LeadWorkspace({
     try {
       const next = await api<Desk>("/acquisition", { headers });
       if (seq !== serial.current) return;
+      setSyncFailed(false);
       setData(next);
       if (!initialized.current) {
         initialized.current = true;
@@ -246,7 +248,10 @@ export default function LeadWorkspace({
         });
       }
     } catch (e) {
-      if (seq === serial.current) show(e);
+      if (seq === serial.current) {
+        setSyncFailed(true);
+        show(e);
+      }
     }
   }
   useEffect(() => {
@@ -559,10 +564,11 @@ export default function LeadWorkspace({
         <Suspense fallback={<span>正在加载获客雷达…</span>}>
           <LeadRadar
             rows={data.lead}
+            queue={data.queue}
             accounts={data.accounts}
             initialPlatform={allSites ? "" : cfg.platform}
             initialAccount={allSites ? "" : cfg.profile}
-            error={error}
+            error={syncFailed}
             onClose={() => setRadar(false)}
             onInspect={(row) => {
               setRadar(false);
