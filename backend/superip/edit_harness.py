@@ -573,7 +573,7 @@ class Executor:
             from .channel_protocol import codex_harness
             from .edit_connection_check import tool_config
             conf = tool_config(server,port,token)['mcpServers'][server]
-            return codex_harness(cmd,model,server,conf,resume)
+            return codex_harness(cmd,model,server,conf,resume, community_layout=self.template.get('profile') == 'community-native-v1')
         from .edit_connection_check import tool_config
         mcp = self.directory / ('harness-mcp-' + uuid.uuid4().hex[:12] + '.json')
         spec = tool_config(server, port, token)
@@ -598,6 +598,9 @@ class Executor:
         return cmd, env, mcp
 
     def _prompt(self, note, resume):
+        if self.template.get('profile') == 'community-native-v1' and self._channel().provider == 'codex':
+            from .community_runtime.templates import layout_prompt
+            return layout_prompt(self, note)
         if resume:
             return note or '请继续完成剪辑：先查看 instance/ 与 output/ 的现状，从中断处继续，完成后调用 finish。'
         from .ai_policies import render_policy

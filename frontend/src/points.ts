@@ -79,3 +79,16 @@ export function estimateDurationPoints(seconds: number, rate: PointValue, minimu
   const denominator = 10n ** BigInt(scale + factor.scale) * BigInt(divisor);
   return amountText((numerator + denominator - 1n) / denominator);
 }
+
+/** Only add complete ranges. A missing quote must not silently lower the total. */
+export function batchPointRange(ranges: readonly ({ min: string; max: string } | undefined | null)[]) {
+  let low = 0n, high = 0n;
+  for (const range of ranges) {
+    const a = decimal(range?.min), b = decimal(range?.max);
+    if (!a || !b || a.units < 0n || comparePoints(range?.min, range?.max) === 1) return null;
+    low += cents(a, "ceil");
+    high += cents(b, "ceil");
+  }
+  if (high === 0n) return "";
+  return low === high ? formatPoints(amountText(low)) : formatPoints(amountText(low)) + "–" + formatPoints(amountText(high));
+}

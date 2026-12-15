@@ -45,6 +45,12 @@ def pricing_scope(capabilities):
     return digest(capabilities)
 
 
+def estimate_capabilities(media, user, execution):
+    if execution != "cloud":
+        return {}
+    return getattr(media, "estimate_capabilities", media.capabilities)(user)
+
+
 def estimate_points(capabilities, preset, text, source_seconds, direction, execution, versions, *, speech_quote=None):
     """Apply actual public rates to explicitly estimated future input ranges."""
     options = preset["options"]
@@ -69,7 +75,7 @@ def estimate_points(capabilities, preset, text, source_seconds, direction, execu
         operations = capabilities.get("operations", {})
         speech = operations.get("tts", {})
         model = options["narration"].get("model_code")
-        if model not in {None, "provider-default"} and speech_quote is None:
+        if (model not in {None, "provider-default"} or speech.get("quoteDefault")) and speech_quote is None:
             raise EstimateUnavailable("暂时无法预估声音积分")
         if speech_quote is None and (not capabilities.get("enabled") or not speech.get("enabled") or "pointsPerCharacter" not in speech):
             raise EstimateUnavailable("暂时无法预估声音积分")
@@ -85,10 +91,24 @@ def estimate_points(capabilities, preset, text, source_seconds, direction, execu
             avatar = preset["asset_refs"]["avatar"]
             photo = avatar["kind"] == "avatar_image"
             economy = operations.get("economy_avatar", {}).get("enabled")
-            advanced = photo and options["avatar"].get("quality") == "advanced"
+            quality = options["avatar"].get("quality")
+            advanced = photo and (quality == "advanced" or (not quality and not economy))
             if photo and not advanced and not economy:
                 raise ValueError("图片普通模式暂未开放，请选择高级模式或逐步制作")
             photo_rule, video_rule = operations.get("photo_avatar", {}), operations.get("lip_sync", {})
+            def photo_range(start, end):
+                if "quoteBySecond" not in photo_rule:
+                    return photo_price(start), photo_price(end)
+                values = photo_rule["quoteBySecond"]
+                if not photo_rule.get("enabled") or not values or len(values) != 100:
+                    raise EstimateUnavailable("未取得完整的照片数字人报价")
+                first, last = (int(d.to_integral_value(rounding=ROUND_CEILING)) for d in (start, end))
+                if not 1 <= first <= last <= len(values):
+                    raise EstimateUnavailable("照片数字人时长超出报价范围")
+                # Prices may jump in either direction across the 60-second tier.
+                prices = [amount(x) for x in values[first - 1:last]]
+                return min(prices), max(prices)
+
             def photo_price(duration):
                 if not photo_rule.get("enabled") or "pointsPerSecond" not in photo_rule:
                     raise EstimateUnavailable("暂时无法预估图片数字人积分")
@@ -98,7 +118,7 @@ def estimate_points(capabilities, preset, text, source_seconds, direction, execu
                 photo_limit = amount(photo_rule.get("maxDurationSeconds", 100)) if photo_rule.get("segmentedGeneration") is True else Decimal("100")
                 if photo_limit > Decimal("3600") or seconds[1] > photo_limit:
                     raise ValueError("预计配音长度可能超过图片高级模式限制，请调整字数或选择普通模式")
-                low, high = photo_price(seconds[0]), photo_price(seconds[1])
+                low, high = photo_range(*seconds)
             else:
                 if not video_rule.get("enabled") or "pointsPerSecond" not in video_rule:
                     raise EstimateUnavailable("暂时无法预估视频积分")
@@ -107,10 +127,20 @@ def estimate_points(capabilities, preset, text, source_seconds, direction, execu
                 if photo:
                     # Public economy contract creates at most an eight-second image
                     # template. Cache status is unknown: conservatively include it.
-                    template = amount(money(photo_price(Decimal("8"))))
+                    template = photo_range(Decimal("8"), Decimal("8"))[1]
                     low += template
                     high += template
-            stages.append({"kind": "avatar", "label": "数字人视频", "min": money(low), "max": money(high), "points": f"{money(low)}–{money(high)}", "basis": "公开秒数单价；配音长度按来源或既有每秒4字口径及语速估计，保留25%核价余量" + ("；普通图片保守计入未缓存的8秒模板" if photo and not advanced else "")})
+            basis = ("按预计配音时长匹配资源站整秒报价，含最低收费，最终按实际成本结算"
+                     if advanced and "quoteBySecond" in photo_rule else "按预计配音时长和当前单价估算")
+            stages.append({"kind": "avatar", "label": "数字人视频", "min": money(low), "max": money(high), "points": f"{money(low)}–{money(high)}", "basis": basis})
+            captions = operations.get("speech_transcribe", {})
+            if options.get("subtitles", {}).get("enabled") and captions.get("workbuddy"):
+                if not captions.get("enabled"):
+                    raise EstimateUnavailable("未取得字幕转写报价")
+                rate = amount(captions.get("pointsPerMinute"))
+                low, high = (money(t * rate / 60) for t in seconds)
+                stages.append({"kind": "captions", "label": "字幕转写", "min": low, "max": high,
+                               "points": f"{low}–{high}", "basis": "按预计时长和分钟单价估算，预留金额可能更高"})
     stages.extend([{"kind": "edit", "label": f"剪辑 · {versions}个版本", "min": "0.00", "max": "0.00", "points": "0", "basis": "共用本机剪辑；已登录工具账号额度另计"},
                    {"kind": "cover", "label": "标题封面", "min": "0.00", "max": "0.00", "points": "0", "basis": "本机制作；AI工具账号额度另计"}])
     if options["avatar"].get("mode") == "narration":
@@ -410,7 +440,7 @@ class WorkflowEstimates:
                 preset = self.service.manager.presets.snapshot(user, plan["preset"]["id"], plan["preset"]["version"])
                 field = "estimate"
                 stage = "capabilities"
-                caps = self.service.app.state.cloud_media.capabilities(user) if plan["execution"] == "cloud" else {}
+                caps = estimate_capabilities(self.service.app.state.cloud_media, user, plan["execution"])
                 specific_quote = None
                 speech_options = preset["options"]["narration"]
                 speech_profile = None
@@ -423,7 +453,8 @@ class WorkflowEstimates:
                     if limit is not None and upper > limit:
                         raise ValueError(f"预计正文最多{upper}字，本次配音最多可提交{limit}字，请调整字数后再制作")
                 quote_unavailable = False
-                if plan["execution"] == "cloud" and speech_options.get("model_code") not in {None, "provider-default"}:
+                if plan["execution"] == "cloud" and (speech_options.get("model_code") not in {None, "provider-default"}
+                                                     or caps["operations"]["tts"].get("quoteDefault")):
                     quote_values = {key: item for key, item in speech_options.items() if key != "voice_id"}
                     try:
                         specific_quote = self.service.app.state.cloud_workbench.prepare_quote(user,
@@ -459,7 +490,7 @@ class WorkflowEstimates:
                     value.update(status="blocked", issues=checked["issues"])
                 else:
                     try:
-                        balance = self.service.app.state.cloud_media.balance(user)["available"] if plan["execution"] == "cloud" else None
+                        balance = self.service.app.state.cloud_media.balance(user)["available"] if plan["execution"] == "cloud" and not caps.get("community") else None
                     except Exception as exc:
                         self._failure(user, value, exc, "balance", warning=True)
                         balance = None
@@ -527,7 +558,7 @@ class WorkflowEstimates:
     def validate_binding(self, user, value, *, allow_price_change=False):
         plan = value["plan"]
         preset = self.service.manager.presets.snapshot(user, plan["preset"]["id"], plan["preset"]["version"])
-        caps = self.service.app.state.cloud_media.capabilities(user) if plan["execution"] == "cloud" else {}
+        caps = estimate_capabilities(self.service.app.state.cloud_media, user, plan["execution"])
         if digest(preset) != value["preset_fingerprint"] or (not allow_price_change and pricing_scope(caps) != value["pricing_fingerprint"]):
             raise self.service.error(409, "estimate_scope_changed", "素材版本或积分规则已变化，请重新确认")
         model = (self.service.app.state.cloud_workbench.resolve_speech_model(user, preset["options"]["narration"].get("model_code"))

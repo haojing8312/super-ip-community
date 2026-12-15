@@ -253,3 +253,54 @@ def test_reserved_result_is_not_downloaded_until_settled():
         },
     )
     assert row["settling"] and "siteAsset" not in row
+
+
+def estimate_with_table(service, table, *, seconds=10, subtitles=True, direct=False):
+    from superip.workflow_execution_estimates import estimate_points
+
+    service.connections.put("workbuddy", KEY)
+    if direct:
+        service.connections.put("runninghub", "demo")
+        service.connections.direct("runninghub", service.connections.revision("runninghub"), True)
+
+    def net(req):
+        assert req.method == "GET" and str(req.url) == wb.BASE + "verify"
+        return httpx.Response(200, json={**catalog(["rh-indextts2"]), "photoAvatarEstimates": table})
+
+    service.network = httpx.MockTransport(net)
+    caps = service.estimate_capabilities("user")
+    preset = dict(
+        options=dict(narration={}, avatar={"quality": "advanced"}, subtitles={"enabled": subtitles}),
+        asset_refs={"avatar": {"kind": "avatar_image"}},
+    )
+    return estimate_points(
+        caps, preset, "配音", seconds, {}, "cloud", 1, speech_quote={"points": "0" if direct else "7.20"}
+    )
+
+
+def test_production_photo_minimum_and_captions(service):
+    total, stages, limits = estimate_with_table(service, ["70.00"] * 100)
+    assert total == {"min": "77.30", "max": "77.36"}
+    assert limits["avatar"] == "70.00"
+    assert limits["captions"] == "0.16"
+    assert [s["kind"] for s in stages] == ["narration", "avatar", "captions", "edit", "cover"]
+
+
+def test_photo_tier_boundary_and_no_subtitles(service):
+    table = [str(n) for n in range(1, 61)] + [str(n - 60) for n in range(61, 101)]
+    total, _, limits = estimate_with_table(service, table, seconds=60, subtitles=False)
+    assert total == {"min": "8.20", "max": "67.20"}
+    assert "captions" not in limits
+
+
+@pytest.mark.parametrize("table", [None, [], ["1"] * 99, ["1"] * 99 + ["-10"], ["1"] * 99 + ["NaN"]])
+def test_partial_photo_pricing_never_falls_back_to_seconds(service, table):
+    from superip.workflow_execution_estimates import EstimateUnavailable
+
+    with pytest.raises(EstimateUnavailable):
+        estimate_with_table(service, table)
+
+
+def test_direct_photo_override_not_priced_as_workbuddy(service):
+    total, _, _ = estimate_with_table(service, ["70.00"] * 100, direct=True, subtitles=False)
+    assert total == {"min": "0.00", "max": "0.00"}

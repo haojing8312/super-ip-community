@@ -83,13 +83,22 @@ def text_event(item, text):
     return item
 
 
-def codex_harness(command, model, server, conf, resume=None):
+def codex_harness(command, model, server, conf, resume=None, *, community_layout=False):
     """Expose only the task's native tools. Use an explicit thread or start from frozen files."""
     if not re.fullmatch(r"harness_[a-zA-Z0-9_]+", server):
         raise ValueError("无效剪辑工具名称")
     env = safe_env()
     env.update(conf["env"])
-    tools = ["motion", "motion_wait", "transcript", "inspect_media", "report_progress", "finish"]
+    tools = [
+        "motion",
+        "motion_wait",
+        "transcript",
+        "inspect_media",
+        "report_progress",
+        "finish",
+    ]
+    if community_layout:
+        tools.append("community_layout")
     args = [
         *command,
         "exec",
@@ -105,6 +114,8 @@ def codex_harness(command, model, server, conf, resume=None):
         "-c",
         "features.multi_agent=false",
     ]
+    if community_layout:
+        args += ["-c", "features.shell_tool=false"]
     opts = dict(
         command=conf["command"],
         args=conf["args"],
@@ -116,7 +127,10 @@ def codex_harness(command, model, server, conf, resume=None):
     for tool in tools:
         opts["tools." + tool + ".approval_mode"] = "approve"
     for key, value in opts.items():
-        args += ["-c", f"mcp_servers.{server}.{key}=" + json.dumps(value, ensure_ascii=False)]
+        args += [
+            "-c",
+            f"mcp_servers.{server}.{key}=" + json.dumps(value, ensure_ascii=False),
+        ]
     if model:
         args += ["--model", model]
     if resume:

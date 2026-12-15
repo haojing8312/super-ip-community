@@ -138,7 +138,7 @@ class HarnessTools:
         action = value.get('action')
         handler = {
             'motion': self.motion, 'wait': self.wait, 'transcript': self.transcript, 'inspect_media': self.inspect_media,
-            'progress': self.progress, 'finish': self.finish,
+            'progress': self.progress, 'finish': self.finish, 'community_layout': self.community_layout,
         }.get(action)
         if handler is None:
             return {'ok': False, 'error': 'unknown_action'}
@@ -148,6 +148,13 @@ class HarnessTools:
             result = {'ok': False, 'error': str(exc)}
         self.executor.journal('tool', {'action': action, 'request': _brief(value), 'response': _brief(result)})
         return result
+
+    def community_layout(self, value):
+        from .community_runtime.templates import save_layout
+        with self.lock:
+            if self.running or self.finished:
+                return {'ok': False, 'error': '当前命令尚未完成或已交付'}
+            return save_layout(self.executor, value.get('parameters'))
 
     def motion(self, value):
         operation, workflow, args = split_command(value.get('command'))
@@ -343,6 +350,11 @@ def run_tools():
                                    json={'action': action, **values})
             response.raise_for_status()
             return response.json()
+
+    @server.tool()
+    def community_layout(parameters: dict) -> dict:
+        """仅用于内置社区模板。保存本次的 title、subtitle、captions，无需文件路径。"""
+        return request('community_layout', parameters=parameters)
 
     @server.tool()
     def motion(command: str, workflow: str = '') -> dict:

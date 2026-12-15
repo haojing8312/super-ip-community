@@ -46,3 +46,10 @@
   .wa-setup .wa-title-row, .wa-setup .wa-header-actions { gap: 8px; }
   .wa-setup .wa-modes button { min-width: 92px; padding-inline: 12px; }
 }
+
+.wa-estimate .wa-quote { margin-top: 12px; color: #d3dacd; font-size: 13px; line-height: 1.65; }
+.wa-estimate .wa-quote summary { cursor: pointer; }
+.wa-estimate .wa-quote summary::marker { color: #dfbd7d; }
+.wa-estimate .wa-quote summary strong { color: #ebc98b; font-size: 14px; font-weight: 600; margin-left: 6px; white-space: normal; overflow-wrap: anywhere; }
+.wa-estimate .wa-quote div { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
+.wa-estimate .wa-quote p, .wa-estimate .wa-quote-note { margin: 6px 0 0; color: #bac4b4; font-size: 12px; line-height: 1.55; }

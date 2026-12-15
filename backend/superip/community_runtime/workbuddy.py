@@ -114,6 +114,15 @@ class WorkBuddy:
             "operations": ops,
             "rates": {k: _points(rates[k]) for k in ASSETS if k in rates and k in ops},
         }
+        # Seconds 1..100. A partial table must never fall back to a per-second rate.
+        table = result.get("photoAvatarEstimates")
+        if (
+            "photo_avatar" in ops
+            and isinstance(table, list)
+            and len(table) == 100
+            and all(isinstance(x, str) and re.fullmatch(r"\d{1,12}(?:\.\d{1,2})?", x) for x in table)
+        ):
+            self.catalog["photoAvatarEstimates"] = [_points(x) for x in table]
         return result["subject"], ops
 
     def upload(self, kind, item):

@@ -1,3 +1,4 @@
+import { formatPoints } from "./points";
 import { useState } from "react";
 import { useConfirmDialog } from "./ConfirmDialog";
 import { cloudMediaApi, cloudPointsChanged, type CloudBillingInfo } from "./cloud-media-api";
@@ -12,6 +13,14 @@ export default function CloudBillingNotice({ billing, jobId }: { billing?: Cloud
   if (billing.status === "awaiting_funds")
     return <p role="status">结算等待补足积分，请在 WorkBuddy 资源站核对原任务。</p>;
   const amount = billing.finalPoints;
+  if (billing.status === "captured" && amount != null) {
+    const held = billing.reservedPoints;
+    return <p className="cloud-help">
+      {held != null && <>预留 {formatPoints(held)} 积分 · </>}已结算 {formatPoints(amount)} 积分
+    </p>;
+  }
+  if (billing.status === "reserved" && billing.reservedPoints != null)
+    return <p className="cloud-help">已预留 {formatPoints(billing.reservedPoints)} 积分，等待结算。</p>;
   if (
     billing.status !== "awaiting_confirmation" ||
     amount == null ||

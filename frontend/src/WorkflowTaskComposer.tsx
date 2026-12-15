@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { api, ApiError, type CreationListItem, type VideoDownloadJob, type VideoSource } from './api';
 import { isAuthenticationError } from './feedback-policy';
 import { useLocalDraft } from './localDraft';
+import { batchPointRange } from "./points";
 import { useConfirmDialog } from './ConfirmDialog';
 import Setup from './WorkflowAutomationSetup';
 import TaskNumber from './TaskNumber';
@@ -80,11 +81,11 @@ export default function WorkflowTaskComposer(props: ComponentProps<typeof Setup>
       if (batchPreset && batchPreset.preset.version !== common.preset.version) throw new Error("本批方案已更新，请重新选择。");
       let rate: string | null = null;
       if (rows.some(row => row.source.kind === 'url')) rate = (await api<{ points_per_minute: string }>('/speech/pricing', { signal: c.signal })).points_per_minute;
-      if (rate && (!current() || !await confirm({ title: `确认安排 ${rows.length} 条制作`, message: '按本次所选声音、形象和剪辑设置分别制作，标题与封面完成后结束。',
+      if (rate && (!current() || !await confirm({ title: `确认安排 ${rows.length} 条制作`, message: '先读取链接并提取文稿，按每分钟 ' + rate + ' 积分估算来源转写。',
         summary: [{ label: '开始时间', value: schedule.mode === 'scheduled' ? new Date(schedule.scheduled_at!).toLocaleString('zh-CN', { hour12: false }) : '立即进入制作队列' }],
-        note: "按所选流程连续制作，使用超级 IP API 时按各步报价和实际结算消耗资源站积分。其他服务也可能收费，部分功能需临时上传素材至 RunningHub。", confirmLabel: '确认并安排制作', cancelLabel: '返回修改', signal: c.signal }))) return;
+        note: "提取文稿可能产生费用。制作使用超级 IP API 时可在提交前核对报价，直连服务按服务商规则收费。", confirmLabel: '确认并安排制作', cancelLabel: '返回修改', signal: c.signal }))) return;
       config.current = common;
-      const prepared: { row: Row; input: AutomationInput; expected?: string | number | null }[] = [], failures = new Map<string, string>();
+      const prepared: { row: Row; input: AutomationInput; range?: { min: string; max: string } | null }[] = [], failures = new Map<string, string>();
       let next = 0, completed = 0;
       async function worker() { while (current()) { const position = next++; if (position >= rows.length) return; const original = rows[position];
         const signature = JSON.stringify({ source: original.source, aspect: original.aspect, override: original.override, title: original.title, preset: common.preset, editing: common.editing, direction: common.direction, execution: common.execution, schedule });
@@ -115,7 +116,7 @@ export default function WorkflowTaskComposer(props: ComponentProps<typeof Setup>
           if (!plan.ready || !plan.authorization) throw new Error(plan.issues[0]?.message || plan.notices[0] || '本条内容需要处理，请核对后继续。');
           input = { ...input, authorization: plan.authorization, estimate_id: plan.estimate_id };
           const checked = await workflowAutomationApi.preflight(input, c.signal); if (!checked.ready) throw new Error(checked.issues[0]?.message || '本条制作设置需要检查。');
-          prepared.push({ row, input, expected: plan.expected_points });
+          prepared.push({ row, input, range: plan.points_range });
           draft.update(before => ({ ...before, rows: before.rows.map(item => item.id === row.id ? { ...item, state: 'ready', error: undefined, expectedPoints: plan.expected_points == null ? undefined : String(plan.expected_points) } : item) }));
         } catch (reason) { if (!current()) return; if (reason instanceof ApiError && isAuthenticationError(reason)) { onAuthError(reason); c.abort(); return; } const message = reason instanceof Error ? reason.message : '本条内容暂未准备好。'; failures.set(row.id, message); draft.update(before => ({ ...before, rows: before.rows.map(item => item.id === row.id ? { ...item, state: 'rejected', error: message } : item) })); }
         finally { completed++; if (current()) setProgress(`已检查 ${completed}/${rows.length} 条内容`); }
@@ -123,13 +124,11 @@ export default function WorkflowTaskComposer(props: ComponentProps<typeof Setup>
       await Promise.all(Array.from({ length: Math.min(3, rows.length) }, () => worker()));
       if (!current()) return;
       if (!prepared.length) { setStep(1); throw new Error('本批内容尚未安排，请根据每条提示处理后继续。'); }
-      if (!rate) {
-        const known = prepared.filter(p=>p.expected!=null&&Number.isFinite(Number(p.expected)));
-        const total = known.reduce((sum,p)=>sum+Number(p.expected),0);
-        const allKnown = known.length===prepared.length;
+      const total = batchPointRange(prepared.map(p => p.range));
+      if (!rate || total !== "") {
         if (!await confirm({ title:`确认安排 ${prepared.length} 条制作`, message:'按本次选择分别完成声音、视频、剪辑、标题与封面。',
-          summary:[{label:'开始时间',value:schedule.mode==='scheduled'?new Date(schedule.scheduled_at!).toLocaleString('zh-CN',{hour12:false}):'立即进入制作队列'}],
-          note:'使用你配置的服务账号，可能产生费用；失败后的新增付费重试需另行确认。',confirmLabel:'确认并安排制作',cancelLabel:'返回修改',signal:c.signal })) return;
+          summary:[...(total === "" ? [] : [{ label:'制作预计报价', value: total == null ? '部分项目暂时无法估算' : total + ' 积分' }]), {label:'开始时间',value:schedule.mode==='scheduled'?new Date(schedule.scheduled_at!).toLocaleString('zh-CN',{hour12:false}):'立即进入制作队列'}],
+          note:'预留和实扣可能不同，最终按各步实际用量结算。来源转写、直连服务和工具账号另计。',confirmLabel:'确认并安排制作',cancelLabel:'返回修改',signal:c.signal })) return;
       }
       const pending: Pending = { request_id: crypto.randomUUID(), parent_batch_id:latest.current.rootBatchId, name: latest.current.name.trim() || '批量制作', items: prepared.map(p => p.input), rowIds: prepared.map(p => p.row.id) };
       if (!draft.update(before => ({ ...before, pending }))) throw new Error('本批安排暂未保存，请重试。');

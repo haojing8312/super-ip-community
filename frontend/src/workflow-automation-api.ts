@@ -25,7 +25,7 @@ export type AutomationInput = {
 };
 export type AutomationIssue = { field: string; code: string; message: string };
 export type AutomationEstimate = { status: "preparing" | "ready" | "blocked"; ready: boolean; issues: AutomationIssue[]; estimate_id: string;
-  expected_points: string | null; points_range?: { min: string; max: string } | null; balance_points?: string | number; confirm_paid_stages?: boolean;
+  expected_points: string | null; points_range?: { min: string; max: string } | null; balance_points?: string | number | null; confirm_paid_stages?: boolean;
   preparation_message?: string; source?: { title?: string; duration_seconds?: number; word_count?: number; canonical_url?: string; preview_url?: string };
   stages: { kind: string; label: string; points?: string | null; basis?: string }[]; notices: string[]; authorization?: AutomationInput["authorization"] };
 export type AutomationPreflight = { ready: boolean; issues: AutomationIssue[]; required_model_codes?: string[]; required_default_operations?: AutomationInput["authorization"]["allowed_operations"]; plan: { stages: unknown[]; goal: string; budget_kind: "submission_budget" } };

@@ -95,6 +95,11 @@ class PersonalMedia(CloudMediaService):
             except Exception:
                 raise failure("暂时无法刷新资源站能力，请在设置中心测试连接。") from None
 
+    def estimate_capabilities(self, user_key):
+        # Rehydrate the verified catalog after a restart before freezing a price scope.
+        self.catalog(fetch=True)
+        return self.capabilities(user_key)
+
     def speech_capabilities(self, user_key):
         if self.connections.route("volcengine")[0] == SERVICE:
             self.catalog(fetch=True)
@@ -123,14 +128,29 @@ class PersonalMedia(CloudMediaService):
                 },
                 "lip_sync": {"enabled": True, "pointsPerSecond": "0"},
                 "economy_avatar": {"enabled": False},
-                "speech_transcribe": {"enabled": True, "pointsPerMinute": "0", "requiresConfirmation": True},
-                "speech_align": {"enabled": True, "pointsPerMinute": "0", "requiresConfirmation": True},
+                "speech_transcribe": {
+                    "enabled": True,
+                    "pointsPerMinute": "0",
+                    "requiresConfirmation": True,
+                },
+                "speech_align": {
+                    "enabled": True,
+                    "pointsPerMinute": "0",
+                    "requiresConfirmation": True,
+                },
             },
         }
 
         catalog = self.catalog()
+        ops = result["operations"]
+        if self.connections.route("runninghub")[0] == SERVICE:
+            ops["tts"]["quoteDefault"] = True
+            ops["photo_avatar"]["quoteBySecond"] = (catalog or {}).get("photoAvatarEstimates")
+        if self.connections.route("volcengine")[0] == SERVICE:
+            ops["speech_transcribe"]["workbuddy"] = True
+        if self.connections.route("aihotbear")[0] == SERVICE:
+            ops["lip_sync"]["workbuddy"] = True
         if catalog is not None:
-            ops = result["operations"]
             for k, provider in (
                 ("voice_clone", "aihotbear"),
                 ("lip_sync", "aihotbear"),
@@ -145,8 +165,8 @@ class PersonalMedia(CloudMediaService):
                     ops[k]["pointsPerMinute"] = catalog["rates"].get(k)
                     if k not in catalog["rates"]:
                         ops[k]["enabled"] = False
-                elif k in catalog["rates"]:
-                    ops[k]["pointsPerSecond"] = catalog["rates"][k]
+                else:
+                    ops[k]["pointsPerSecond"] = catalog["rates"].get(k)
             if self.connections.route("aihotbear")[0] == SERVICE:
                 ops["tts"]["ordinaryEnabled"] = "tts" in catalog["operations"]
             if self.connections.route("runninghub")[0] == SERVICE:

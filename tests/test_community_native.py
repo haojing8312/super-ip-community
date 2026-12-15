@@ -313,3 +313,65 @@ def test_native_workbench_voice_flow(tmp_path, voice):
         assert len(events) == 4 and c.get(job["file_url"]).content == voice.read_bytes()
         assert c.post("/api/cloud-media/jobs", json=data).json()["job"]["id"] == jid
         assert len(events) == 4
+
+
+@pytest.fixture
+def layout_context(tmp_path):
+    from types import SimpleNamespace
+    from superip.community_runtime.templates import Layout
+
+    folder = tmp_path / "harness" / "instance"
+    folder.mkdir(parents=True)
+    return SimpleNamespace(
+        directory=tmp_path,
+        instance=folder,
+        runtime=object.__new__(Layout),
+        template={"profile": "community-native-v1"},
+        manifest={"narration": {"frames_at_template_fps": 90}, "files": []},
+    )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"path": "elsewhere"},
+        {"captions": [{"text": "a", "start": 0, "end": 4}]},
+        {"captions": [{"text": "a", "start": 0, "end": 1, "image": 0}]},
+        {"captions": [{"text": "a", "start": 0, "end": 1, "overlay": {"path": "x"}}]},
+        {"captions": [{"text": "a", "start": 0, "end": 2}, {"text": "b", "start": 1, "end": 3}]},
+    ],
+)
+def test_bad_layout_preserves_existing(layout_context, bad):
+    from superip.community_runtime.templates import save_layout
+
+    ref = {"title": "测试", "captions": [{"text": "字幕", "start": 0, "end": 1.2}]}
+    assert save_layout(layout_context, ref)["ok"]
+    with pytest.raises(ValueError):
+        save_layout(layout_context, bad)
+    assert json.loads((layout_context.instance / "parameters.json").read_text(encoding="utf8")) == ref
+
+
+def test_deny_outside(layout_context):
+    from superip.community_runtime.templates import save_layout
+
+    layout_context.instance = layout_context.directory
+    with pytest.raises(ValueError):
+        save_layout(layout_context, {"title": "外部"})
+
+
+def test_reject_unrelated(layout_context):
+    from superip.community_runtime.templates import save_layout
+
+    layout_context.template["profile"] = "motiongit-personal-v1"
+    with pytest.raises(ValueError):
+        save_layout(layout_context, {"title": "外部"})
+
+
+def test_codex_native_tools_only_for_bundled_templates():
+    from superip.channel_protocol import codex_harness
+
+    conf = {"env": {}, "command": "python", "args": []}
+    for native in (True, False):
+        cmd, _, _ = codex_harness(["codex"], "", "harness_test", conf, community_layout=native)
+        assert any("community_layout" in arg for arg in cmd) == native
+        assert ("features.shell_tool=false" in cmd) == native
