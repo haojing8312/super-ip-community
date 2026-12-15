@@ -8,13 +8,15 @@
 
 从找选题、写口播、剪视频，到整理客户问题、准备下一篇内容，所有工作围绕同一个账号展开。
 
-[快速上手](docs/quickstart.md) · [跟做一个案例](docs/first-campaign.md) · [English](docs/README.en.md) · [许可与服务](#许可与服务)
+[**首次安装与配置**](docs/initial-setup.md) · [使用指南](docs/quickstart.md) · [跟做一个案例](docs/first-campaign.md) · [English](docs/README.en.md) · [许可与服务](#许可与服务)
 
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-1677cf)
 ![CodeBuddy and Codex](https://img.shields.io/badge/CodeBuddy%20%7C%20Codex-CLI-157347)
 ![Source Available](https://img.shields.io/badge/Source%20Available-个人自用免费-b68635)
 
 </div>
+
+> **第一次使用？** [下载安装](docs/initial-setup.md#1-检查电脑) → [配置 CodeBuddy 或 Codex](docs/initial-setup.md#3-选择-ai-助手) → [连接媒体服务](docs/initial-setup.md#4-连接媒体服务) → [试做一条数字人口播](docs/initial-setup.md#5-试做第一条数字人口播)。只写稿做到第二项即可。社区版无需登录。
 
 ![超级 IP 工作台社区版 · 工作台实拍](docs/images/workbench.png)
 
@@ -55,7 +57,7 @@
 
 ## 从第一篇稿子开始
 
-当前提供 **Windows 源码预览版**。需要 E 盘、PowerShell 7、Git、uv、Node.js 22+ 与 npm、WebView2。视频制作还需要 FFmpeg 和 FFprobe。首次安装需联网准备 Python 3.12 及依赖。
+当前提供 **Windows 源码预览版**。需要 E 盘、PowerShell 7、uv、Node.js 22+ 与 npm、WebView2。下方命令使用 Git，也可[下载 ZIP 安装](docs/initial-setup.md#2-下载并启动)。视频制作还需要 FFmpeg 和 FFprobe。首次安装需联网准备 Python 3.12 及依赖。
 
 ```powershell
 git clone https://github.com/haojing8312/super-ip-community.git E:\super-ip-community
@@ -64,7 +66,7 @@ pwsh -NoProfile -File .\setup.ps1
 .\start.cmd
 ```
 
-打开「设置中心 → AI 与视频工具」，选择已安装并登录的 **CodeBuddy Code 或 Codex**。先试写稿，暂时不用填媒体服务 Key。要做配音、数字人或转写时，再到「API Key 管理」按需配置。[查看环境检查、服务对照与排错方法](docs/quickstart.md)
+打开「设置中心 → AI 与视频工具」，选择已安装并登录的 **CodeBuddy Code 或 Codex**。先试写稿，暂时不用填媒体服务 Key。要做配音、数字人或转写时，再到「API Key 管理」按需配置。[查看首次配置和排错方法](docs/initial-setup.md#常见问题)
 
 ## 一把 Key，接通配音、数字人和图片视频生成
 

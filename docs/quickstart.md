@@ -1,40 +1,14 @@
 # 快速上手
 
-先写一篇稿子，再决定要接入哪些媒体服务。当前发布的是 Windows 源码预览版，尚未提供签名安装包。请从 [GitHub 仓库](https://github.com/haojing8312/super-ip-community) 获取对应版本。
+第一次使用请先看 **[首次安装与配置](initial-setup.md)**。文档提供 Git 和 ZIP 两种安装方式、AI 助手检测，以及从稿件、照片和声音到成片的完整示例。社区版是 Windows 源码预览版，尚未提供签名安装包。
 
 ## 一、检查电脑
 
-准备 Windows 10/11 x64、可写的 E 盘、[PowerShell 7](https://github.com/PowerShell/PowerShell/releases)、[Git](https://git-scm.com/downloads/win)、[uv](https://docs.astral.sh/uv/getting-started/installation/)、[Node.js 22 或更新版本](https://nodejs.org/)（含 npm）和 [WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。视频功能需要能从命令行运行 [FFmpeg 和 FFprobe](https://ffmpeg.org/download.html)。
-
-在 PowerShell 7 里逐条检查。
-
-```powershell
-Test-Path E:\
-Get-Command git,uv,node,npm.cmd,pwsh
-node --version
-Get-Command ffmpeg,ffprobe
-```
-
-第一行应返回 True。命令缺失时先装相应工具，关闭并重新打开终端。首次安装会用 uv 准备 Python 3.12，无需把 Python 包装到全局环境。
+准备 Windows 10/11 x64、可写的 E 盘、PowerShell 7、uv、Node.js 22+ 与 npm、WebView2。制作视频还需 FFmpeg 和 FFprobe。[逐项检查电脑](initial-setup.md#1-检查电脑) · [检查视频工具](initial-setup.md#4-连接媒体服务)
 
 ## 二、安装并启动
 
-选一个尚未占用的目录，执行下面三行。若用 GitHub 的 Download ZIP，请完整解压到 E 盘，进入包含 setup.ps1 的目录，从第三行开始。
-
-```powershell
-git clone https://github.com/haojing8312/super-ip-community.git E:\super-ip-community
-Set-Location E:\super-ip-community
-pwsh -NoProfile -File .\setup.ps1
-```
-
-等安装结束。确认出现 `.venv\Scripts\python.exe` 和 `frontend\dist\index.html` 后，双击项目中的 **start.cmd**。以后直接双击即可。第一次出现工作台总览和左侧导航，说明本机服务已启动。若系统策略禁止执行脚本，请按所在组织的设备管理规则处理。
-
-| 位置 | 保存内容 |
-| --- | --- |
-| E:\super-ip-community | 程序源码和项目依赖 |
-| E:\super-ip-community-data | 默认本机资料、项目、密钥与浏览器数据 |
-| E:\super-ip-community-cache | 安装依赖缓存 |
-| 127.0.0.1:34720 | 社区版默认本机服务，请勿暴露到公网 |
+[首次安装按此下载源码](initial-setup.md#2-下载并启动)。已安装的用户双击源码目录下的 `start.cmd` 即可。[排查启动问题](initial-setup.md#常见问题) · [升级和备份](initial-setup.md#升级和备份)
 
 ## 三、完成第一篇稿子
 
@@ -45,7 +19,7 @@ pwsh -NoProfile -File .\setup.ps1
 
 ## 四、用一把 Key 配置媒体服务
 
-写稿和 AI 剪辑决策沿用已选的 CodeBuddy 或 Codex。如需媒体生成服务，只需在下方两种方式中选择一种，也可以按服务组合使用。
+写稿和 AI 剪辑决策沿用已选的 CodeBuddy 或 Codex。初次使用建议选择超级 IP API。已有厂商密钥时可以按服务组合使用。[跟做第一条数字人口播](initial-setup.md#5-试做第一条数字人口播)。
 
 ### 超级 IP API
 
@@ -101,9 +75,9 @@ pwsh -NoProfile -File .\setup.ps1
 
 | 现象 | 处理方法 |
 | --- | --- |
-| 安装程序找不到命令 | 用 PowerShell 7 重做第一节检查。确认 Node.js 版本及 npm 可用，安装后重新打开终端 |
+| 安装程序找不到命令 | 用 PowerShell 7 重做[环境检查](initial-setup.md#1-检查电脑)。确认 Node.js 版本及 npm 可用，安装后重新打开终端 |
 | 安装中断 | 检查网络、磁盘和依赖源后在原目录重跑 setup.ps1。仅当所有必要依赖已缓存时才用 -Offline |
-| 启动后没有窗口 | 检查 WebView2、上述两个生成文件及 34720 端口占用。请勿终止不认识的进程 |
+| 启动后没有窗口 | 检查 WebView2、[安装步骤中的两个生成文件](initial-setup.md#2-下载并启动)及 34720 端口占用。请勿终止不认识的进程 |
 | 找不到模型 | 在终端核对已选 CLI 的安装、账号和模型权限，保存设置后重新启动 |
 | 模板不可选 | 检查比例、时长、人物要求和是否隐藏。浏览器提前关闭时联网重跑安装，也可先选内置版式 |
 | 提交后不确定是否扣费 | 先查看原服务商的任务记录，在工作台恢复原任务，避免重复提交 |

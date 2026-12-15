@@ -4,9 +4,11 @@ Plan topics, write scripts, edit video and turn audience questions into your nex
 
 ![Workbench](images/workbench.png)
 
+[First-time setup guide in Chinese](initial-setup.md) · [First video walkthrough](initial-setup.md#5-试做第一条数字人口播)
+
 ## Start with one script
 
-Use Windows 10/11 x64 with a writable E: drive. Install PowerShell 7, Git, uv, Node.js 22+ with npm, and WebView2. Add FFmpeg and FFprobe for video. Setup prepares a Python 3.12 environment.
+Use Windows 10/11 x64 with a writable E: drive. Install PowerShell 7, Git (or use the [source ZIP](https://github.com/haojing8312/super-ip-community/archive/refs/heads/main.zip)), uv, Node.js 22+ with npm, and WebView2. Add FFmpeg and FFprobe for video. Setup prepares a Python 3.12 environment.
 
 ```powershell
 git clone https://github.com/haojing8312/super-ip-community.git E:\super-ip-community
@@ -15,7 +17,7 @@ pwsh -NoProfile -File .\setup.ps1
 .\start.cmd
 ```
 
-Choose a signed-in CodeBuddy Code or Codex CLI in 设置中心 → AI 与视频工具. Set your account profile in 我的 IP, then draft a script in 选题与稿件. You can write without media API keys. Connect your own providers when you need them. AI and media services may receive inputs and charge fees.
+Choose a signed-in CodeBuddy Code or Codex CLI in 设置中心 → AI 与视频工具. Set your account profile in 我的 IP, then draft a script in 选题与稿件. You can write without media API keys. For media, save one [WorkBuddy resource site key](https://workbuddy.taoofagi.com/api-keys/) under 设置中心 → API Key 管理 and click 测试连接. Direct provider keys are optional. AI-generated covers require CodeBuddy. AI and media services may receive inputs and charge fees.
 
 Two built-in editing styles support portrait and landscape. Import supported personal MotionGit packages locally without sharing the original file. Review the finished work before publishing.
 
