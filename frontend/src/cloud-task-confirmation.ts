@@ -26,8 +26,8 @@ export function cloudTaskConfirmation({
     : text ? `本次口播：${Array.from(text).length} 字。` : null;
   if(quote.workbuddy) return {
     title:"确认使用超级 IP API？",
-    message:"所需素材已提交到资源站准备报价。确认后将使用此密钥对应的积分。",
-    summary:[{label:"本次报价",value:String(quote.points)+" 积分"}],
+    message:initialHold?"提交后预留积分，最终按实际用量结算，可能高于本次预留。":"所需素材已提交到资源站准备报价。确认后将使用此密钥对应的积分。",
+    summary:[{label:initialHold?"本次预留":"本次报价",value:String(quote.points)+" 积分"}],
     details:[inputSummary, "请确认已获得声音和形象的使用授权。"].filter((v):v is string=>!!v),
     note:"价格和充值可在 WorkBuddy 资源站查看。"+cloudCancellationNotice,
     confirmLabel:"确认并生成",cancelLabel:"继续编辑"

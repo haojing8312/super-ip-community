@@ -112,3 +112,12 @@
   .unified-settings.settings-center .local-setting-card { grid-template-columns:minmax(0,1fr); }
   .unified-settings.settings-center .local-setting-card button { grid-column:1; }
 }
+
+.unified-keys .key-advanced {border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 20px}
+.unified-keys .key-advanced summary {cursor:pointer;padding:16px 0;color:var(--text);font-weight:600}
+.unified-keys .key-advanced summary span {float:right;font-weight:400;color:var(--muted);font-size:13px}
+.unified-keys .key-advanced[open] {padding-bottom:16px}
+.unified-keys .key-advanced p,.unified-keys .key-status,.unified-keys .key-route {font-size:13px;line-height:1.65;color:var(--muted)}
+.unified-keys .key-status {margin:12px 0 18px}
+.unified-keys .key-route {padding:6px 22px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.unified-keys .key-advanced .integration-list {gap:12px}

@@ -22,8 +22,8 @@ export function useTaskSpeechFees(active = true) {
     const segmented = (fee.segment_count || 1) > 1;
     if (!await confirm({ title: `确认${label.replace(/^开始/, '')}`,
       message: segmented ? `视频最多分为 ${fee.segment_count} 段提取并合并完整文字稿。已完成 ${fee.completed_segment_count || 0} 段会直接复用；已提交的原请求会先核对。` : '本次所需的语音识别和字幕同步会随任务自动完成。',
-      summary: [{ label: '视频时长', value: `${fee.duration_seconds.toFixed(2)} 秒` }],
-      note: '此任务使用火山语音，第三方服务可能收费。长文打轴需先把音频上传到 RunningHub 供火山读取。',
+      summary: [{ label: '视频时长', value: fee.duration_seconds.toFixed(2)+' 秒' }, ...(Number(fee.points)>0 ? [{label:'预计费用',value:fee.points+' 积分'}] : [])],
+      note: '使用超级 IP API 时按实际结算消耗资源站积分。仅在第三方直连时，长文打轴需要 RunningHub 临时上传。',
       confirmLabel: `确认并${label}`, cancelLabel: '暂不开始', signal })) return false;
     await api(`/speech/task-fees/${encodeURIComponent(fee.id)}/accept`, { method: 'POST', body: JSON.stringify({ quote_id: fee.id, accepted_points: fee.points }), signal });
     return !signal.aborted && available.current;

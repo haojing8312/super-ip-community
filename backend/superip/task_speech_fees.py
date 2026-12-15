@@ -49,7 +49,7 @@ def _prepare(service, user, scope, source_id, request_id, source, operations, co
     source_plan=prepare_plan(service,user,sha,duration)
     segmented=len(source_plan['parts'])>1
     completed=completed_parts(service,user,source_plan)
-    caps = service.cloud.capabilities(str(user)) if operations != ['speech_transcribe'] or not cached_transcript else {}
+    caps = getattr(service.cloud, "speech_capabilities", service.cloud.capabilities)(str(user)) if operations != ['speech_transcribe'] or not cached_transcript else {}
     rates, limits = {}, {}
     for operation in operations:
         if operation == 'speech_transcribe' and cached_transcript:

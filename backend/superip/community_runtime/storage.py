@@ -47,6 +47,7 @@ class Store:
         self.root.mkdir(parents=True, exist_ok=True)
         with self.db() as db:
             db.executescript("""
+                CREATE TABLE IF NOT EXISTS direct_services(service TEXT PRIMARY KEY,revision TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS connections(service TEXT PRIMARY KEY, revision TEXT, value BLOB);
                 CREATE TABLE IF NOT EXISTS settings(channel TEXT PRIMARY KEY, model TEXT, selected INTEGER);
                 CREATE TABLE IF NOT EXISTS jobs(id TEXT PRIMARY KEY, kind TEXT, channel TEXT, revision TEXT,
@@ -103,11 +104,52 @@ class Store:
             record = db.execute("SELECT * FROM connections WHERE service=?", (service,)).fetchone()
             if record and unseal(record["value"]) == key:
                 return
-            db.execute("INSERT OR REPLACE INTO connections VALUES(?,?,?)", (service, uuid4().hex, seal(key)))
+            revision = uuid4().hex
+            db.execute("INSERT OR REPLACE INTO connections VALUES(?,?,?)", (service, revision, seal(key)))
+            db.execute("UPDATE direct_services SET revision=? WHERE service=?", (revision, service))
 
     def remove(self, service):
         with self.db() as db:
             db.execute("DELETE FROM connections WHERE service=?", (service,))
+            db.execute("DELETE FROM direct_services WHERE service=?", (service,))
+
+    def route(self, service):
+        """Read both revisions and the user's explicit preference in one snapshot."""
+        with self.db() as db:
+            rows = db.execute(
+                """SELECT c.service,c.revision,d.revision AS direct FROM connections c
+              LEFT JOIN direct_services d ON c.service=d.service AND c.revision=d.revision
+              WHERE c.service IN (?, 'workbuddy')""",
+                (service,),
+            ).fetchall()
+        result = {r["service"]: r["revision"] for r in rows}
+        if service != "workbuddy" and "workbuddy" in result and not any(r["direct"] for r in rows):
+            return "workbuddy", result["workbuddy"]
+        return service, result.get(service)
+
+    def direct(self, service, revision, enabled):
+        with self.db() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if (
+                service not in SERVICES
+                or service == "workbuddy"
+                or not db.execute(
+                    "SELECT 1 FROM connections WHERE service=? AND revision=?", (service, revision)
+                ).fetchone()
+            ):
+                raise Notice("请先保存对应的第三方密钥。")
+            db.execute("DELETE FROM direct_services WHERE service=?", (service,))
+            if enabled:
+                db.execute("INSERT INTO direct_services VALUES(?,?)", (service, revision))
+
+    def overrides(self):
+        with self.db() as db:
+            return {
+                r[0]
+                for r in db.execute(
+                    "SELECT service FROM direct_services JOIN connections USING(service,revision)"
+                )
+            }
 
     def revision(self, service):
         with self.db() as db:

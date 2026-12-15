@@ -919,6 +919,7 @@ class CloudWorkbench:
         return result
 
     def context(self, user):
+        speech_models=self.speech_models(user)
         points, capabilities = self.cloud.balance(user), self.cloud.capabilities(user)
         capabilities = {**capabilities, "speech": speech_profile("cloud", provider=capabilities.get("provider", ""))}
         tts = capabilities.get("operations", {}).get("tts", {})
@@ -926,13 +927,15 @@ class CloudWorkbench:
         capabilities["speech_models"] = [{"model_code": "provider-default", "label": default_label,
                                             "enabled": capabilities.get("enabled", False) and capabilities.get("operations", {}).get("tts", {}).get("enabled", False),
                                             "requires_voice_clone": True, "speech": capabilities["speech"]},
-                                           *self.speech_models(user)]
+                                           *speech_models]
         if "ordinaryEnabled" in tts:
             capabilities["speech_models"].insert(1, {"model_code": ORDINARY_SPEECH_MODEL, "label": "普通版",
                 "enabled": capabilities.get("enabled", False) and tts["ordinaryEnabled"] is True,
                 "requires_voice_clone": True, "speech": ordinary_speech_profile()})
         if capabilities.get("community"):
             capabilities["speech_models"][0]["requires_voice_clone"] = False
+            if tts.get("indexAvailable") is False:
+                capabilities["speech_models"][0].update(enabled=False,unavailable_reason="当前密钥未开通 IndexTTS2，请选择普通版或其他可用配音。")
             capabilities["speech_models"] = [m for m in capabilities["speech_models"] if m["model_code"]!="rh-indextts2"]
         jobs = self.list_jobs(user)
         remote = {voice["id"]: voice for voice in self.cloud.list_voices(user)}

@@ -533,7 +533,8 @@ class RemixGeneration:
             total = sum((Decimal(shot["points"]) for shot in batch["shots"]), Decimal(0))
             expires = min((shot["_quote"]["expiresAt"] for shot in batch["shots"]), key=lambda value: _stamp(value) or datetime.min.replace(tzinfo=timezone.utc))
             batch["quote"] = {"id": batch["id"], "operation": batch.get("operation", "video_generate"), "points": _points(str(total)),
-                              "expiresAt": expires, "billing": {"mode": "actual_cost_v1"}}
+                              "expiresAt": expires, "billing": {"mode": "actual_cost_v1"},
+                              "workbuddy": any(shot["_quote"].get("workbuddy") for shot in batch["shots"])}
             if any(shot["_quote"].get("billing", {}).get("reservationMode") == "initial_hold_v1" for shot in batch["shots"]):
                 batch["quote"]["billing"]["reservationMode"] = "initial_hold_v1"
             batch["status"] = "quoted"

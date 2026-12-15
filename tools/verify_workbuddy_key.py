@@ -68,7 +68,7 @@ def verify():
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.on("response", lambda r: failed.append(r.status) if r.status >= 400 else None)
             page.goto(url, wait_until="domcontentloaded", timeout=180000)
-            print("initial DOM ready",flush=True)
+            print("initial DOM ready", flush=True)
             import httpx
             from superip.community_runtime.workbuddy import BASE
 
@@ -79,15 +79,33 @@ def verify():
                 assert req.headers["authorization"] == "Bearer wb_" + "a" * 43
                 assert str(req.url) in (BASE + "verify", BASE + "voices")
                 return httpx.Response(
-                    200, json=dict(subject="1" * 64, operations=["tts", "lip_sync", "voice_clone"], voices=[])
+                    200,
+                    json=dict(
+                        subject="1" * 64,
+                        operations=[
+                            "tts",
+                            "lip_sync",
+                            "voice_clone",
+                            "photo_avatar",
+                            "image_generate",
+                            "audio_generate",
+                            "speech_transcribe",
+                            "speech_align",
+                        ],
+                        models=["rh-indextts2", "rh-gpt-image-2"],
+                        rates={"speech_transcribe": "1", "speech_align": "2"},
+                        voices=[],
+                    ),
                 )
 
             app.state.cloud_media.network = httpx.MockTransport(network)
             try:
-                page.locator(".sidebar").get_by_text("设置中心", exact=True).click(timeout=240000, no_wait_after=True)
+                page.locator(".sidebar").get_by_text("设置中心", exact=True).click(
+                    timeout=240000, no_wait_after=True
+                )
             except Exception:
                 shoot("initial-screen")
-                print("initial view failed",errors,failed,flush=True)
+                print("initial view failed", errors, failed, flush=True)
                 raise
             button("API Key 管理").click()
             item = page.get_by_label("超级 IP API Key", exact=True)
@@ -98,6 +116,9 @@ def verify():
             )
             button("WorkBuddy 资源站申请 Key ↗").click()
             page.wait_for_function("window.opened===true")
+            advanced = page.locator(".key-advanced")
+            assert advanced.count() == 1 and not advanced.evaluate("node=>node.open")
+            assert not page.get_by_label("RunningHub API Key", exact=True).is_visible()
             shoot("keys")
             item.fill("wb_" + "a" * 43)
             item.locator("xpath=ancestor::article").get_by_role("button", name="保存", exact=True).click()
@@ -110,6 +131,20 @@ def verify():
             assert calls == [BASE + "verify", BASE + "voices"]
             page.set_viewport_size({"width": 1000, "height": 680})
             shoot("checked")
+            advanced.locator("summary").click()
+            rh = page.get_by_label("RunningHub API Key", exact=True)
+            rh.fill("fixture-direct")
+            rh.locator("xpath=ancestor::article").get_by_role("button", name="保存", exact=True).click()
+            button("优先直连").click()
+            button("确认切换").click()
+            button("改用超级 IP API").wait_for()
+            assert app.state.community_store.route("runninghub")[0] == "runninghub"
+            assert app.state.community_store.route("volcengine")[0] == "workbuddy"
+            shoot("advanced")
+            button("改用超级 IP API").click()
+            button("确认切换").click()
+            button("优先直连").wait_for()
+            assert app.state.community_store.route("runninghub")[0] == "workbuddy"
             assert not (errors or external or failed), (errors, external, failed)
             print("Key UI passed")
             browser.close()

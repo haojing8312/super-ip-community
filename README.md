@@ -60,11 +60,15 @@ pwsh -NoProfile -File .\setup.ps1
 
 打开「设置中心 → AI 与视频工具」，选择已安装并登录的 **CodeBuddy Code 或 Codex**。先试写稿，暂时不用填媒体服务 Key。要做配音、数字人或转写时，再到「API Key 管理」按需配置。[查看环境检查、服务对照与排错方法](docs/quickstart.md)
 
-## 没有火爆熊密钥，也能用声音克隆和视频口型合成吗？
+## 一把 Key，接通配音、数字人和图片视频生成
 
-可以选择 [WorkBuddy 资源站的超级 IP API](https://workbuddy.taoofagi.com/api-keys/)。在网站创建个人 Key，复制后回到「设置中心 → API Key 管理 → 超级 IP API」，粘贴、保存并测试连接。客户端无需账号登录。
+在 [WorkBuddy 资源站](https://workbuddy.taoofagi.com/api-keys/) 创建个人 Key，到「设置中心 → API Key 管理」粘贴、保存，点击「测试连接」。社区版无需登录。走超级 IP API 的任务由资源站提供媒体服务，无需再分别申请 RunningHub、火爆熊、火山语音或 MixToken 的密钥。
 
-通过此 Key 使用声音克隆、普通配音和视频口型合成时，无需额外配置 RunningHub。图片数字人、参考音色配音等功能仍由对应服务提供。使用前请阅读[授权、报价和素材说明](docs/quickstart.md#超级-ip-api)。
+支持参考音色配音（IndexTTS2）、普通配音、声音克隆、照片数字人、视频对口型、转写和字幕打轴，以及图像、音视频生成编辑和媒体分析。可用范围以账号授权和模型目录为准。写稿与剪辑决策继续使用 CodeBuddy 或 Codex。
+
+![超级 IP API 设置示例，使用模拟权限](docs/images/unified-key.png)
+
+已有自己的服务商账号？展开「高级设置 · 第三方 API Key」，可为单个服务选择优先直连。失败不会自动换通道。使用前请阅读[报价与计费说明](docs/quickstart.md#超级-ip-api)。
 
 ## 一键成片怎样用自己的模板？
 

@@ -383,7 +383,8 @@ class AvatarScenes:
             expires = min((scene["quote"]["expiresAt"] for scene in batch["scenes"]),
                           key=lambda value: datetime.fromisoformat(value.replace("Z", "+00:00")))
             batch["quote"] = {"id": batch["id"], "operation": "image_edit", "points": _points(str(points)),
-                              "expiresAt": expires, "billing": {"mode": "actual_cost_v1"}}
+                              "expiresAt": expires, "billing": {"mode": "actual_cost_v1"},
+                              "workbuddy": any((s.get("quote") or {}).get("workbuddy") for s in batch["scenes"])}
             batch["status"] = "quoted"
             self._write(user, batch)
             return self._public(batch)

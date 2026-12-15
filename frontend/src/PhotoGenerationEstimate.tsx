@@ -19,5 +19,5 @@ export default function PhotoGenerationEstimate({ duration, capabilities }: { du
     <h4>本次生成预估</h4>
     <div className="photo-estimate-values">
       <div><span>预计等待</span><strong>{tooLong ? "暂不支持" : minutes ? `约 ${minutes} 分钟` : "选择配音后估算"}</strong></div>
-    </div><p>照片和声音会发送到 RunningHub，使用你配置的账号。</p></aside>;
+    </div><p>照片和声音会发送到所选媒体服务。超级 IP API 使用资源站积分。</p></aside>;
 }

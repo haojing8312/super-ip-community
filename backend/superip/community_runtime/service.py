@@ -41,6 +41,10 @@ class PersonalMedia(CloudMediaService):
         self.pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="personal-media")
         self.stopping = threading.Event()
         self.running = set()
+        self._catalog = None
+        self._catalog_lock = threading.Lock()
+        self._settlement_lock = threading.RLock()
+        self._billing_refresh = {}
         self.guard = threading.Lock()
         with self._db() as db:
             db.executescript("""
@@ -63,9 +67,42 @@ class PersonalMedia(CloudMediaService):
         # Numeric placeholders satisfy the legacy job contract only. There is no wallet.
         return dict(balance="0", frozen="0", available="0")
 
+    def _remember(self, revision, remote):
+        import time
+
+        self._catalog = (revision, time.monotonic(), remote.catalog)
+
+    def catalog(self, fetch=False):
+        import time
+
+        revision = self.connections.revision(SERVICE)
+        if not revision:
+            return None
+        with self._catalog_lock:
+            old = self._catalog
+            if old and old[0] == revision and (not fetch or time.monotonic() - old[1] < 180):
+                return old[2]
+            if not fetch:
+                return None
+            try:
+                with httpx.Client(transport=self.network, trust_env=False, follow_redirects=False) as net:
+                    remote = WorkBuddy(net, lambda: self.connections.secret(SERVICE, revision))
+                    remote.verify()
+                    if revision != self.connections.revision(SERVICE):
+                        raise Notice("密钥已更换，请刷新。")
+                    self._remember(revision, remote)
+                    return remote.catalog
+            except Exception:
+                raise failure("暂时无法刷新资源站能力，请在设置中心测试连接。") from None
+
+    def speech_capabilities(self, user_key):
+        if self.connections.route("volcengine")[0] == SERVICE:
+            self.catalog(fetch=True)
+        return self.capabilities(user_key)
+
     def capabilities(self, user_key):
         self._headers(user_key)
-        return {
+        result = {
             "provider": "tenant-configured",
             "enabled": True,
             "community": True,
@@ -91,14 +128,60 @@ class PersonalMedia(CloudMediaService):
             },
         }
 
+        catalog = self.catalog()
+        if catalog is not None:
+            ops = result["operations"]
+            for k, provider in (
+                ("voice_clone", "aihotbear"),
+                ("lip_sync", "aihotbear"),
+                ("photo_avatar", "runninghub"),
+                ("speech_align", "volcengine"),
+                ("speech_transcribe", "volcengine"),
+            ):
+                if self.connections.route(provider)[0] != SERVICE:
+                    continue
+                ops[k]["enabled"] = k in catalog["operations"]
+                if k.startswith("speech_"):
+                    ops[k]["pointsPerMinute"] = catalog["rates"].get(k)
+                    if k not in catalog["rates"]:
+                        ops[k]["enabled"] = False
+                elif k in catalog["rates"]:
+                    ops[k]["pointsPerSecond"] = catalog["rates"][k]
+            if self.connections.route("aihotbear")[0] == SERVICE:
+                ops["tts"]["ordinaryEnabled"] = "tts" in catalog["operations"]
+            if self.connections.route("runninghub")[0] == SERVICE:
+                ops["tts"]["indexAvailable"] = "rh-indextts2" in catalog["models"]
+                ops["tts"]["enabled"] = (
+                    ops["tts"]["ordinaryEnabled"]
+                    or ops["tts"]["indexAvailable"]
+                    or any(MODELS[x]["operation"] == "audio_generate" for x in catalog["models"])
+                )
+        return result
+
     def portrait_model(self):
-        return "mt-sunburst-2k-edit" if self.connections.revision("mixtoken") else "rh-gpt-image-2-edit"
+        mt = "mt-sunburst-2k-edit"
+        rh = "rh-gpt-image-2-edit"
+        if self.connections.route("mixtoken")[0] == "mixtoken" and self.connections.revision("mixtoken"):
+            return mt
+        if self.connections.route("runninghub")[0] == "runninghub":
+            return rh
+        catalog = self.catalog()
+        if catalog and mt in catalog["models"]:
+            return mt
+        return rh
 
     def avatar_scene_capabilities(self, user_key):
         self._headers(user_key)
-        mt = self.portrait_model().startswith("mt-")
+        model = self.portrait_model()
+        mt = model.startswith("mt-")
+        catalog = self.catalog()
+        available = (
+            not catalog
+            or self.connections.route(MODELS[model]["provider_code"])[0] != SERVICE
+            or model in catalog["models"]
+        )
         return {
-            "enabled": True,
+            "enabled": available,
             "model_name": "MixToken" if mt else "RunningHub",
             "aspect_ratios": ["9:16", "16:9"] if mt else ["9:16", "16:9", "4:3", "3:4", "1:1", "3:2", "2:3"],
             "max_reference_bytes": 10 * 1024 * 1024 if mt else 20 * 1024 * 1024,
@@ -109,17 +192,28 @@ class PersonalMedia(CloudMediaService):
         self, user_key, reference_asset_id, prompt, aspect_ratio, request_id, *, style=None
     ):
         self._headers(user_key)
+        if (
+            self.connections.route("mixtoken")[0] == SERVICE
+            and self.connections.route("runninghub")[0] == SERVICE
+        ):
+            self.catalog(fetch=True)
         return self.gallery.scene(user_key, reference_asset_id, prompt, aspect_ratio, request_id, style)
 
     def generation_models(self, user_key):
         self._headers(user_key)
+        direct = self.connections.overrides()
+        try:
+            catalog = self.catalog(fetch=not {"runninghub", "mixtoken"}.issubset(direct))
+        except CloudMediaError:
+            # An offline optional site may not disable explicitly selected direct connections.
+            catalog = {"models": []}
         return {
             "models": [
                 dict(
                     modelCode=k,
                     operation=v["operation"],
                     name=v.get("display_name", k),
-                    enabled=True,
+                    enabled=(not catalog or v["provider_code"] in direct or k in catalog["models"]),
                     parameterSchema=v["parameter_schema"],
                     assetSlots=v["asset_slots"],
                     outputKinds=v["output_kinds"],
@@ -148,7 +242,13 @@ class PersonalMedia(CloudMediaService):
         sha = digest(path)
         uid = hashlib.sha256(_encoded([user_key, local_asset_id, kind, sha]).encode()).hexdigest()
         try:
-            family, mime, length = probe(path)
+            if kind == "text":
+                if path.stat().st_size > 8 * 1024 * 1024:
+                    raise Notice("文本结果过大。")
+                path.read_bytes().decode("utf-8-sig")
+                family, mime, length = "text", "text/plain", 0
+            else:
+                family, mime, length = probe(path)
         except Notice as exc:
             raise failure(str(exc)) from None
         asset = dict(
@@ -192,6 +292,7 @@ class PersonalMedia(CloudMediaService):
                     "INSERT OR REPLACE INTO personal_voices VALUES(?,?,?,?)",
                     (user_key, voice["id"], revision, voice["name"]),
                 )
+        self._remember(revision, remote)
         return ops
 
     def list_voices(self, user_key):
@@ -201,7 +302,7 @@ class PersonalMedia(CloudMediaService):
                 dict(id=r["id"], name=r["name"], status="ready")
                 for r in db.execute(
                     "SELECT * FROM personal_voices WHERE owner=? AND revision=?",
-                    (user_key, self.connections.revision(SERVICE) or self.connections.revision("aihotbear")),
+                    (user_key, self.connections.route("aihotbear")[1]),
                 )
             ]
 
@@ -223,22 +324,23 @@ class PersonalMedia(CloudMediaService):
         if model:
             service = model["provider_code"]
         elif operation in ("voice_clone", "lip_sync", "tts"):
-            service = (
-                "aihotbear"
-                if not self.connections.revision(SERVICE) and self.connections.revision("aihotbear")
-                else SERVICE
-            )
+            service = "aihotbear"
         elif operation in ("speech_transcribe", "speech_align"):
             service = "volcengine"
         elif operation == "photo_avatar":
             service = "runninghub"
         else:
             raise failure("当前流程尚未提供个人服务连接，请选择已支持的制作方式。")
-        relay = (operation == "lip_sync" and service != SERVICE) or (
-            operation == "speech_align" and len(inputs["text"].encode()) > 1200
+        service, revision = self.connections.route(service)
+        if not revision:
+            raise failure("请在设置中心填写超级 IP API Key，或在高级设置填写对应的直连密钥。")
+        relay = service != SERVICE and (
+            operation == "lip_sync" or (operation == "speech_align" and len(inputs["text"].encode()) > 1200)
         )
         dependencies = [service] + (["runninghub"] if relay else [])
-        versions = {key: self.connections.revision(key) for key in dependencies}
+        versions = {
+            key: revision if key == service else self.connections.revision(key) for key in dependencies
+        }
         for key, revision in versions.items():
             if not revision:
                 raise failure("请在设置中心的 API Key 管理中配置 " + SERVICES[key][0] + "。")
@@ -251,8 +353,10 @@ class PersonalMedia(CloudMediaService):
         }
         if model:
             assets = []
+            by_id = {}
             for ref in inputs["assets"]:
                 file = self._file(user_key, ref["assetId"])
+                by_id[ref["assetId"]] = file
                 assets.append(
                     dict(
                         slot=ref["slot"],
@@ -289,7 +393,10 @@ class PersonalMedia(CloudMediaService):
                 try:
                     with httpx.Client(transport=self.network, trust_env=False, follow_redirects=False) as net:
                         provider = WorkBuddy(net, lambda: self.connections.secret(SERVICE, versions[SERVICE]))
+                        if model:
+                            files["by_id"] = by_id
                         spec["site_quote"] = provider.quote(operation, inputs, files, request)
+                        self._remember(versions[SERVICE], provider)
                 except Notice as exc:
                     raise failure(str(exc)) from None
                 except Exception:
@@ -321,7 +428,9 @@ class PersonalMedia(CloudMediaService):
                     points=spec["site_quote"]["points"],
                     expiresAt=spec["site_quote"]["expiresAt"],
                 )
-            if operation in ("speech_transcribe", "speech_align"):
+                if "billing" in spec["site_quote"]:
+                    result["billing"] = spec["site_quote"]["billing"]
+            elif operation in ("speech_transcribe", "speech_align"):
                 # The shared consent checks compare the exact decoded media clock.
                 # No platform wallet is involved. Never waive explicit authorization.
                 result["billing"] = {
@@ -373,6 +482,7 @@ class PersonalMedia(CloudMediaService):
             requestId=request_id,
             operation=spec["operation"],
             points=_points(points),
+            workbuddy=spec["service"] == SERVICE,
             status="running",
             createdAt=_now(),
             modelCode=spec["inputs"].get("modelCode"),
@@ -403,6 +513,8 @@ class PersonalMedia(CloudMediaService):
             ]
         for job in jobs:
             job.pop("_history_observed", None)
+            if job["status"] == "running" and job.get("workbuddy"):
+                self._resume(user_key, job)
         return jobs
 
     def get_job(self, user_key, job_id):
@@ -417,8 +529,68 @@ class PersonalMedia(CloudMediaService):
         job = json.loads(row[0])
         job.pop("_history_observed", None)
         if job["status"] == "running":
-            self._schedule(user_key, job)
+            self._resume(user_key, job)
         return job
+
+    def _resume(self, user, job):
+        import time
+
+        status = ((job.get("result") or {}).get("billing") or {}).get("status")
+        if status == "awaiting_confirmation":
+            return
+        if status in ("awaiting_funds", "awaiting_cost", "reserved"):
+            key = (user, job["id"])
+            with self.guard:
+                if self._billing_refresh.get(key, 0) > time.monotonic():
+                    return
+                self._billing_refresh[key] = time.monotonic() + 15
+        self._schedule(user, job)
+
+    def confirm_billing(self, user_key, job_id, accepted_points):
+        self._headers(user_key)
+        with self._settlement_lock:
+            with self._db() as db:
+                row = db.execute(
+                    "SELECT spec,receipt,phase FROM personal_calls WHERE owner=? AND id=?", (user_key, job_id)
+                ).fetchone()
+            if not row or row["phase"] != "settle" or not row["receipt"]:
+                raise failure("任务没有待确认的结算。")
+            spec = json.loads(unseal(row["spec"]))
+            receipt = json.loads(unseal(row["receipt"]))
+            bill = receipt.get("billing") or {}
+            if (
+                spec["service"] != SERVICE
+                or bill.get("status") != "awaiting_confirmation"
+                or _points(bill.get("finalPoints")) != _points(accepted_points)
+            ):
+                raise failure("确认金额与原任务不一致，请刷新后核对。")
+            try:
+                with httpx.Client(transport=self.network, trust_env=False, follow_redirects=False) as net:
+                    site = WorkBuddy(net, lambda: self.connections.secret(SERVICE, spec["versions"][SERVICE]))
+                    handle = receipt["siteJob"]
+                    # Recheck before any write, including after a lost confirmation response.
+                    next_receipt = site.poll(spec, handle)
+                    if (
+                        next_receipt
+                        and (next_receipt.get("billing") or {}).get("status") == "awaiting_confirmation"
+                    ):
+                        if _points(next_receipt["billing"]["finalPoints"]) != _points(accepted_points):
+                            raise Notice("账单已变化，请重新核对。")
+                        next_receipt = site.confirm(spec, handle, accepted_points)
+            except Notice as exc:
+                raise failure(str(exc)) from None
+            except Exception:
+                raise failure("暂未确认结算状态，请重新核对原任务。") from None
+            if not next_receipt or next_receipt.get("settling") or next_receipt.get("unknown"):
+                raise failure("尚未完成结算，请先核对资源站账户。")
+            with self._db(write=True) as db:
+                db.execute(
+                    "UPDATE personal_calls SET phase='save',receipt=? WHERE owner=? AND id=? AND phase='settle'",
+                    (seal(_encoded(next_receipt)), user_key, job_id),
+                )
+            job = self.get_job(user_key, job_id)
+            self._schedule(user_key, job)
+            return job
 
     def _worker(self, user, job):
         uid = job["id"]
@@ -494,6 +666,26 @@ class PersonalMedia(CloudMediaService):
                         self.stopping.wait(5)
                     else:
                         return
+                if phase == "settle":
+                    receipt = provider.poll(spec, receipt["siteJob"])
+                    if not receipt:
+                        return
+                if receipt.get("settling"):
+                    with self._settlement_lock:
+                        persist("settle", receipt)
+                        job.update(status="running", result={"billing": receipt["billing"]})
+                        self._cache_job(user, job)
+                    return
+                if receipt.get("unknown"):
+                    job.update(
+                        status="reconciliation_required",
+                        error={"code": "provider_pending", "message": "结果待核对，请查看原任务。"},
+                    )
+                    return
+                if phase == "settle":
+                    persist("save", receipt)
+                    phase = "save"
+                billing = receipt.get("billing")
                 if receipt.get("failed"):
                     raise Notice("服务未完成生成，请在原服务中核对。")
                 if "voiceId" in receipt:
@@ -509,9 +701,12 @@ class PersonalMedia(CloudMediaService):
                         )
                 elif "speech" not in receipt:
                     receipt = self._save_media(net, user, uid, spec, receipt, provider)
+            receipt.pop("siteJob", None)
+            if billing:
+                receipt["billing"] = billing
             job.update(status="succeeded", result=receipt, finishedAt=_now())
         except Exception as exc:
-            if phase in ("poll", "save") and isinstance(exc, httpx.TransportError):
+            if phase in ("poll", "save", "settle") and isinstance(exc, httpx.TransportError):
                 return  # Only polling/download may be resumed by the next read.
             message = str(exc) if isinstance(exc, Notice) else "生成或保存未完成，请检查服务权限和原任务。"
             if phase == "sent":
@@ -532,19 +727,30 @@ class PersonalMedia(CloudMediaService):
         folder = self.output_dir / "personal" / uid
         folder.mkdir(parents=True, exist_ok=True)
         items = []
-        for index, url in enumerate(receipt.get("links", [None])):
-            if index >= 20:
+        site_items = receipt.get("siteItems") or [receipt]
+        links = [None] * len(site_items) if spec["service"] == SERVICE else receipt.get("links", [None])
+        for index, url in enumerate(links):
+            if index >= (64 if spec["service"] == SERVICE else 20):
                 raise Notice("返回文件数量过多。")
             target = folder / str(index)
             tmp = folder / uuid.uuid4().hex
             try:
                 if spec["service"] == SERVICE:
-                    provider.download(receipt, tmp, self.download_limit_bytes)
+                    provider.download(site_items[index], tmp, self.download_limit_bytes)
                 elif url:
                     download(net, spec["service"], url, tmp, self.download_limit_bytes)
                 else:
                     tmp.write_bytes(base64.b64decode(receipt["bytes"], validate=True))
-                family, mime, duration = probe(tmp)
+                declared = site_items[index].get("kind") if spec["service"] == SERVICE else None
+                if declared == "text":
+                    if tmp.stat().st_size > 8 * 1024 * 1024:
+                        raise Notice("文本内容过长。")
+                    tmp.read_bytes().decode("utf-8-sig")
+                    family, mime, duration = "text", "text/plain", 0
+                else:
+                    family, mime, duration = probe(tmp)
+                if declared and declared != family:
+                    raise Notice("文件与结果清单不符。")
                 model = MODELS.get(spec["inputs"].get("modelCode"))
                 valid = (
                     model["output_kinds"] if model else ["audio" if spec["operation"] == "tts" else "video"]
@@ -558,6 +764,7 @@ class PersonalMedia(CloudMediaService):
             items.append(
                 dict(
                     kind=family,
+                    index=site_items[index].get("index", index) if spec["service"] == SERVICE else index,
                     assetId=asset["id"],
                     mime=mime,
                     sha256=asset["sha256"],

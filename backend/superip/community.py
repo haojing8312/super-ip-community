@@ -64,7 +64,20 @@ def keys_router(app, authenticated, error):
 
     def items():
         keys = app.state.community_store
-        return [{"service": name, "revision": keys.revision(name)} for name in SERVICES]
+        direct = keys.overrides()
+        return [
+            {"service": name, "revision": keys.revision(name), "direct": name in direct} for name in SERVICES
+        ]
+
+    @router.put("/connections/{service}/direct")
+    def prefer(service: str, revision: str, enabled: bool, request: Request, auth=Depends(authenticated)):
+        with lock:
+            check(request, service, revision)
+            try:
+                app.state.community_store.direct(service, revision, enabled)
+            except Notice as exc:
+                raise error(409, "key_changed", str(exc)) from None
+            return items()
 
     @router.get("/connections")
     def listing(auth=Depends(authenticated)):
