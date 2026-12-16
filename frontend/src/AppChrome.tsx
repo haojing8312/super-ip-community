@@ -10,7 +10,6 @@ import type { TaskTarget } from "./task-records";
 
 export type AppMenuEntry = "home" | "video_copy" | "ai_edit" | "ip" | "plan" | "benchmarks" | "radar" | "creation" | "content" | "publishing" | "reference" | "store_replica" | "commerce_replica" | "walking" | "dance" | "omni_reference" | "media" | "voices" | "avatars" | "materials" | "tasks" | "accounts" | "connection" | "settings" | "updates" | "help" | "knowledge" | "customer-service" | "acquisition";
 export const APP_MENU_ENTRIES: readonly { id: AppMenuEntry; label: string; icon: string; group?: boolean; section?: string }[] = [
-  { id: "home", label: "工作台总览", icon: "house" },
   { id: "video_copy", label: "爆款流水线", icon: "rocket" },
   { id: "ip", label: "我的 IP", icon: "person", group: true, section: "策划与创作" },
   { id: "plan", label: "内容计划", icon: "list-ul" },
@@ -83,7 +82,7 @@ export default function AppChrome({ activePage, userLabel, userId, membershipTyp
     if (next !== null) { event.preventDefault(); focusMenu.current = true; setIndex(next); items.current[next]?.focus(); }
   }
   return <header className="app-chrome">
-    <button type="button" className="chrome-brand" onClick={() => onNavigate("home")} aria-label={`${brand.name}，返回工作台总览`}><BrandMark /><span>{brand.name}</span></button>
+    <button type="button" className="chrome-brand" onClick={() => onNavigate("home")} aria-label={`${brand.name}，打开 AI 传媒总部`}><BrandMark /><span>{brand.name}</span></button>
     {preparation && <div className="chrome-preparation">{preparation}</div>}
     <div className="chrome-actions">
       <ManualOpenPages key={`pages-${userId || userLabel}`} />

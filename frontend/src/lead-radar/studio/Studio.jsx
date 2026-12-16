@@ -31,7 +31,7 @@ function Art({ index }) {
 }
 const positions = ["18% 39%", "38% 38%", "19% 67%", "38% 67%", "43% 72%", "50% 50%"];
 const labels = ["高意向", "中低·待判", "互动·无关"];
-function Capture({ data, playing, covered, replay, open, zoom, focus }) {
+function Capture({ data, covered, replay, open, zoom, focus }) {
   const canvas = useRef(null);
   const timer = useRef({ time: 0, seconds: 0, dirty: true });
   const [failed, setFailed] = useState(false);
@@ -43,8 +43,8 @@ function Capture({ data, playing, covered, replay, open, zoom, focus }) {
     } else if (r.data !== data && r.data) {
       r.time = resumeTime(r.data, data, r.time, r.time >= r.data.duration);
     }
-    Object.assign(r, { playing, covered, data, replay, dirty: true });
-  }, [data, replay, playing, covered]);
+    Object.assign(r, { covered, data, replay, dirty: true });
+  }, [data, replay, covered]);
   useEffect(() => {
     const r = timer.current,
       view = canvas.current;
@@ -62,13 +62,11 @@ function Capture({ data, playing, covered, replay, open, zoom, focus }) {
         last = 0;
         return;
       }
-      if (!r.dirty && (!r.playing || now - last < 32)) return;
+      if (!r.dirty && now - last < 32) return;
       const dt = last ? Math.min(0.12, (now - last) / 1000) : 0;
       last = now;
-      if (r.playing) {
-        r.seconds += dt;
-        r.time = Math.min(r.data.duration, r.time + dt);
-      }
+      r.seconds += dt;
+      r.time = Math.min(r.data.duration, r.time + dt);
       const target = r.pointer;
       if (target) {
         r.aim ??= { x: 303 + Math.sin(r.seconds * 0.78) * 77, y: 298 + Math.sin(r.seconds * 1.23) * 44 };
@@ -175,15 +173,6 @@ export default function Studio({
   filters,
 }) {
   const [director, direct] = useState(false);
-  const [playing, play] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
-  useEffect(() => {
-    const preference = matchMedia("(prefers-reduced-motion: reduce)");
-    const pauseOnReduce = () => {
-      if (preference.matches) play(false);
-    };
-    preference.addEventListener("change", pauseOnReduce);
-    return () => preference.removeEventListener("change", pauseOnReduce);
-  }, []);
   const [replay, review] = useState(null);
   const [second, seek] = useState(0);
   const elapsed = useRef(0);
@@ -220,10 +209,9 @@ export default function Studio({
     const log = history(snapshot.ordered, Date.now());
     if (!log.length && !live.moves.length) return;
     review({ log, comments: live });
-    play(true);
   }
   useEffect(() => {
-    if (!playing || covered) return;
+    if (covered) return;
     let last = performance.now();
     const handle = setInterval(() => {
       const now = performance.now(),
@@ -238,16 +226,14 @@ export default function Studio({
       seek(Math.floor(elapsed.current));
     }, 100);
     return () => clearInterval(handle);
-  }, [playing, covered, duration]);
+  }, [covered, duration]);
   const canReplay = useMemo(
     () => live.moves.length > 0 || history(snapshot.ordered, Date.now()).length > 0,
     [live, snapshot],
   );
   return (
     <div className="hq-wrap" inert={covered ? true : undefined}>
-      <div
-        className={"hq-board" + (!playing || covered ? " hq-paused" : "") + (director ? " hq-directing" : "")}
-      >
+      <div className={"hq-board" + (covered ? " hq-covered" : "") + (director ? " hq-directing" : "")}>
         <header className="hq-head">
           <img src="./brand/superip-128.png" alt="" />
           <strong>超级 IP</strong>
@@ -302,7 +288,7 @@ export default function Studio({
               style={{ transformOrigin: positions[focus] }}
             >
               <div className="hq-sign">▷　AI 传媒工作室</div>
-              <RoomLife busy={roomBusy} frozen={!playing || covered} />
+              <RoomLife busy={roomBusy} frozen={covered} />
               {rooms.map(([name, ids, x, y], i) => {
                 const busy = roomBusy[i];
                 return (
@@ -323,7 +309,6 @@ export default function Studio({
           <Capture
             data={data}
             covered={covered}
-            playing={playing}
             replay={replay}
             open={open}
             zoom={zoom}
@@ -362,14 +347,6 @@ export default function Studio({
               </button>
             );
           })}
-          <button
-            className="hq-play"
-            aria-label={playing ? "暂停动画" : "播放动画"}
-            onClick={() => play(!playing)}
-            title="仅控制画面播放"
-          >
-            {playing ? "Ⅱ" : "▶"}
-          </button>
         </footer>
         <div className="hq-atmosphere" aria-hidden="true">
           <i className="hq-halo" />

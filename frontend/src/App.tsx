@@ -46,7 +46,6 @@ import CustomerServiceWorkspace from "./CustomerServiceWorkspace";
 import { UpdateNotice } from "./SoftwareUpdate";
 import { useConfirmDialog } from "./ConfirmDialog";
 import type { MediaIntent, MediaJob, VideoCopyProject } from "./api";
-import WorkbenchHome from "./WorkbenchHome";
 import SetupGuide from "./SetupGuide";
 import { ReferenceWorkflowShell, type ReferenceEntry } from "./reference-clone";
 import "./reference-app.css";
@@ -128,10 +127,10 @@ export default function App() {
   const [contentsError, setContentsError] = useScopedError();
   const [job, setJob] = useState<Job | null>(null);
   const [tab, setTab] = useState<
-    "home" | "content" | "content_workspace" | "publishing" | "connection" | "ip" | "benchmarks" | "radar" | "plan" | "creation" | "video_copy" | "ai_edit" | "media" | "reference" | "store_replica" | "commerce_replica" | "walking" | "dance" | "omni_reference" | "media-settings" | "settings" | "voice-management" | "avatar-management" | "material-management" | "knowledge" | "customer-service" | "acquisition"
-  >("home");
+    "content" | "content_workspace" | "publishing" | "connection" | "ip" | "benchmarks" | "radar" | "plan" | "creation" | "video_copy" | "ai_edit" | "media" | "reference" | "store_replica" | "commerce_replica" | "walking" | "dance" | "omni_reference" | "media-settings" | "settings" | "voice-management" | "avatar-management" | "material-management" | "knowledge" | "customer-service" | "acquisition"
+  >("video_copy");
   useEffect(() => {
-    if (gray.ready && !gray.visible(tab)) setTab("home");
+    if (gray.ready && !gray.visible(tab)) setTab(gray.visible("video_copy") ? "video_copy" : "settings");
   }, [gray.ready, gray.visible, tab]);
   const [materials, setMaterials] = useState<(PreparationSource & { workspaceId?: string; userId: string; returnTab: typeof tab }) | null>(null);
   const [managementTask, setManagementTask] = useState<{ source: "voices" | "scenes"; id: string; userId: string; token: string } | null>(null);
@@ -152,21 +151,22 @@ export default function App() {
   const [creationOpenIntent, setCreationOpenIntent] = useState<{ creationId: string; token: string; userId: string } | null>(null);
   const firstLaunch = useRef(true);
   const [studioEntry, setStudioEntry] = useState<string | null>(null);
-  function openStudio() {
-    if (!user || !gray.visible("acquisition")) return;
-    setLeadOrigin(null);
-    setStudioEntry(user.id);
-    setTab("acquisition");
-  }
-  useEffect(() => {
-    if (tab !== "acquisition") setStudioEntry(null);
-  }, [tab]);
+  // Keep the originating editor mounted while the studio is open.
+  const studioAllowed = gray.ready && gray.visible("acquisition");
+  const openStudio = useCallback(() => {
+    if (!user) return;
+    if (studioAllowed) setStudioEntry(user.id);
+    else setTab(gray.visible("video_copy") ? "video_copy" : "settings");
+  }, [user, studioAllowed, gray.visible]);
   useEffect(() => {
     if (!user || !gray.ready) return;
     const launch = firstLaunch.current;
     firstLaunch.current = false;
-    if (!gray.visible("acquisition")) return;
-    if (launch && tab === "home" && !window.location.hash) openStudio();
+    if (!studioAllowed) {
+      setStudioEntry(null);
+      return;
+    }
+    if (launch && tab === "video_copy" && !window.location.hash) openStudio();
     function routeStudio() {
       if (window.location.hash !== "#studio") return;
       window.history.replaceState(window.history.state, "", location.pathname + location.search);
@@ -175,7 +175,7 @@ export default function App() {
     routeStudio();
     window.addEventListener("hashchange", routeStudio);
     return () => window.removeEventListener("hashchange", routeStudio);
-  }, [user, gray.ready, gray.visible]);
+  }, [user, gray.ready, studioAllowed, openStudio, tab]);
   const [leadOrigin,setLeadOrigin]=useState<{owner:string;platform:string;url:string;account:string;token:string}|null>(null);
   const [radarIntent,setRadarIntent]=useState<string|null>(null);
   const [creationView,setCreationView]=useState<'topics'|'writing'|'radar'>('topics');
@@ -500,7 +500,7 @@ export default function App() {
   function openReferenceEntry(entry: ReferenceEntry) {
     if (!user) return;
     if (entry === "workflow") { setProjectIntent(null); setWorkflowOverviewRequest(value => value + 1); setTab("video_copy"); return; }
-    if (entry === "legacy") { setTab("home"); return; }
+    if (entry === "legacy") { openStudio(); return; }
     if (entry === "voices") { setTab("voice-management"); return; }
     if (entry === "avatars") { setTab("avatar-management"); return; }
     if (entry === "materials") { setTab("material-management"); return; }
@@ -515,6 +515,7 @@ export default function App() {
     void confirm({ title: "使用帮助", message: "", content: <TenantHelp />, confirmLabel: "知道了", cancelLabel: "关闭" });
   }
   function openUnifiedEntry(entry: AppMenuEntry) {
+    if (entry === "home") { openStudio(); return; }
     if (!gray.visible(entry)) return;
     setSettingsReturn("home");
     if(entry==="acquisition") setLeadOrigin(null);
@@ -749,17 +750,18 @@ export default function App() {
           </div>
           {alerts}
           {gray.failed && <p role="status">暂时无法读取功能列表，请刷新页面重试。</p>}
-          {tab === "acquisition" && <LeadWorkspace fromHome={studioEntry === user.id} onLeaveStudio={() => setStudioEntry(null)} canNavigate={gray.visible} onStudioNavigate={(entry) => {
+          {(tab === "acquisition" || (studioAllowed && studioEntry === user.id)) && <LeadWorkspace
+            fromHome={studioEntry === user.id}
+            onLeaveStudio={() => setStudioEntry(null)}
+            canNavigate={gray.visible}
+            onStudioNavigate={(entry) => {
             if (entry === "creation") setCreationView("writing");
             openUnifiedEntry(entry);
-          }} onWrite={brief=>startCreation({brief})} key={user.id} originWork={leadOrigin?.owner===user.id?leadOrigin:null} onNavigate={openUnifiedEntry} onAuthError={fail} />}
+          }} onWrite={brief=>startCreation({brief})} key={user.id} originWork={tab==="acquisition" && leadOrigin?.owner===user.id?leadOrigin:null} onNavigate={openUnifiedEntry} onAuthError={fail} />}
           <CustomerServiceWorkspace key={`customer-${user.id}`} active={tab === "knowledge" || tab === "customer-service"}
             mode={tab === "knowledge" ? "knowledge" : "customer-service"} onAuthError={fail}
             onNativeNavigate={openUnifiedEntry}
             onSettings={() => { setSettingsSection("local"); setTab("settings"); }} />
-          {tab === "home" && (
-            <WorkbenchHome key={user.id} active onStudio={gray.visible("acquisition") ? openStudio : undefined} onAuthError={fail} onNavigate={setTab} onOpenCreation={creationId => { setReportIntent(null); setCreationOpenIntent({ creationId, token: crypto.randomUUID(), userId: user.id }); setTab("creation"); }} />
-          )}
           <div hidden={tab !== "content"}>
             <ContentCenter onAcquire={item=>{setLeadOrigin({owner:user.id,platform:item.platform,url:item.platform==="xhs"?(item.work_id?"https://www.xiaohongshu.com/explore/"+item.work_id:item.work_url||""):item.work_id&&/^\d+$/.test(item.work_id)?"https://www.douyin.com/video/"+item.work_id:item.work_url||"",account:item.account_id||"",token:crypto.randomUUID()});setTab("acquisition")}} workflowReference={workflowContentIntent?.userId===user.id?workflowContentIntent:null} accountAnalyticsIntent={accountAnalyticsIntent?.userId===user.id?accountAnalyticsIntent:null} onManagePlatformAccounts={()=>openPublishing("accounts")} onNavigateTask={target => void openTask(target)} key={user.id} userId={user.id} active={tab === "content"} onAuthError={fail}
               onPrepareContent={id => openMaterials({ source_kind: "content", source_id: id }, "content")} onOpenPublish={(...args) => { void openContentPublish(...args); }}
@@ -813,14 +815,14 @@ export default function App() {
             </div>
           </div>
           <div className="reference-learning-host" hidden={tab !== "video_copy"}>
-            <LearningStudio overviewRequest={workflowOverviewRequest} onOpenWorkflowContent={number=>{setWorkflowContentIntent({userId:user.id,token:crypto.randomUUID(),number});setTab("content");}} onOpenProfile={() => setTab("ip")} onNavigateTask={target => void openTask(target)} onPublishVideo={(job, metadata) => preparePublishing(job, metadata)} onWorkDirectory={openWorkDirectory} referenceLayout sharedChrome projectIntent={projectIntent?.userId === user.id ? projectIntent : null} onProjectIntentHandled={token => setProjectIntent(current => current?.token === token ? null : current)} historyRequest={historyRequest?.userId === user.id ? historyRequest : null} onBack={() => setTab("home")} userLabel={user.display_name || user.username} onLogout={() => void logout()} onEntryChange={openReferenceEntry} key={user.id} userId={user.id} active={tab === "video_copy"} onAuthError={fail} onOpenConnection={() => setTab("connection")} onOpenMediaSettings={() => { setMediaSettingsReturn("video_copy"); setTab("media-settings"); }} onCreateVideo={(value) => { setMediaIntent({...value, token: crypto.randomUUID(), userId: user.id}); setTab("media"); }} />
+            <LearningStudio overviewRequest={workflowOverviewRequest} onOpenWorkflowContent={number=>{setWorkflowContentIntent({userId:user.id,token:crypto.randomUUID(),number});setTab("content");}} onOpenProfile={() => setTab("ip")} onNavigateTask={target => void openTask(target)} onPublishVideo={(job, metadata) => preparePublishing(job, metadata)} onWorkDirectory={openWorkDirectory} referenceLayout sharedChrome projectIntent={projectIntent?.userId === user.id ? projectIntent : null} onProjectIntentHandled={token => setProjectIntent(current => current?.token === token ? null : current)} historyRequest={historyRequest?.userId === user.id ? historyRequest : null} onBack={openStudio} userLabel={user.display_name || user.username} onLogout={() => void logout()} onEntryChange={openReferenceEntry} key={user.id} userId={user.id} active={tab === "video_copy"} onAuthError={fail} onOpenConnection={() => setTab("connection")} onOpenMediaSettings={() => { setMediaSettingsReturn("video_copy"); setTab("media-settings"); }} onCreateVideo={(value) => { setMediaIntent({...value, token: crypto.randomUUID(), userId: user.id}); setTab("media"); }} />
           </div>
           <div hidden={tab !== "ai_edit" || aiEditStage !== "edit"}><AiEditStudio materialIntent={materialIntent?.userId === user.id ? materialIntent : null} onMaterialsHandled={token => setMaterialIntent(current => current?.token === token ? null : current)} userId={user.id} openProjectIntent={aiEditOpenIntent?.userId === user.id ? aiEditOpenIntent : null} onComponents={openComponents} onWorkDirectory={openWorkDirectory} key={user.id} active={tab === "ai_edit" && aiEditStage === "edit"} initialProjectId={aiEditProjectId || null} importIntent={aiEditImportIntent?.userId === user.id ? aiEditImportIntent : null} onImportHandled={(token, projectId) => { if (aiEditImportIntent?.token !== token || aiEditImportIntent.userId !== user.id) return; setAiEditImportIntent(current => current?.token === token ? null : current); if (projectId) { setAiEditProjectId(projectId); } }} onAuthError={fail} onOpenPublish={project => { setAiEditProjectId(project.id); setAiEditStage("materials"); }} /></div>
           {tab === "ai_edit" && aiEditStage === "materials" && aiEditProjectId && <AiEditPublishStage key={`${user.id}:${aiEditProjectId}`} userId={user.id} projectId={aiEditProjectId} onAuthError={fail} onBack={() => setAiEditStage("edit")} onOpenSettings={() => { setSettingsReturn("ai_edit"); setSettingsSection("tools"); setTab("settings"); }} />}
 
 
           <div className="reference-learning-host" hidden={!managementEntry}>
-            <ReferenceWorkflowShell activeEntry={managementEntry || "voices"} step={1} sharedChrome onBack={() => setTab("home")}
+            <ReferenceWorkflowShell activeEntry={managementEntry || "voices"} step={1} sharedChrome onBack={openStudio}
               onEntryChange={openReferenceEntry} onStepChange={() => setTab("video_copy")}
               onStartNewTask={() => setTab("video_copy")} onPrevious={() => {}} onNext={() => {}}
               previousDisabled nextDisabled artifact={{ state: "empty", label: "管理页" }}
@@ -837,8 +839,8 @@ export default function App() {
           <div hidden={tab !== "reference"}><ReferenceVideo onPrepareVideo={id => openMaterials({ source_kind: "media", source_id: id }, "reference")} onEditVideo={id => { setAiEditImportIntent({ mediaJobId: id, token: crypto.randomUUID(), userId: user.id }); setAiEditStage("edit"); setTab("ai_edit"); }} userId={user.id} key={user.id} active={tab === "reference"} onAuthError={fail} onCreateVideo={(value) => { setMediaIntent({...value,token:crypto.randomUUID(),userId:user.id}); setTab("media"); }} /></div>
           {replicaScenes.map(scene => { const entry = sceneEntries[scene] as typeof tab; return <div key={scene} hidden={tab !== entry}><ReplicaWorkspace scenario={scene} onBack={scene === "walking" ? () => setTab("media") : undefined} initialJobId={replicaIntent?.userId === user.id && replicaIntent.scenario === scene ? replicaIntent.id : undefined} initialRequestKey={replicaIntent?.token} userId={user.id} active={tab === entry} onAuthError={fail} onVoiceManagement={() => setTab("voice-management")} onPrepareVideo={id => openMaterials({ source_kind: "media", source_id: id }, entry)} onEditVideo={id => { setAiEditImportIntent({ mediaJobId: id, token: crypto.randomUUID(), userId: user.id }); setAiEditStage("edit"); setTab("ai_edit"); }} /></div>; })}
           <div hidden={tab !== "media-settings"}><MediaDeviceSettings onComponents={openComponents} onWorkDirectory={openWorkDirectory} onRuntimeConfigDirty={setRuntimeConfigDirty} key={user.id} active={tab === "media-settings"} focus={mediaSettingsReturn === "video_copy" ? "asr" : "production"} onAuthError={fail} onBack={() => setTab(mediaSettingsReturn)} /></div>
-          <div className="settings-host" hidden={tab !== "settings"}><SettingsCenter key={user.id} userId={user.id} active={tab === "settings"} section={settingsSection} onSectionChange={setSettingsSection} onBack={() => setTab(settingsReturn)} backLabel={settingsReturn === "home" ? "返回工作台" : settingsReturn === "publishing" ? "返回多渠道发布" : "返回创作"} onOpenPublishing={() => openPublishing("accounts")} onAuthError={fail} preparationBlocked={runtimeConfigDirty || agentConfigDirty} onAgentDraftDirtyChange={setAgentConfigDirty} onOpenMediaSettings={() => { setMediaSettingsReturn("settings"); setTab("media-settings"); }} onOpenConnection={() => setTab("connection")} /></div>
-          {tab === "settings" || tab === "media-settings" || tab === "reference" || tab === "store_replica" || tab === "commerce_replica" || tab === "walking" || tab === "dance" || tab === "omni_reference" || tab === "media" || tab === "home" || Boolean(managementEntry) ||
+          <div className="settings-host" hidden={tab !== "settings"}><SettingsCenter key={user.id} userId={user.id} active={tab === "settings"} section={settingsSection} onSectionChange={setSettingsSection} onBack={() => settingsReturn === "home" ? openStudio() : setTab(settingsReturn)} backLabel={settingsReturn === "home" ? "返回 AI 传媒总部" : settingsReturn === "publishing" ? "返回多渠道发布" : "返回创作"} onOpenPublishing={() => openPublishing("accounts")} onAuthError={fail} preparationBlocked={runtimeConfigDirty || agentConfigDirty} onAgentDraftDirtyChange={setAgentConfigDirty} onOpenMediaSettings={() => { setMediaSettingsReturn("settings"); setTab("media-settings"); }} onOpenConnection={() => setTab("connection")} /></div>
+          {tab === "settings" || tab === "media-settings" || tab === "reference" || tab === "store_replica" || tab === "commerce_replica" || tab === "walking" || tab === "dance" || tab === "omni_reference" || tab === "media" || Boolean(managementEntry) ||
           tab === "acquisition" || tab === "knowledge" || tab === "customer-service" ||
           tab === "ip" ||
           tab === "creation" ||

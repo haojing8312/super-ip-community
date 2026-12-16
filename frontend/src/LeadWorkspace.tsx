@@ -183,8 +183,10 @@ export default function LeadWorkspace({
   const [busy, setBusy] = useState(false),
     [message, note] = useState(""),
     [error, fail] = useState("");
-  const [scope, setScope] = useState<{ platform: string; account: string } | null>(null);
-  const [radar, setRadar] = useState<"spider" | "overview" | null>(null);
+  const [scope, setScope] = useState<{ platform: string; account: string } | null>(() =>
+    fromHome ? { platform: "", account: "" } : null,
+  );
+  const [radar, setRadar] = useState<"spider" | "overview" | null>(fromHome ? "overview" : null);
   useEffect(() => {
     if (fromHome) {
       setScope({ platform: "", account: "" });
@@ -371,6 +373,24 @@ export default function LeadWorkspace({
       fail("无法自动复制，请选中文字后手动复制。");
     }
   };
+  const studioLoading = (
+    <div className="ld-studio-loading" role="status">
+      <strong>AI 传媒总部</strong>
+      <span>{error || "正在加载工作室…"}</span>
+      <button
+        type="button"
+        className="secondary"
+        onClick={() => {
+          setScope(null);
+          setRadar(null);
+          onLeaveStudio?.();
+        }}
+      >
+        返回工作台
+      </button>
+    </div>
+  );
+  if (!data && fromHome) return studioLoading;
   if (!data)
     return (
       <section className="lead-desk">
@@ -525,6 +545,51 @@ export default function LeadWorkspace({
   const open = async (id: string) => {
     await action("open", { id, title: cfg.profile });
   };
+  const panel = radar && (
+    <Suspense fallback={fromHome ? studioLoading : <span>正在加载…</span>}>
+      <Dashboard
+        rows={data.lead}
+        queue={data.queue}
+        accounts={data.accounts}
+        initialPlatform={scope?.platform ?? (allSites ? "" : cfg.platform)}
+        initialAccount={scope?.account ?? (allSites ? "" : cfg.profile)}
+        error={syncFailed}
+        fromHome={fromHome}
+        canNavigate={canNavigate}
+        onLaunch={(entry: AppMenuEntry) => {
+          if (!canNavigate(entry)) return;
+          setRadar(null);
+          setScope(null);
+          onLeaveStudio?.();
+          if (entry === "acquisition") switchTo("采集任务");
+          onStudioNavigate(entry);
+        }}
+        onOverview={() => setRadar("overview")}
+        onSpider={(platform: string, account: string) => {
+          setScope({ platform, account });
+          setRadar("spider");
+        }}
+        onClose={() => {
+          if (fromHome) onLeaveStudio?.();
+          setScope(null);
+          setRadar(null);
+        }}
+        onInspect={(row) => {
+          if (fromHome) {
+            onLeaveStudio?.();
+            onStudioNavigate("acquisition");
+          }
+          setScope(null);
+          setRadar(null);
+          switchTo("评论判定");
+          setAllSites(row.platform !== cfg.platform);
+          query(row.text);
+          see(row.id);
+        }}
+      />
+    </Suspense>
+  );
+  if (fromHome) return panel || studioLoading;
   return (
     <section className="lead-desk" aria-busy={busy}>
       <header>
@@ -580,47 +645,7 @@ export default function LeadWorkspace({
           </button>
         </div>
       </header>
-      {radar && (
-        <Suspense fallback={<span>正在加载…</span>}>
-          <Dashboard
-            rows={data.lead}
-            queue={data.queue}
-            accounts={data.accounts}
-            initialPlatform={scope?.platform ?? (allSites ? "" : cfg.platform)}
-            initialAccount={scope?.account ?? (allSites ? "" : cfg.profile)}
-            error={syncFailed}
-            fromHome={fromHome}
-            canNavigate={canNavigate}
-            onLaunch={(entry: AppMenuEntry) => {
-              if (!canNavigate(entry)) return;
-              setRadar(null);
-              setScope(null);
-              onLeaveStudio?.();
-              if (entry === "acquisition") switchTo("采集任务");
-              else onStudioNavigate(entry);
-            }}
-            onOverview={() => setRadar("overview")}
-            onSpider={(platform: string, account: string) => {
-              setScope({ platform, account });
-              setRadar("spider");
-            }}
-            onClose={() => {
-              if (fromHome) onNavigate("home");
-              setScope(null);
-              setRadar(null);
-            }}
-            onInspect={(row) => {
-              if (fromHome) onLeaveStudio?.();
-              setScope(null);
-              setRadar(null);
-              switchTo("评论判定");
-              setAllSites(row.platform !== cfg.platform);
-              query(row.text);
-              see(row.id);
-            }}
-          />
-        </Suspense>
-      )}
+      {panel}
       <div className="ld-kpis">
         {(
           [

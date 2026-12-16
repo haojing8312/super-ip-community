@@ -50,10 +50,10 @@ function StageIcon({ i }) {
 function syncMessage(loaded) {
   return loaded ? "按当前环节归类 · 点击查看任务" : "等待任务数据";
 }
-function StageScene({ snapshot, paused, loaded, open }) {
+function StageScene({ snapshot, covered, loaded, open }) {
   const canvas = useRef(null),
     scene = useRef({});
-  scene.current = { running: snapshot.groups.map((g) => g.active > 0), frozen: paused };
+  scene.current = { running: snapshot.groups.map((g) => g.active > 0), frozen: covered };
   useEffect(() => mountArt(canvas.current, () => scene.current), []);
   return (
     <section className="flow-hero" aria-label="工作台任务概览">
@@ -372,26 +372,22 @@ export default function LeadRadar({
 }) {
   const dialog = useRef(null);
   const [studio, showStudio] = useState(true);
-  const [paused, freeze] = useState(null),
-    [platform, setPlatform] = useState(initialPlatform),
+  const [platform, setPlatform] = useState(initialPlatform),
     [account, setAccount] = useState(initialAccount);
   const [pick, open] = useState(null),
     [full, setFull] = useState(false),
     [notice, notify] = useState("");
-  const journal = useJournal();
-  const live = paused || { journal, rows, queue, accounts, error };
-  const snap = useMemo(() => taskSnapshot(live.journal.items), [live.journal.items]);
+  const sync = useJournal();
+  const snap = useMemo(() => taskSnapshot(sync.items), [sync.items]);
   const leads = useMemo(
-    () => customerSnapshot(live.rows, live.queue, platform, account),
-    [live.rows, live.queue, platform, account],
+    () => customerSnapshot(rows, queue, platform, account),
+    [rows, queue, platform, account],
   );
-  const options = live.accounts.filter((a) => !platform || platform === a.platform);
-  const sync = live.journal;
-  const status = paused
-    ? "已暂停显示"
-    : live.error && sync.failed
+  const options = accounts.filter((a) => !platform || platform === a.platform);
+  const status =
+    error && sync.failed
       ? "数据刷新失败"
-      : live.error
+      : error
         ? "评论刷新失败"
         : sync.failed
           ? "任务刷新失败"
@@ -457,7 +453,7 @@ export default function LeadRadar({
         </button>
       )}
       {fromHome ? (
-        <button type="button" className="hq-return" title="返回工作台总览（Esc）" onClick={onClose}>
+        <button type="button" className="hq-return" title="返回工作台（Esc）" onClick={onClose}>
           <span aria-hidden="true">←</span> 返回工作台
         </button>
       ) : (
@@ -486,7 +482,7 @@ export default function LeadRadar({
             leads={leads}
             loaded={sync.loaded}
             status={status}
-            failed={sync.failed || live.error}
+            failed={sync.failed || error}
             covered={!!pick}
             open={open}
             canNavigate={canNavigate}
@@ -503,10 +499,7 @@ export default function LeadRadar({
                 <img src="./brand/superip-128.png" alt="" />
                 超级 IP <span>运营全景</span>
               </div>
-              <div
-                className={"flow-sync" + (sync.failed || live.error ? " fail" : paused ? " frozen" : "")}
-                role="status"
-              >
+              <div className={"flow-sync" + (sync.failed || error ? " fail" : "")} role="status">
                 <Icon name="broadcast" />
                 <span>{status}</span>
                 {sync.at && <time title="最近成功读取任务的时间">{clock(sync.at)}</time>}
@@ -516,31 +509,14 @@ export default function LeadRadar({
                   type="button"
                   title="返回 AI 传媒总部"
                   aria-label="返回 AI 传媒总部"
-                  onClick={() => {
-                    freeze(null);
-                    showStudio(true);
-                  }}
+                  onClick={() => showStudio(true)}
                 >
                   <Icon name="broadcast" />
-                </button>
-                <button
-                  type="button"
-                  disabled={!sync.loaded}
-                  aria-label={paused ? "继续" : "暂停"}
-                  title="仅暂停显示，不控制任务"
-                  onClick={() => freeze(paused ? null : live)}
-                >
-                  <Icon name={paused ? "play" : "pause"} />
                 </button>
                 {tools}
               </div>
             </header>
-            <StageScene
-              snapshot={snap}
-              paused={!!paused || !!pick || sync.failed}
-              loaded={sync.loaded}
-              open={open}
-            />
+            <StageScene snapshot={snap} covered={!!pick || sync.failed} loaded={sync.loaded} open={open} />
             <div className="flow-bottom">
               <Journal snapshot={snap} now={sync.at} loaded={sync.loaded} failed={sync.failed} open={open} />
               <section className="flow-block flow-audience">

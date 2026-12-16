@@ -5,10 +5,11 @@ import { position, rowY, W, H, render, prepare } from "./scene";
 import { clamp, colors, timecode } from "./stream";
 import "./radar.css";
 
-const files = import.meta.glob(
-  "./assets/{arrow0,arrow1,arrow2,body,limbs,pointer,play,pause,chevron}.{svg,png}",
-  { eager: true, import: "default", query: "?url" },
-);
+const files = import.meta.glob("./assets/{arrow0,arrow1,arrow2,body,limbs,pointer,chevron}.{svg,png}", {
+  eager: true,
+  import: "default",
+  query: "?url",
+});
 const platforms = ["douyin", "xhs"];
 let loading;
 function artwork() {
@@ -35,12 +36,13 @@ function Player({ data, platform, onPlatform, onOpen, covered }) {
   const canvas = useRef(null),
     seek = useRef(null),
     list = useRef(null);
-  const [playing, setPlaying] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [speed, setSpeed] = useState(1),
     [failure, setFailure] = useState(false),
     [ready, setReady] = useState(false);
   const timer = useRef({
-    idle: { x: 776, y: 399, angle: 0, aim: null },
+    patrol: {},
+    seconds: 0,
+    first: 0,
     t: 0,
     dirty: true,
     scrubbing: false,
@@ -48,34 +50,25 @@ function Player({ data, platform, onPlatform, onOpen, covered }) {
   });
   const clock = timer.current;
   const show = (delta) => Object.assign(clock, delta, { dirty: true });
-  const jump = (t) => show({ t: clamp(t, 0, data.duration), ended: false });
-  const restart = () => {
-    jump(0);
-    setPlaying(true);
-  };
-  const toggle = () => {
-    if (!playing && clock.t >= data.duration) jump(0);
-    clock.ended = false;
-    setPlaying(!playing);
-  };
+  const jump = (t) => show({ t: clamp(t, 0, data.duration), first: 0 });
+  const endScrub = () => show({ scrubbing: false });
   const changeSpeed = () => setSpeed((v) => (v === 1 ? 1.5 : v === 1.5 ? 2 : v === 2 ? 0.5 : 1));
   useLayoutEffect(() => {
     if (clock.data && clock.data !== data) {
-      clock.t = resumeTime(clock.data, data, clock.t, clock.ended);
-      if (clock.ended && clock.t < data.duration) {
-        clock.ended = false;
-        setPlaying(true);
-      }
+      const ended = clock.t >= clock.data.duration;
+      const firstId = clock.data.moves[clock.first]?.item.id;
+      clock.t = resumeTime(clock.data, data, clock.t, ended);
+      // A new batch can arrive during the tail of the preceding flight.
+      // Suppress the old tags without changing the user-seekable history.
+      const start = data.moves.findIndex((move) => move.start === clock.t);
+      const fresh =
+        start >= 0 && !clock.data.moves.some((move) => move.item.id === data.moves[start].item.id);
+      const first = ended || fresh ? start : data.moves.findIndex((move) => move.item.id === firstId);
+      clock.first = Math.max(0, first);
+      if (!data.moves.length) clock.scrubbing = false;
     }
-    show({
-      data,
-      speed,
-      playing,
-      covered,
-      filter: channelName(platform),
-      t: data.rows.length ? Math.min(clock.t, data.duration) : clock.t,
-    });
-  }, [data, speed, playing, covered, platform]);
+    show({ data, speed, covered, filter: channelName(platform) });
+  }, [data, speed, covered, platform]);
   useLayoutEffect(() => {
     let disposed = false,
       id,
@@ -103,30 +96,13 @@ function Player({ data, platform, onPlatform, onOpen, covered }) {
         previous = 0;
         return;
       }
-      if (!clock.dirty && (!clock.playing || clock.scrubbing || now - previous < 31)) return;
+      if (!clock.dirty && (clock.scrubbing || now - previous < 31)) return;
       const delta = previous ? Math.min(150, now - previous) / 1000 : 0;
       previous = now;
       const d = clock.data;
-      if (clock.playing && !clock.scrubbing) {
-        clock.t += delta * clock.speed;
-        if (!d.moves.length) {
-          const idle = clock.idle;
-          const goal = idle.aim || {
-            x: 798 + 120 * Math.sin(clock.t * 0.68),
-            y: 381 + 67 * Math.sin(clock.t * 1.28),
-          };
-          const dx = clamp(goal.x, 669, 1060) - idle.x,
-            dy = clamp(goal.y, 292, 474) - idle.y;
-          const k = 1 - Math.exp(-delta * 4);
-          idle.x += dx * k;
-          idle.y += dy * k;
-          idle.angle += k * (clamp(dy * 0.008, -0.25, 0.25) - idle.angle);
-        } else if (clock.t >= d.duration) {
-          clock.t = d.duration;
-          clock.ended = true;
-          clock.playing = false;
-          setPlaying(false);
-        }
+      if (!clock.scrubbing) {
+        clock.seconds += delta;
+        if (d.moves.length) clock.t = Math.min(clock.t + delta * clock.speed, d.duration);
       }
       const m = render(ctx, images, cache, d, clock.t, clock);
       if (!d.moves.length) {
@@ -164,13 +140,10 @@ function Player({ data, platform, onPlatform, onOpen, covered }) {
         e.altKey ||
         e.ctrlKey ||
         e.metaKey ||
-        ["BUTTON", "SELECT", "INPUT"].includes(e.target.tagName)
+        !data.moves.length ||
+        (["BUTTON", "SELECT", "INPUT"].includes(e.target.tagName) && e.target !== seek.current)
       )
         return;
-      if (e.code === "Space") {
-        e.preventDefault();
-        toggle();
-      }
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         jump(clock.t + (e.key === "ArrowRight" ? 1 : -1));
@@ -200,12 +173,12 @@ function Player({ data, platform, onPlatform, onOpen, covered }) {
   }
   const empty = !data.moves.length;
   function track(e) {
-    if (!empty) return;
+    if (!empty && clock.t < data.duration) return;
     const rect = canvas.current.getBoundingClientRect();
     const dx = (e.clientX - rect.left) / rect.width,
       dy = (e.clientY - rect.top) / rect.height;
     const rotated = matchMedia("(orientation:portrait)").matches;
-    clock.idle.aim = { x: (rotated ? dy : dx) * W, y: (rotated ? 1 - dx : dy) * H };
+    clock.aim = { x: (rotated ? dy : dx) * W, y: (rotated ? 1 - dx : dy) * H };
     show({});
   }
   const hitHeight = Math.min(514, 5 + 42.5 * data.rows.length);
@@ -236,7 +209,7 @@ function Player({ data, platform, onPlatform, onOpen, covered }) {
         onPointerMove={track}
         onPointerDown={track}
         onPointerLeave={() => {
-          clock.idle.aim = null;
+          clock.aim = null;
         }}
       />
       {hit("stream", "查看全部平台", [28, 70, 146, 62], () => onPlatform(""))}
@@ -264,7 +237,6 @@ function Player({ data, platform, onPlatform, onOpen, covered }) {
         hit("lane" + i, "查看" + label, [1320, 100 + 201 * i, 350, 145], () => openLane(i)),
       )}
       {hit("total", "查看全部评论", [1468, 719, 204, 135], () => openLane())}
-      {hit("toggle", playing ? "暂停" : "播放", [15, 857, 86, 81], toggle)}
       {!empty && (
         <>
           <input
@@ -279,15 +251,16 @@ function Player({ data, platform, onPlatform, onOpen, covered }) {
             style={position(284, 859, 1248, 74)}
             onInput={(e) => jump(+e.target.value)}
             onPointerDown={(e) => {
-              clock.scrubbing = true;
+              show({ scrubbing: true });
               e.currentTarget.setPointerCapture(e.pointerId);
             }}
-            onLostPointerCapture={() => {
-              clock.scrubbing = false;
-            }}
+            onPointerUp={endScrub}
+            onPointerCancel={endScrub}
+            onLostPointerCapture={endScrub}
+            onBlur={endScrub}
           />
           {hit("speed", "切换倍速", [1533, 857, 137, 82], changeSpeed)}
-          {hit("restart", "从头回放", [99, 860, 169, 78], restart)}
+          {hit("restart", "从头回放", [15, 860, 253, 78], () => jump(0))}
           <span className="radar-caption">
             最近 {data.moves.length} 条回放 · 统计全部 {data.all.length} 条
           </span>

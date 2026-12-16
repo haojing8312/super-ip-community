@@ -1,3 +1,4 @@
+import { drawPatrol, patrolFrame } from "../studio/patrol.js";
 import { frame, dotColor } from "./records.js";
 import { weave, automaton, fly, pulses, targets, pickUp } from "./motion.js";
 import { colors, pink, clamp, timecode, smooth } from "./stream.js";
@@ -84,7 +85,7 @@ function readout(c, a, m, t, s, data) {
       color = colors[i],
       n = m.count[i];
     const last = data.moves
-        .slice()
+        .slice(s.first)
         .reverse()
         .find((e) => e.type === i && e.land <= t),
       age = last ? t - last.land : 10;
@@ -110,18 +111,25 @@ function readout(c, a, m, t, s, data) {
     c.restore();
   }
 }
-function monitor(c, t, m, data) {
+function monitor(c, t, m, data, first) {
   const section = 718;
   c.fillStyle = "#080c0d";
   c.fillRect(0, section, W, H - section);
   line(c, border, 1, 0, section + 0.5, W, section + 0.5);
   for (const x of [588, 1118, 1468]) line(c, border, 1.2, x, 738, x, 837);
   const ev = m.current;
-  const airborne = data.moves.filter((x) => x.launch <= t && x.land > t).reverse();
+  const airborne = data.moves
+    .slice(first)
+    .filter((x) => x.launch <= t && x.land > t)
+    .reverse();
   const info = ev
     ? [
         ["评论摘录", ev.text, colors[0]],
-        ["抓取词条", airborne.length ? airborne.map((x) => x.key).join("、") : ev.key, pink],
+        [
+          t >= data.duration ? "最后词条" : "抓取词条",
+          airborne.length ? airborne.map((x) => x.key).join("、") : ev.key,
+          pink,
+        ],
         ["原始判定", ev.item.intent + " · " + ev.channel, colors[ev.type]],
       ]
     : [];
@@ -197,7 +205,7 @@ function monitor(c, t, m, data) {
 }
 function transport(c, a, t, s, duration) {
   line(c, border, 1, 0, 854.5, W, 854.5);
-  c.drawImage(s.playing ? a.pause : a.play, 37, 874, 42, 42);
+  label(c, "回放", 37, 894, font(22, 600), s.hover === "restart" ? paper : colors[0]);
   label(c, timecode(t) + "  /  " + timecode(duration), 108, 895, num(21, 500));
   c.lineCap = "round";
   line(c, "#394042", 7, 293, 894, 1522, 894);
@@ -226,7 +234,8 @@ export function render(c, assets, cache, data, t, state) {
   c.rect(0, 57, W, 661);
   c.clip();
   c.drawImage(cache.canvas, 0, 0, W, H);
-  if (m.current) pulses(c, cache.lines, t);
+  const active = m.current && t < data.duration;
+  if (active) pulses(c, cache.lines, t);
   label(c, "评论流", 41, 103, font(38, 830));
   label(c, "抖音", 198, 105, font(22), state.filter === "抖音" ? colors[0] : "#c5caca");
   label(c, "/", 256, 106, num(27, 900), pink);
@@ -247,64 +256,60 @@ export function render(c, assets, cache, data, t, state) {
     label(c, data.all.length ? "暂无可抓取的正文" : "还没有评论", 50, 296, font(36, 650));
     label(c, "采集或导入后，蜘蛛会逐条抓词。", 50, 350, font(22), muted);
     label(c, "也可以切换平台或账号。", 50, 390, font(22), muted);
-    const { x, y, angle, aim } = state.idle;
-    const nullSafe = { x, y };
-    automaton(c, assets, t, nullSafe, nullSafe, (t * 1.35) % 1, { x, y, angle });
-    if (aim) {
-      c.save();
-      c.beginPath();
-      c.moveTo(x, y);
-      c.quadraticCurveTo(x + (aim.x - x) * 0.42, y + 45, aim.x, aim.y);
-      c.strokeStyle = "#82e5dbbc";
-      c.shadowColor = colors[0];
-      c.shadowBlur = 10;
-      c.lineWidth = 1.8;
-      c.stroke();
-      dot(c, aim.x, aim.y, 4, colors[0]);
-      c.restore();
+  } else {
+    for (let i = Math.floor(m.offset); i < Math.min(max, m.offset + 12); i++) {
+      const y = rowY(i, m.offset),
+        current = active && i === m.current.row;
+      const p = drawComment(c, data.rows[i], i, y, current, state.hover === "row" + i);
+      if (current) {
+        c.drawImage(assets.pointer, 84, y - 12, 23, 24);
+        for (let k = 0; k < 2; k++) {
+          c.beginPath();
+          c.ellipse(
+            p.x,
+            y,
+            p.w * 0.6 + 7 + k * 3 + Math.cos(t * 8),
+            21 + k * 3,
+            k === 0 ? -0.14 : 0.09,
+            0,
+            Math.PI * 2,
+          );
+          c.strokeStyle = k ? "#ff77a585" : pink;
+          c.lineWidth = 1.15;
+          c.stroke();
+        }
+      }
     }
-    readout(c, assets, m, t, state, data);
     c.restore();
-    monitor(c, t, m, data);
+  }
+  if (active) {
+    const focus = area(m.current.row),
+      prior = area(m.prev.row);
+    const pose = automaton(c, assets, t, focus, prior, m.phase);
+    pickUp(c, m.current, t, focus, pose, font);
+    for (const e of data.moves.slice(state.first)) fly(c, e, t, pose.outlet, font);
+  } else {
+    c.save();
+    c.translate(450, 26);
+    c.scale(1.4, 1.4);
+    const cursor = state.aim && { x: (state.aim.x - 450) / 1.4, y: (state.aim.y - 26) / 1.4 };
+    drawPatrol(c, assets, patrolFrame(state.patrol, state.seconds, cursor));
+    c.restore();
+  }
+  readout(c, assets, m, t, state, data);
+  c.restore();
+
+  monitor(c, t, m, data, state.first);
+  if (!m.current) {
     line(c, border, 1, 0, 854.5, W, 854.5);
-    c.drawImage(state.playing ? assets.pause : assets.play, 37, 874, 42, 42);
-    label(c, state.playing ? "移动指针或轻触蛛网，让蜘蛛跟随" : "已暂停，点击播放继续巡游", 114, 895, font(22), muted);
+    label(c, "移动指针或轻触蛛网，让蜘蛛跟随", 42, 895, font(22), muted);
     label(c, "等待新评论", 1616, 895, font(21), colors[0], "right");
     return m;
   }
-  const active = area(m.current.row),
-    prior = area(m.prev.row);
-  for (let i = Math.floor(m.offset); i < Math.min(max, m.offset + 12); i++) {
-    const y = rowY(i, m.offset),
-      current = i === m.current.row;
-    const p = drawComment(c, data.rows[i], i, y, current, state.hover === "row" + i);
-    if (current) {
-      c.drawImage(assets.pointer, 84, y - 12, 23, 24);
-      for (let k = 0; k < 2; k++) {
-        c.beginPath();
-        c.ellipse(
-          p.x,
-          y,
-          p.w * 0.6 + 7 + k * 3 + Math.cos(t * 8),
-          21 + k * 3,
-          k === 0 ? -0.14 : 0.09,
-          0,
-          Math.PI * 2,
-        );
-        c.strokeStyle = k ? "#ff77a585" : pink;
-        c.lineWidth = 1.15;
-        c.stroke();
-      }
-    }
-  }
-  c.restore();
-  const pose = automaton(c, assets, t, active, prior, m.phase);
-  pickUp(c, m.current, t, active, pose, font);
-  for (const e of data.moves) fly(c, e, t, pose.outlet, font);
-  readout(c, assets, m, t, state, data);
-  c.restore();
-  monitor(c, t, m, data);
-  label(c, "本轮落点  " + m.arrived + " / " + data.moves.length, 1628, 673, font(19, 500), muted, "right");
+  const caption = active
+    ? "本轮落点  " + Math.max(0, m.arrived - state.first) + " / " + (data.moves.length - state.first)
+    : "回放结束 · 等待新评论";
+  label(c, caption, 1628, 673, font(19, 500), muted, "right");
   transport(c, assets, t, state, data.duration);
   return m;
 }

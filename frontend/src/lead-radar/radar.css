@@ -142,9 +142,6 @@ dialog.overview-dialog {
 .flow-shell .flow-sync.fail {
   color: #ffb692;
 }
-.flow-shell .flow-sync.frozen {
-  color: #f8c878;
-}
 .flow-sync .flow-icon {
   width: 1.5em;
   height: 1.5em;

@@ -3,6 +3,7 @@
 from io import BytesIO
 from pathlib import Path
 import os
+import re
 import socket
 import threading
 import time
@@ -14,8 +15,17 @@ import uvicorn
 from superip.app import create_app
 
 
-def motion_samples(page, board, *, moving):
+def assert_autoplay(dialog):
+    """Restrict this check to display controls. Monitors must still be pausable."""
+    forbidden = re.compile(r"^(播放|暂停|继续)(动画|显示)?$")
+    assert not dialog.get_by_role("button", name=forbidden).count()
+    assert not dialog.locator(".hq-play, .hq-paused").count()
+    assert not dialog.get_by_text("已暂停显示", exact=True).count()
+
+
+def motion_samples(page, board):
     """Compare the room and radar independently so a lively spider can't mask a still room."""
+    assert_autoplay(board)
     page.mouse.move(2, 2)
     page.wait_for_timeout(350)
     zones = {}
@@ -27,7 +37,7 @@ def motion_samples(page, board, *, moving):
 
     changes = {name: [] for name in zones}
     previous = None
-    for index in range(6 if moving else 3):
+    for index in range(6):
         if index:
             page.wait_for_timeout(410)
         with Image.open(BytesIO(page.screenshot())) as image:
@@ -40,13 +50,10 @@ def motion_samples(page, board, *, moving):
                 changed = sum(ImageChops.lighter(r, ImageChops.lighter(g, b)).histogram()[17:])
                 changes[name].append(changed / (diff.width * diff.height))
         previous = frame
-    print("Studio motion", page.viewport_size, moving, changes, flush=True)
+    print("Studio motion", page.viewport_size, page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches"), changes, flush=True)
     for name, fractions in changes.items():
-        if moving:
-            minimum = 0.001 if name == "room" else 0.01
-            assert sum(fractions) / len(fractions) > minimum, (name, fractions)
-        else:
-            assert max(fractions) < 0.0002, (name, fractions)
+        minimum = 0.001 if name == "room" else 0.01
+        assert sum(fractions) / len(fractions) > minimum, (name, fractions)
     assert board.locator(".hq-lane b").all_text_contents() == ["0"] * 4
     assert board.locator(".hq-rail > button:first-child b").inner_text() == "0"
     assert not board.locator(".hq-desk.busy, .hq-crew .busy, .hq-step.busy, .hq-note, .hq-parcel").count()
@@ -144,7 +151,7 @@ def verify():
                 if ("/api/acquisition" in req.url or "/api/task-activity/" in req.url) and req.method!="GET":
                     writes.append(req.method)
             page.on("request",record_write)
-            page.emulate_media(reduced_motion="no-preference")
+            page.emulate_media(reduced_motion="reduce")
             page.goto(url, wait_until="domcontentloaded")
             board = page.get_by_role("dialog", name="运营全景")
             board.locator(".hq-board").wait_for()
@@ -153,55 +160,65 @@ def verify():
             page.wait_for_function("document.querySelector('.hq-status')?.textContent==='实时更新'")
             page.wait_for_timeout(650)
             shoot("studio-launch")
-            motion_samples(page, board, moving=True)
-            button("暂停动画").click()
-            motion_samples(page, board, moving=False)
-            button("播放动画").click()
-            motion_samples(page, board, moving=True)
+            assert page.evaluate("matchMedia('(prefers-reduced-motion: reduce)').matches")
+            motion_samples(page, board)
+            page.emulate_media(reduced_motion="no-preference")
+            motion_samples(page, board)
+            page.emulate_media(reduced_motion="reduce")
+            motion_samples(page, board)
             if page.evaluate("document.fullscreenEnabled"):
                 board.get_by_title("全屏",exact=True).click()
                 board.get_by_title("退出全屏",exact=True).click()
                 board.get_by_title("全屏",exact=True).wait_for()
-            board.get_by_role("button", name="返回工作台",exact=True).click()
-            home = page.get_by_role("button", name="打开 AI 传媒总部", exact=True)
-            home.locator(".home-hq-scene > canvas").wait_for()
-            page.wait_for_function("document.querySelector('.home-hq-bar')?.textContent.includes('团队待机')")
-            assert page.locator(".home-space-links button").count()==3
-            await_studio = page.get_by_role("dialog", name="运营全景")
-            page.set_viewport_size({"width":1428,"height":730})
-            page.wait_for_timeout(750)
-            shoot("home-studio")
-            home.click()
-            await_studio.locator(".hq-board").wait_for()
-            await_studio.get_by_role("button", name="返回工作台", exact=True).click()
-            home.locator(".home-hq-scene > canvas").wait_for()
-            page.set_viewport_size({"width":1000,"height":680})
-            shoot("home-studio-narrow")
-            page.emulate_media(reduced_motion="reduce")
-            page.goto(url+"/?open=studio#studio",wait_until="domcontentloaded")
-            await_studio.locator(".hq-board").wait_for()
-            page.wait_for_function("document.querySelector('.hq-status')?.textContent==='实时更新'")
-            button("播放动画").wait_for()
-            motion_samples(page, board, moving=False)
-            page.emulate_media(reduced_motion="no-preference")
-            button("播放动画").click()
-            motion_samples(page, board, moving=True)
-            assert not writes
-            await_studio.get_by_role("button", name="返回工作台", exact=True).click()
-            home.locator(".home-hq-scene > canvas").wait_for()
-            page.set_viewport_size({"width":1280,"height":800})
+            board.get_by_role("button", name="返回工作台", exact=True).click()
+            workflow = page.locator('.app-layout[data-page="video_copy"]')
+            workflow.wait_for()
+            assert not page.locator(".sidebar").get_by_text("工作台总览", exact=True).count()
+            assert not page.locator(".workbench-home, .home-hq").count()
+            assert page.locator(".sidebar").get_by_text("AI 传媒总部", exact=True).count() == 1
+
             def enter_studio():
                 page.locator(".sidebar").get_by_text("AI 传媒总部", exact=True).click()
                 board.locator(".hq-board").wait_for()
+                assert_autoplay(board)
+
+            page.set_viewport_size({"width":1428,"height":730})
+            page.locator("button.chrome-brand").click()
+            board.locator(".hq-board").wait_for()
+            assert_autoplay(board)
+            shoot("studio-brand")
+            page.keyboard.press("Escape")
+            board.wait_for(state="detached")
+            workflow.wait_for()
+
+            page.set_viewport_size({"width":1000,"height":680})
+            page.emulate_media(reduced_motion="reduce")
+            page.goto(url+"/?open=studio#studio",wait_until="domcontentloaded")
+            board.locator(".hq-board").wait_for()
+            page.wait_for_function("document.querySelector('.hq-status')?.textContent==='实时更新'")
+            motion_samples(page, board)
+            shoot("studio-narrow-reduced")
+            page.keyboard.press("Escape")
+            board.wait_for(state="detached")
+            workflow.wait_for()
+            assert not writes
+            page.set_viewport_size({"width":1280,"height":800})
             enter_studio()
             board.locator(".hq-crew button").nth(3).click()
-            page.locator('.app-layout[data-page="creation"] .topic-view-tabs .active').filter(has_text="我的稿件").wait_for()
+            writing=page.locator('.app-layout[data-page="creation"] .topic-view-tabs .active').filter(has_text="我的稿件")
+            writing.wait_for()
+            enter_studio()
+            board.get_by_role("button", name="返回工作台", exact=True).click()
+            board.wait_for(state="detached")
+            writing.wait_for()
             enter_studio()
             board.get_by_role("button",name="后期剪辑",exact=True).click()
-            page.locator('.app-layout[data-page="ai_edit"]').wait_for()
+            editing=page.locator('.app-layout[data-page="ai_edit"]')
+            editing.wait_for()
             enter_studio()
             page.keyboard.press("Escape")
-            home.wait_for()
+            board.wait_for(state="detached")
+            editing.wait_for()
             enter_studio()
             board.locator(".hq-crew button").last.click()
             board.wait_for(state="detached")
@@ -213,6 +230,7 @@ def verify():
             web=page.get_by_role("dialog",name="获客雷达")
             web.locator('canvas[aria-label="等待新评论"]').wait_for()
             web.locator(".radar-loading").wait_for(state="detached")
+            assert_autoplay(web)
             assert not web.locator('input[type="range"]').count()
             assert not web.get_by_text("模拟",exact=False).count()
             web.get_by_role("button",name="查看全部评论").click()
@@ -221,6 +239,8 @@ def verify():
             shoot("weaver-waiting")
             canvas = web.locator("canvas")
             initial = canvas.screenshot()
+            page.wait_for_timeout(450)
+            assert canvas.screenshot() != initial, "independent radar should move before pointer input"
             canvas.hover(position={"x": 500, "y": 330})
             page.wait_for_timeout(400)
             assert canvas.screenshot() != initial, "idle spider must move without inventing comments"
@@ -253,9 +273,7 @@ def verify():
             assert not radar.get_by_text("模拟",exact=False).count()
             assert not radar.locator(".flow-rows button").count()
             assert not radar.locator(".flow-stage.is-active").count()
-            radar.get_by_role("button",name="暂停",exact=True).click()
-            radar.get_by_text("已暂停显示",exact=True).wait_for()
-            radar.get_by_role("button",name="继续",exact=True).click()
+            assert_autoplay(radar)
             radar.get_by_text("实时更新",exact=True).wait_for()
             page.wait_for_function("Array.from(document.querySelectorAll('.flow-shell img')).every(img=>img.naturalWidth>0)")
             def counts():
@@ -276,17 +294,36 @@ def verify():
             button("获客雷达").click()
             web.get_by_text("最近 4 条回放",exact=False).wait_for()
             web.locator(".radar-loading").wait_for(state="detached")
-            web.get_by_role("button",name="暂停",exact=True).click()
-            bar=web.get_by_label("回放进度")
-            bar.fill("2.83")
-            page.wait_for_function("""()=>document.querySelector('.radar-seek')?.getAttribute('aria-valuetext')==='00:02'""")
-            shoot("weaver-pick")
+            assert_autoplay(web)
+            bar = web.get_by_label("回放进度")
+            page.wait_for_function("Number(document.querySelector('.radar-seek')?.value) > 0.15")
+            rect = bar.bounding_box()
+            assert rect
+            y = rect["y"] + rect["height"] / 2
+            page.mouse.move(rect["x"] + rect["width"] * 0.2, y)
+            page.mouse.down()
+            try:
+                page.mouse.move(rect["x"] + rect["width"] * 0.405, y, steps=4)
+                page.wait_for_function("document.querySelector('.radar-seek')?.getAttribute('aria-valuetext') === '00:02'")
+                held = float(bar.input_value())
+                assert 2.5 < held < 3, held
+                shoot("weaver-pick")
+                assert float(bar.input_value()) == held
+            finally:
+                page.mouse.up()
+            page.wait_for_function("held => Number(document.querySelector('.radar-seek')?.value) > held + 0.15", arg=held)
             web.get_by_role("button",name="查看高意向",exact=True).click()
             web.get_by_text("高意向 · 2",exact=True).wait_for()
             web.get_by_role("button",name="返回雷达").click()
             web.get_by_role("button",name="切换倍速").click()
             web.get_by_role("button",name="从头回放").click()
-            page.wait_for_function("""()=>Number(document.querySelector('.radar-seek')?.value)>.38""")
+            page.wait_for_function("() => {const v=Number(document.querySelector('.radar-seek')?.value);return v>.38 && v<2.5}")
+            page.wait_for_function("() => {const b=document.querySelector('.radar-seek');return b.value===b.max}", timeout=20000)
+            final_frame = canvas.screenshot()
+            page.wait_for_timeout(450)
+            assert canvas.screenshot() != final_frame, "idle patrol should continue after the last flight"
+            assert bar.input_value() == bar.get_attribute("max")
+            assert_autoplay(web)
             button("关闭雷达").click()
             button("运营全景").click()
             studio_view()
@@ -295,10 +332,9 @@ def verify():
             button("工作回放").click()
             page.wait_for_timeout(1880)
             shoot("studio-pick")
-            button("暂停动画").click()
+            assert_autoplay(radar)
             button("导演模式").click()
             assert button("导演模式").get_attribute("aria-pressed")=="true"
-            button("播放动画").click()
             button("返回实时").click()
             radar.locator(".hq-lane").first.click()
             radar.locator(".flow-details article").first.wait_for()
@@ -480,7 +516,7 @@ def verify():
             assert page.locator("#creation-topic").input_value()=="咨询前要准备哪些材料？"
             assert not (errors or external or failed),(errors,external,failed)
             # Feed the real local queue in an isolated, offline installation.
-            # The board must freeze without stopping the worker, then catch up.
+            # Data details must keep polling and show the worker result without manual refresh.
             from superip.community_runtime.leads import Action, Source
             from uuid import uuid4
             page.locator(".sidebar").get_by_text("智能获客", exact=True).click()
@@ -512,15 +548,15 @@ def verify():
                     button("导演模式").click()
                     shoot("studio-narrow")
                     button("数据明细").click()
-                    button("暂停").click()
-                    radar.get_by_text("已暂停显示",exact=True).wait_for()
+                    assert_autoplay(radar)
+                    radar.get_by_text("实时更新",exact=True).wait_for()
+                    assert radar.get_by_text("全部评论 · 5",exact=False).count()
                 finally:
                     gate.set()
             with page.expect_response(lambda resp: resp.url.endswith("/api/acquisition") and resp.request.method=="GET") as updated:
                 pass
             assert updated.value.status==200
-            assert radar.get_by_text("全部评论 · 5",exact=False).count()
-            button("继续").click()
+            assert_autoplay(radar)
             radar.get_by_text("全部评论 · 6",exact=False).first.wait_for()
             assert counts()==["4","0","0","1","0","1"]
             radar.get_by_role("button",name="智能获客 · 已记录 3",exact=True).wait_for()
