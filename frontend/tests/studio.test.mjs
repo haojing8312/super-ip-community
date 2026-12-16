@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { taskSnapshot, stages } from "../src/lead-radar/records.js";
 import {
   crew,
+  rooms,
+  destinations,
   owner,
   roster,
   history,
@@ -55,4 +57,31 @@ test("replay reads the 18 most recent timestamped records in time order, never i
   assert.equal(replayAt(log, 18 * dwell), null);
   assert.deepEqual(history([], 21), []);
   assert.ok(log.every((t) => t.source === "acquisition"));
+});
+
+test("every agent and workstation opens a named workspace, without action URLs", () => {
+  const names = [...crew, ...rooms].map(([name]) => name);
+  assert.deepEqual(Object.keys(destinations).sort(), names.sort());
+  const routes = [
+    "video_copy",
+    "plan",
+    "materials",
+    "creation",
+    "voices",
+    "reference",
+    "media",
+    "ai_edit",
+    "publishing",
+    "accounts",
+    "acquisition",
+  ];
+  for (const name of names) {
+    const [entry, label] = destinations[name];
+    assert.ok(routes.includes(entry), name);
+    assert.ok(label.length > 1);
+  }
+  assert.equal(destinations.获客[0], "acquisition");
+  assert.equal(destinations.字幕[0], "ai_edit");
+  assert.equal(destinations.后期剪辑[0], "ai_edit");
+  assert.equal(destinations.编剧[0], "creation");
 });

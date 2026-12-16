@@ -4,6 +4,7 @@ import { colors } from "../weaver/stream.js";
 import { dateTime } from "../records.js";
 import {
   crew,
+  destinations,
   owner,
   roster,
   rooms,
@@ -165,6 +166,8 @@ export default function Studio({
   failed,
   covered,
   details,
+  canNavigate,
+  onLaunch,
   zoom,
   tools,
   filters,
@@ -186,6 +189,14 @@ export default function Studio({
   const selected = task ? owner(task) : undefined;
   const selectedRoom = focusFor(selected);
   const focus = director ? (selectedRoom < 0 ? 5 : selectedRoom) : -1;
+  function shortcut(name, filter) {
+    const [entry, label] = destinations[name];
+    const enabled = canNavigate(entry);
+    return {
+      title: enabled ? "前往" + label : "查看" + name + "记录",
+      onClick: () => (enabled ? onLaunch(entry) : open({ ...filter, title: name })),
+    };
+  }
   function toggleReplay() {
     elapsed.current = 0;
     seek(0);
@@ -260,8 +271,7 @@ export default function Studio({
                 style={{ "--delay": -i * 0.43 + "s" }}
                 className={active ? "busy" : ""}
                 aria-label={name + " · " + label}
-                title={name + " · " + label}
-                onClick={() => open({ actor: i, title: name })}
+                {...shortcut(name, { actor: i })}
               >
                 <Art index={i} />
                 <span>{name}</span>
@@ -290,8 +300,9 @@ export default function Studio({
                 return (
                   <div key={name} className={"hq-desk desk-" + i + (busy ? " busy" : "")}>
                     <button
+                      aria-label={name}
                       style={{ left: x + "%", top: y + "%" }}
-                      onClick={() => open({ actors: ids, title: name })}
+                      {...shortcut(name, { actors: ids })}
                     >
                       {busy && <i />}
                       {name}

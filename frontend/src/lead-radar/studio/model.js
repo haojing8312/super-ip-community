@@ -17,6 +17,27 @@ export const crew = [
   ["分发", ["content_prepare", "metadata", "preparation"]],
   ["获客", ["acquisition"]],
 ];
+// Each target uses an existing workspace route. A click never submits a job.
+export const destinations = {
+  总导演: ["video_copy", "爆款流水线"],
+  选题: ["plan", "内容计划"],
+  素材: ["materials", "素材管理"],
+  编剧: ["creation", "我的稿件"],
+  审稿: ["creation", "我的稿件"],
+  美术: ["materials", "素材管理"],
+  录音: ["voices", "声音管理"],
+  摄影: ["reference", "参考视频改编"],
+  主播: ["media", "数字人视频"],
+  剪辑: ["ai_edit", "AI 剪辑"],
+  字幕: ["ai_edit", "AI 剪辑"],
+  发布: ["publishing", "多渠道发布"],
+  分发: ["accounts", "发布账号"],
+  获客: ["acquisition", "智能获客"],
+  内容创作: ["creation", "我的稿件"],
+  录音制作: ["voices", "声音管理"],
+  拍摄制作: ["media", "数字人视频"],
+  后期剪辑: ["ai_edit", "AI 剪辑"],
+};
 const byCode = new Map(crew.flatMap(([, codes], i) => codes.map((code) => [code, i])));
 export function owner(t) {
   return byCode.get(t.operation) ?? byCode.get(t.source);

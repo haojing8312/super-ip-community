@@ -159,14 +159,18 @@ function download(rows: Lead[]) {
 }
 export default function LeadWorkspace({
   fromHome = false,
-  onViewComments,
+  onLeaveStudio,
+  canNavigate,
+  onStudioNavigate,
   onNavigate,
   onAuthError,
   originWork,
   onWrite,
 }: {
   fromHome?: boolean;
-  onViewComments?: () => void;
+  onLeaveStudio?: () => void;
+  canNavigate: (entry: AppMenuEntry) => boolean;
+  onStudioNavigate: (entry: AppMenuEntry) => void;
   onWrite: (brief: string) => void;
   originWork: { platform: string; url: string; account: string } | null;
   onNavigate: (entry: AppMenuEntry) => void;
@@ -585,6 +589,16 @@ export default function LeadWorkspace({
             initialPlatform={scope?.platform ?? (allSites ? "" : cfg.platform)}
             initialAccount={scope?.account ?? (allSites ? "" : cfg.profile)}
             error={syncFailed}
+            fromHome={fromHome}
+            canNavigate={canNavigate}
+            onLaunch={(entry: AppMenuEntry) => {
+              if (!canNavigate(entry)) return;
+              setRadar(null);
+              setScope(null);
+              onLeaveStudio?.();
+              if (entry === "acquisition") switchTo("采集任务");
+              else onStudioNavigate(entry);
+            }}
             onOverview={() => setRadar("overview")}
             onSpider={(platform: string, account: string) => {
               setScope({ platform, account });
@@ -596,7 +610,7 @@ export default function LeadWorkspace({
               setRadar(null);
             }}
             onInspect={(row) => {
-              if (fromHome) onViewComments?.();
+              if (fromHome) onLeaveStudio?.();
               setScope(null);
               setRadar(null);
               switchTo("评论判定");

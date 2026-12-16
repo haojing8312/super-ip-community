@@ -1,8 +1,20 @@
 .hq-wrap {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   height: 100%;
   display: grid;
   place-items: center;
   background: radial-gradient(ellipse at 50% 80%, #344e66, #071525 75%);
+}
+/* Extend the scene lighting into the margins without distorting the studio artwork. */
+.hq-wrap::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -5%;
+  background: url(./studio.png) center / 100% 100%;
+  filter: blur(26px) brightness(0.48);
 }
 .hq-board {
   position: relative;
@@ -645,4 +657,46 @@
 }
 .hq-stop {
   z-index: 1;
+}
+
+.flow-shell .flow-tools .hq-return {
+  width: auto;
+  border: 1px solid #9efae4;
+  border-radius: 2em;
+  background: #afffe8;
+  color: #062e32;
+  font-size: 1.17em;
+  font-weight: 700;
+  height: 2.28em;
+  padding: 0 0.85em;
+  white-space: nowrap;
+  gap: 0.35em;
+}
+.flow-shell .flow-tools .hq-return:hover {
+  background: #e5fff7;
+  color: #062e32;
+}
+.hq-desk button::after {
+  content: "↗";
+  opacity: 0.85;
+  margin-left: 0.35em;
+}
+.hq-desk button::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  width: 145%;
+  height: 320%;
+}
+.hq-desk button:hover {
+  border-color: #76f5e7;
+  box-shadow: 0 0 1cqw #4dfcd1;
+}
+.hq-crew button:hover::after {
+  content: "↗";
+  position: absolute;
+  right: 5%;
+  bottom: 12%;
+  color: #9affef;
+  font-size: 1cqw;
 }

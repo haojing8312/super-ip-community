@@ -68,6 +68,7 @@ def verify():
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.on("response", lambda r: failed.append(r.status) if r.status >= 400 else None)
             page.goto(url, wait_until="domcontentloaded", timeout=180000)
+            page.get_by_role("dialog",name="运营全景").get_by_role("button",name="返回工作台",exact=True).click()
             print("initial DOM ready", flush=True)
             import httpx
             from superip.community_runtime.workbuddy import BASE

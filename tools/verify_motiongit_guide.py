@@ -64,6 +64,7 @@ def verify():
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.on("response", lambda r: failed.append(r.status) if r.status >= 400 else None)
             page.goto(url, wait_until="domcontentloaded")
+            page.get_by_role("dialog",name="运营全景").get_by_role("button",name="返回工作台",exact=True).click()
             page.locator(".sidebar").get_by_text("AI 剪辑", exact=True).click()
             action = button("获取 MotionGit 模板")
             action.wait_for()

@@ -129,7 +129,7 @@ export default function App() {
   const [job, setJob] = useState<Job | null>(null);
   const [tab, setTab] = useState<
     "home" | "content" | "content_workspace" | "publishing" | "connection" | "ip" | "benchmarks" | "radar" | "plan" | "creation" | "video_copy" | "ai_edit" | "media" | "reference" | "store_replica" | "commerce_replica" | "walking" | "dance" | "omni_reference" | "media-settings" | "settings" | "voice-management" | "avatar-management" | "material-management" | "knowledge" | "customer-service" | "acquisition"
-  >("video_copy");
+  >("home");
   useEffect(() => {
     if (gray.ready && !gray.visible(tab)) setTab("home");
   }, [gray.ready, gray.visible, tab]);
@@ -150,6 +150,7 @@ export default function App() {
   const [reportIntent, setReportIntent] = useState<{ reportId: string; token: string; userId: string } | null>(null);
   const [creationStartIntent, setCreationStartIntent] = useState<{ token: string; userId: string; planVersion?: number; brief?: string } | null>(null);
   const [creationOpenIntent, setCreationOpenIntent] = useState<{ creationId: string; token: string; userId: string } | null>(null);
+  const firstLaunch = useRef(true);
   const [studioEntry, setStudioEntry] = useState<string | null>(null);
   function openStudio() {
     if (!user || !gray.visible("acquisition")) return;
@@ -161,7 +162,11 @@ export default function App() {
     if (tab !== "acquisition") setStudioEntry(null);
   }, [tab]);
   useEffect(() => {
-    if (!user || !gray.ready || !gray.visible("acquisition")) return;
+    if (!user || !gray.ready) return;
+    const launch = firstLaunch.current;
+    firstLaunch.current = false;
+    if (!gray.visible("acquisition")) return;
+    if (launch && tab === "home" && !window.location.hash) openStudio();
     function routeStudio() {
       if (window.location.hash !== "#studio") return;
       window.history.replaceState(window.history.state, "", location.pathname + location.search);
@@ -719,6 +724,9 @@ export default function App() {
       <aside className="sidebar" ref={sidebar}>
         <div className="workspace-sidebar-heading"><h1>工作台</h1><p>从定位到内容制作</p></div>
         <nav className="workspace-nav" aria-label="工作台功能">
+          {gray.visible("acquisition") && <div><button type="button" className="nav-item" onClick={openStudio}>
+            <ChromeIcon name="camera-video" />AI 传媒总部
+          </button></div>}
           {APP_MENU_ENTRIES.filter(item => item.id === "materials" ? ["materials", "voices", "avatars"].some(gray.visible) : gray.visible(item.id)).filter(item => !["settings", "updates", "help", "voices", "avatars"].includes(item.id)).map(item => item.id === "materials" ? <ResourceNavigation key={item.id} activePage={activeMenuEntry} onNavigate={openUnifiedEntry} isVisible={gray.visible} /> :
             <div key={item.id}>{item.section && <p className="nav-section-label">{item.section}</p>}<button type="button" className={`nav-item${item.group ? " nav-group-start" : ""}${activeMenuEntry === item.id ? " active" : ""}`}
               aria-current={activeMenuEntry === item.id ? "page" : undefined} onClick={() => openUnifiedEntry(item.id)}>
@@ -741,7 +749,10 @@ export default function App() {
           </div>
           {alerts}
           {gray.failed && <p role="status">暂时无法读取功能列表，请刷新页面重试。</p>}
-          {tab === "acquisition" && <LeadWorkspace fromHome={studioEntry === user.id} onViewComments={() => setStudioEntry(null)} onWrite={brief=>startCreation({brief})} key={user.id} originWork={leadOrigin?.owner===user.id?leadOrigin:null} onNavigate={openUnifiedEntry} onAuthError={fail} />}
+          {tab === "acquisition" && <LeadWorkspace fromHome={studioEntry === user.id} onLeaveStudio={() => setStudioEntry(null)} canNavigate={gray.visible} onStudioNavigate={(entry) => {
+            if (entry === "creation") setCreationView("writing");
+            openUnifiedEntry(entry);
+          }} onWrite={brief=>startCreation({brief})} key={user.id} originWork={leadOrigin?.owner===user.id?leadOrigin:null} onNavigate={openUnifiedEntry} onAuthError={fail} />}
           <CustomerServiceWorkspace key={`customer-${user.id}`} active={tab === "knowledge" || tab === "customer-service"}
             mode={tab === "knowledge" ? "knowledge" : "customer-service"} onAuthError={fail}
             onNativeNavigate={openUnifiedEntry}

@@ -366,6 +366,9 @@ export default function LeadRadar({
   onClose,
   onInspect,
   onSpider,
+  fromHome,
+  canNavigate,
+  onLaunch,
 }) {
   const dialog = useRef(null);
   const [studio, showStudio] = useState(true);
@@ -453,9 +456,15 @@ export default function LeadRadar({
           <Icon name={full ? "arrows-in-simple" : "arrows-out-simple"} />
         </button>
       )}
-      <button type="button" title="关闭" aria-label="关闭" onClick={onClose}>
-        <Icon name="x" />
-      </button>
+      {fromHome ? (
+        <button type="button" className="hq-return" title="返回工作台总览（Esc）" onClick={onClose}>
+          <span aria-hidden="true">←</span> 返回工作台
+        </button>
+      ) : (
+        <button type="button" title="关闭" aria-label="关闭" onClick={onClose}>
+          <Icon name="x" />
+        </button>
+      )}
     </>
   );
   return createPortal(
@@ -480,6 +489,8 @@ export default function LeadRadar({
             failed={sync.failed || live.error}
             covered={!!pick}
             open={open}
+            canNavigate={canNavigate}
+            onLaunch={onLaunch}
             details={() => showStudio(false)}
             filters={filters}
             tools={<div className="flow-tools">{tools}</div>}
