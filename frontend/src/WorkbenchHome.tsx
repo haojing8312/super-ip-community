@@ -1,5 +1,5 @@
 import { isAuthenticationError } from "./feedback-policy";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   api,
   ApiError,
@@ -19,6 +19,8 @@ import WorkbenchDetailDrawer, { type WorkbenchDetailTarget } from "./WorkbenchDe
 import HomeCreationMotion from "./HomeCreationMotion";
 import "./unified-home.css";
 import "./home-creation-space.css";
+
+const HomeStudio = lazy(() => import("./lead-radar/studio/HomeStudio"));
 
 export type WorkbenchDestination =
   | "ip"
@@ -407,7 +409,8 @@ function pipelineFrom(snapshot: Snapshot): CreationPipelineStage[] {
   ];
 }
 
-export default function WorkbenchHome({ active, onAuthError, onNavigate, onOpenCreation }: {
+export default function WorkbenchHome({ active, onAuthError, onNavigate, onOpenCreation, onStudio }: {
+  onStudio?: () => void;
   active: boolean;
   onAuthError: (error: unknown) => void;
   onNavigate: (destination: WorkbenchDestination) => void;
@@ -558,8 +561,11 @@ export default function WorkbenchHome({ active, onAuthError, onNavigate, onOpenC
           {loading ? "正在刷新…" : "刷新进度"}
         </button>
       </header>
-      <div className="home-creation-hero">
-        <section className="home-visual" aria-labelledby="home-visual-title">
+      <div className={"home-creation-hero"+(onStudio ? " with-studio" : "")}>
+        <section className="home-visual" aria-label={onStudio ? "AI 传媒总部" : undefined} aria-labelledby={onStudio ? undefined : "home-visual-title"}>
+          {onStudio ? <Suspense fallback={<button type="button" className="primary" onClick={onStudio}>打开 AI 传媒总部</button>}>
+            <HomeStudio onOpen={onStudio} />
+          </Suspense> : <>
           <div className="home-visual-copy">
             <p className="home-visual-eyebrow">专注表达，持续创作</p>
             <h2 id="home-visual-title">把想法，<br />变成<span>有影响力的内容。</span></h2>
@@ -567,6 +573,7 @@ export default function WorkbenchHome({ active, onAuthError, onNavigate, onOpenC
           </div>
           <img className="home-creation-sculpture" src="./design/home-creation-sculpture-v2.webp" alt="" width="600" height="500" decoding="async" fetchPriority="high" />
           <HomeCreationMotion active={active} />
+          </>}
           <nav className="home-space-links" aria-label="创作空间快捷入口">
             {spaceLinks.map((link) => (
               <button key={link.destination} type="button" className={`home-space-link home-space-link-${link.destination}`} onClick={() => onNavigate(link.destination)}>

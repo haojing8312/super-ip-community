@@ -150,6 +150,27 @@ export default function App() {
   const [reportIntent, setReportIntent] = useState<{ reportId: string; token: string; userId: string } | null>(null);
   const [creationStartIntent, setCreationStartIntent] = useState<{ token: string; userId: string; planVersion?: number; brief?: string } | null>(null);
   const [creationOpenIntent, setCreationOpenIntent] = useState<{ creationId: string; token: string; userId: string } | null>(null);
+  const [studioEntry, setStudioEntry] = useState<string | null>(null);
+  function openStudio() {
+    if (!user || !gray.visible("acquisition")) return;
+    setLeadOrigin(null);
+    setStudioEntry(user.id);
+    setTab("acquisition");
+  }
+  useEffect(() => {
+    if (tab !== "acquisition") setStudioEntry(null);
+  }, [tab]);
+  useEffect(() => {
+    if (!user || !gray.ready || !gray.visible("acquisition")) return;
+    function routeStudio() {
+      if (window.location.hash !== "#studio") return;
+      window.history.replaceState(window.history.state, "", location.pathname + location.search);
+      openStudio();
+    }
+    routeStudio();
+    window.addEventListener("hashchange", routeStudio);
+    return () => window.removeEventListener("hashchange", routeStudio);
+  }, [user, gray.ready, gray.visible]);
   const [leadOrigin,setLeadOrigin]=useState<{owner:string;platform:string;url:string;account:string;token:string}|null>(null);
   const [radarIntent,setRadarIntent]=useState<string|null>(null);
   const [creationView,setCreationView]=useState<'topics'|'writing'|'radar'>('topics');
@@ -720,13 +741,13 @@ export default function App() {
           </div>
           {alerts}
           {gray.failed && <p role="status">暂时无法读取功能列表，请刷新页面重试。</p>}
-          {tab === "acquisition" && <LeadWorkspace onWrite={brief=>startCreation({brief})} key={user.id} originWork={leadOrigin?.owner===user.id?leadOrigin:null} onNavigate={openUnifiedEntry} onAuthError={fail} />}
+          {tab === "acquisition" && <LeadWorkspace fromHome={studioEntry === user.id} onViewComments={() => setStudioEntry(null)} onWrite={brief=>startCreation({brief})} key={user.id} originWork={leadOrigin?.owner===user.id?leadOrigin:null} onNavigate={openUnifiedEntry} onAuthError={fail} />}
           <CustomerServiceWorkspace key={`customer-${user.id}`} active={tab === "knowledge" || tab === "customer-service"}
             mode={tab === "knowledge" ? "knowledge" : "customer-service"} onAuthError={fail}
             onNativeNavigate={openUnifiedEntry}
             onSettings={() => { setSettingsSection("local"); setTab("settings"); }} />
           {tab === "home" && (
-            <WorkbenchHome key={user.id} active onAuthError={fail} onNavigate={setTab} onOpenCreation={creationId => { setReportIntent(null); setCreationOpenIntent({ creationId, token: crypto.randomUUID(), userId: user.id }); setTab("creation"); }} />
+            <WorkbenchHome key={user.id} active onStudio={gray.visible("acquisition") ? openStudio : undefined} onAuthError={fail} onNavigate={setTab} onOpenCreation={creationId => { setReportIntent(null); setCreationOpenIntent({ creationId, token: crypto.randomUUID(), userId: user.id }); setTab("creation"); }} />
           )}
           <div hidden={tab !== "content"}>
             <ContentCenter onAcquire={item=>{setLeadOrigin({owner:user.id,platform:item.platform,url:item.platform==="xhs"?(item.work_id?"https://www.xiaohongshu.com/explore/"+item.work_id:item.work_url||""):item.work_id&&/^\d+$/.test(item.work_id)?"https://www.douyin.com/video/"+item.work_id:item.work_url||"",account:item.account_id||"",token:crypto.randomUUID()});setTab("acquisition")}} workflowReference={workflowContentIntent?.userId===user.id?workflowContentIntent:null} accountAnalyticsIntent={accountAnalyticsIntent?.userId===user.id?accountAnalyticsIntent:null} onManagePlatformAccounts={()=>openPublishing("accounts")} onNavigateTask={target => void openTask(target)} key={user.id} userId={user.id} active={tab === "content"} onAuthError={fail}

@@ -158,11 +158,15 @@ function download(rows: Lead[]) {
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
 }
 export default function LeadWorkspace({
+  fromHome = false,
+  onViewComments,
   onNavigate,
   onAuthError,
   originWork,
   onWrite,
 }: {
+  fromHome?: boolean;
+  onViewComments?: () => void;
   onWrite: (brief: string) => void;
   originWork: { platform: string; url: string; account: string } | null;
   onNavigate: (entry: AppMenuEntry) => void;
@@ -177,6 +181,12 @@ export default function LeadWorkspace({
     [error, fail] = useState("");
   const [scope, setScope] = useState<{ platform: string; account: string } | null>(null);
   const [radar, setRadar] = useState<"spider" | "overview" | null>(null);
+  useEffect(() => {
+    if (fromHome) {
+      setScope({ platform: "", account: "" });
+      setRadar("overview");
+    }
+  }, [fromHome]);
   const [syncFailed, setSyncFailed] = useState(false);
   const [allSites, setAllSites] = useState(false);
   const [period, setPeriod] = useState(60),
@@ -581,10 +591,12 @@ export default function LeadWorkspace({
               setRadar("spider");
             }}
             onClose={() => {
+              if (fromHome) onNavigate("home");
               setScope(null);
               setRadar(null);
             }}
             onInspect={(row) => {
+              if (fromHome) onViewComments?.();
               setScope(null);
               setRadar(null);
               switchTo("评论判定");
