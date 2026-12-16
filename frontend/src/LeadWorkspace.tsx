@@ -517,7 +517,7 @@ export default function LeadWorkspace({
         </div>
         <div className="ld-row">
           <button disabled={busy} onClick={() => setRadar(true)}>
-            获客雷达
+            运营全景
           </button>
           <select
             aria-label="获客平台"
@@ -561,7 +561,7 @@ export default function LeadWorkspace({
         </div>
       </header>
       {radar && (
-        <Suspense fallback={<span>正在加载获客雷达…</span>}>
+        <Suspense fallback={<span>正在加载运营全景…</span>}>
           <LeadRadar
             rows={data.lead}
             queue={data.queue}

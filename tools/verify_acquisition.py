@@ -109,21 +109,29 @@ def verify():
                 if ("/api/acquisition" in req.url or "/api/task-activity/" in req.url) and req.method!="GET":
                     writes.append(req.method)
             page.on("request",record_write)
-            button("获客雷达").click()
-            radar=page.get_by_role("dialog",name="获客雷达")
+            button("运营全景").click()
+            radar=page.get_by_role("dialog",name="运营全景")
+            radar.wait_for()
+            page.wait_for_function("document.querySelector('.flow-sync')?.textContent.includes('正在同步')===false")
+            shoot("flow-initial")
             radar.get_by_text("实时更新",exact=True).wait_for()
-            radar.get_by_text("暂无评论",exact=False).first.wait_for()
-            assert radar.locator(".op-card").count()==14
-            assert radar.locator(".op-station").count()==12
+            radar.get_by_text("暂无任务记录",exact=True).wait_for()
+            assert radar.locator(".flow-stage").count()==6
+            assert radar.locator(".flow-summary b").all_text_contents()==["0"]*6
+            assert radar.locator(".flow-intent-rows b").all_text_contents()==["0"]*6
             assert not radar.get_by_text("模拟",exact=False).count()
-            assert radar.locator(".op-scores b").all_text_contents()==["0","0","0"]
-            assert not radar.locator(".op-log-list button").count()
+            assert not radar.locator(".flow-rows button").count()
+            assert not radar.locator(".flow-stage.is-active").count()
             radar.get_by_role("button",name="暂停",exact=True).click()
             radar.get_by_text("已暂停显示",exact=True).wait_for()
             radar.get_by_role("button",name="继续",exact=True).click()
             radar.get_by_text("实时更新",exact=True).wait_for()
-            page.wait_for_function("Array.from(document.querySelectorAll('.ops-shell img')).every(img=>img.naturalWidth>0)")
-            shoot("ops-empty")
+            page.wait_for_function("Array.from(document.querySelectorAll('.flow-shell img')).every(img=>img.naturalWidth>0)")
+            def counts():
+                return radar.locator(".flow-intent-rows b").all_text_contents()
+            def summary():
+                return radar.locator(".flow-summary b").all_text_contents()
+            shoot("flow-empty")
             button("关闭").click()
             assert not writes
             page.remove_listener("request",record_write)
@@ -134,18 +142,18 @@ def verify():
             button("导入并判定").click()
             root.get_by_text("已完成", exact=False).first.wait_for()
             page.on("request",record_write)
-            button("获客雷达").click()
+            button("运营全景").click()
             radar.get_by_text("实时更新",exact=True).wait_for()
             radar.get_by_text("全部评论 · 4",exact=False).first.wait_for()
-            assert radar.locator(".op-scores b").all_text_contents()==["2","1","1"]
-            radar.locator(".op-log-list button").first.wait_for()
-            radar.locator(".op-card").last.click()
-            radar.locator(".op-list article").first.wait_for()
-            assert "导入评论" in radar.locator(".op-list").inner_text()
-            button("返回大屏").click()
-            shoot("ops-real")
+            assert counts()==["2","0","0","1","0","1"]
+            radar.locator(".flow-rows button").first.wait_for()
+            radar.locator(".flow-stage").last.click()
+            radar.locator(".flow-details article").first.wait_for()
+            assert "导入评论" in radar.locator(".flow-details").inner_text()
+            button("返回全景").click()
+            shoot("flow-real")
             radar.get_by_role("button",name="查看全部评论",exact=True).click()
-            radar.get_by_text("全部评论 · 4",exact=True).wait_for()
+            radar.locator(".flow-sheet").get_by_text("全部评论 · 4",exact=True).wait_for()
             radar.get_by_text("想了解具体价格",exact=True).wait_for()
             radar.get_by_role("button",name="回到评论判定").first.click()
             radar.wait_for(state="detached")
@@ -260,25 +268,29 @@ def verify():
             root.get_by_label("查看全部平台").check()
             root.get_by_text("小林",exact=True).wait_for()
             page.on("request",record_write)
-            button("获客雷达").click()
+            button("运营全景").click()
             radar.get_by_text("实时更新",exact=True).wait_for()
             radar.get_by_text("全部评论 · 5",exact=False).first.wait_for()
-            assert radar.locator(".op-scores b").all_text_contents()==["3","1","1"]
+            assert counts()==["3","0","0","1","0","1"]
             page.set_viewport_size({"width":1600,"height":900})
-            shoot("ops-wide")
-            radar.get_by_label("雷达平台").select_option("xhs")
+            assert summary()==["2","0","0","0","2","0"],summary()
+            radar.get_by_role("button",name="近 24 小时",exact=True).click()
+            radar.get_by_text("按最后更新时间 · 2 项",exact=True).wait_for()
+            radar.get_by_role("button",name="最近更新",exact=True).click()
+            shoot("flow-wide")
+            radar.get_by_label("评论平台").select_option("xhs")
             radar.get_by_text("全部评论 · 1",exact=False).first.wait_for()
             page.set_viewport_size({"width":1000,"height":680})
-            shoot("ops-xhs")
+            shoot("flow-xhs")
             radar.get_by_role("button",name="查看高意向",exact=True).click()
             radar.get_by_text("求价",exact=True).wait_for()
             assert not radar.get_by_text("想了解具体价格",exact=True).count()
             page.keyboard.press("Escape")
-            radar.get_by_label("雷达平台").select_option("douyin")
+            radar.get_by_label("评论平台").select_option("douyin")
             radar.get_by_text("全部评论 · 4",exact=False).first.wait_for()
-            radar.get_by_label("雷达账号").select_option(profile)
-            radar.get_by_text("暂无评论",exact=False).first.wait_for()
-            radar.get_by_label("雷达账号").select_option(":local")
+            radar.get_by_label("评论账号").select_option(profile)
+            radar.get_by_text("全部评论 · 0",exact=False).first.wait_for()
+            radar.get_by_label("评论账号").select_option(":local")
             radar.get_by_text("全部评论 · 4",exact=False).first.wait_for()
             page.keyboard.press("Escape")
             radar.wait_for(state="detached")
@@ -305,10 +317,10 @@ def verify():
             from superip.community_runtime.leads import Action, Source
             from uuid import uuid4
             page.locator(".sidebar").get_by_text("智能获客", exact=True).click()
-            button("获客雷达").click()
+            button("运营全景").click()
             radar.get_by_text("实时更新",exact=True).wait_for()
-            radar.get_by_label("雷达平台").select_option("")
-            radar.get_by_label("雷达账号").select_option("")
+            radar.get_by_label("评论平台").select_option("")
+            radar.get_by_label("评论账号").select_option("")
             radar.get_by_text("全部评论 · 5",exact=False).first.wait_for()
             page.on("request",record_write)
             from unittest.mock import patch
@@ -322,9 +334,9 @@ def verify():
                 try:
                     service.act(owner, Action(op="start",request=uuid4().hex,
                         config=Source(platform="xhs", mode="manual", lines="本地验收|上海|私有化部署怎么报价")))
-                    radar.get_by_role("button", name="智能获客 · 执行中",exact=True).wait_for(timeout=35000)
-                    assert radar.locator(".op-wall strong").inner_text()=="6 件"
-                    shoot("ops-running")
+                    radar.get_by_role("button", name="智能获客 · 执行中 1",exact=True).wait_for(timeout=35000)
+                    assert summary()==["3","1","0","0","2","0"],summary()
+                    shoot("flow-running")
                     button("暂停").click()
                     radar.get_by_text("已暂停显示",exact=True).wait_for()
                 finally:
@@ -335,9 +347,10 @@ def verify():
             assert radar.get_by_text("全部评论 · 5",exact=False).count()
             button("继续").click()
             radar.get_by_text("全部评论 · 6",exact=False).first.wait_for()
-            assert radar.locator(".op-scores b").all_text_contents()==["4","1","1"]
-            radar.get_by_role("button",name="智能获客 · 空闲",exact=True).wait_for()
-            shoot("ops-updated")
+            assert counts()==["4","0","0","1","0","1"]
+            radar.get_by_role("button",name="智能获客 · 已记录 3",exact=True).wait_for()
+            assert summary()==["3","0","0","0","3","0"],summary()
+            shoot("flow-updated")
             assert not writes and not (errors or failed or external),(writes,errors,failed,external)
             print("Lead workspace check passed")
             browser.close()

@@ -1,196 +1,188 @@
-// Each work item belongs to exactly one station.
-export const roles = [
-  ["CHIEF", "流程调度", "#f1edff"],
-  ["SCOUT", "对标选题", "#46ecae"],
-  ["SCRIPT", "脚本策划", "#b695ff"],
-  ["COPY", "文案创作", "#ff687e"],
-  ["DESIGN", "视觉设计", "#ff79c0"],
-  ["VOICE", "声音制作", "#6c99ff"],
-  ["AVATAR", "数字人", "#50e5f4"],
-  ["PROOF", "文案审核", "#ffb151"],
-  ["TRANS", "语音识别", "#ffe365"],
-  ["CUT", "视频剪辑", "#ff896d"],
-  ["POST", "内容发布", "#c7ef57"],
-  ["CARE", "跟进队列", "#65e8c4"],
-  ["VAULT", "素材导入", "#c0beff"],
-  ["CRAWLER", "智能获客", "#56efe9"],
-].map(([key, name, color], index) => ({ key, name, color, index }));
-export const bins = [
-  { name: "高意向", color: "#5ff0c3", values: ["高意向"] },
-  { name: "中低 · 待判", color: "#ff68ac", values: ["中意向", "低意向", "待判断"] },
-  { name: "互动 · 无关", color: "#ffda62", values: ["普通互动", "无关"] },
+// Canonical source/operation codes come from the owner's task journal.
+// No status, phase or time is inferred from display strings.
+export const stages = [
+  {
+    id: "plan",
+    label: "选题与素材",
+    note: "对标学习、选题与素材导入",
+    hue: "#67ebbb",
+    codes: ["learning", "brain", "topics", "downloads", "handoffs", "transcription", "preparation_speech"],
+  },
+  {
+    id: "write",
+    label: "文案创作",
+    note: "脚本、正文和文案检查",
+    hue: "#51e5e6",
+    codes: ["writing", "scripts", "creation_writing", "creations", "marketing", "reviews", "projects"],
+  },
+  {
+    id: "media",
+    label: "音画生成",
+    note: "配音、形象、图片和视频",
+    hue: "#71b4ff",
+    codes: [
+      "narration",
+      "voices",
+      "voice_clone",
+      "tts",
+      "audio_generate",
+      "avatar",
+      "photo_avatar",
+      "economy_avatar",
+      "lip_sync",
+      "scenes",
+      "image_generate",
+      "video_generate",
+      "replica",
+      "media",
+      "cloud",
+    ],
+  },
+  {
+    id: "cut",
+    label: "剪辑包装",
+    note: "剪辑、字幕和封面",
+    hue: "#b399ff",
+    codes: ["editing", "edit", "captions", "cover", "covers"],
+  },
+  {
+    id: "post",
+    label: "内容发布",
+    note: "发布准备、平台提交和手工发布",
+    hue: "#ff9ba7",
+    codes: ["content_prepare", "metadata", "preparation", "publish", "publishing", "manual_publishing"],
+  },
+  {
+    id: "lead",
+    label: "智能获客",
+    note: "评论采集、意向分析与批次跟进",
+    hue: "#ffca70",
+    codes: ["acquisition"],
+  },
+];
+const mapping = new Map(stages.flatMap((s) => s.codes.map((code) => [code, s.id])));
+export const states = [
+  {
+    id: "active",
+    label: "执行中",
+    color: "#60e9c3",
+    icon: "pulse",
+    codes: ["running", "processing", "uploading", "submitting", "stopping", "creating_flow"],
+  },
+  {
+    id: "waiting",
+    label: "等待中",
+    color: "#8bbfff",
+    icon: "hourglass",
+    codes: ["queued", "scheduled", "submitted", "accepted", "awaiting_workbuddy", "pending"],
+  },
+  {
+    id: "attention",
+    label: "需处理",
+    color: "#fabb78",
+    icon: "warning-circle",
+    codes: [
+      "failed",
+      "attention",
+      "input_changed",
+      "partial",
+      "reconciliation_required",
+      "interrupted",
+      "blocked",
+      "paused_auth",
+      "paused",
+      "waiting_confirmation",
+      "needs_user_action",
+      "stale",
+      "reviewing",
+      "approved",
+    ],
+  },
+  {
+    id: "complete",
+    label: "已完成",
+    color: "#c4b2ff",
+    icon: "check-circle",
+    codes: ["completed", "succeeded", "ready", "published"],
+  },
+  { id: "other", label: "其他状态", color: "#a4b4c4", icon: "minus-circle", codes: [] },
 ];
 export const channels = { douyin: "抖音", xhs: "小红书" };
-const sourceRole = {
-  acquisition: 13,
-  learning: 1,
-  writing: 2,
-  creation_writing: 3,
-  scenes: 4,
-  covers: 4,
-  voices: 5,
-  reviews: 7,
-  transcription: 8,
-  preparation_speech: 8,
-  editing: 9,
-  publishing: 10,
-  manual_publishing: 10,
-  preparation: 10,
-  content_prepare: 10,
-  downloads: 12,
-  replica: 9,
-  media: 12,
-  handoffs: 12,
+export const intentNames = ["高意向", "中意向", "低意向", "待判断", "普通互动", "无关"];
+export const intentColors = ["#64e1ba", "#52c2d6", "#85aef6", "#f3be78", "#b3a2e0", "#69778c"];
+export const followNames = ["待跟进", "已联系", "成交", "未成交"];
+export const timeMs = (raw) => {
+  const t = Date.parse(raw);
+  return Number.isFinite(t) ? t : null;
 };
-const stageRole = [
-  [/审稿|文案检查|校对/, 7],
-  [/转写|识别|提取参考文案/, 8],
-  [/声音|配音|旁白/, 5],
-  [/剪辑|字幕|混剪/, 9],
-  [/发布|分发/, 10],
-  [/数字人|口型|视频生成|形象驱动/, 6],
-  [/图片|场景|封面|图像/, 4],
-  [/对标|选题/, 1],
-  [/脚本|口播稿/, 2],
-  [/文案|写稿|正文|标题/, 3],
-  [/素材|导入|下载/, 12],
-];
-function roleOf(t) {
-  const source = t.target.source;
-  if (source === "acquisition") return 13;
-  const stage = t.execution?.stages?.find((s) => s.id === t.execution.current_stage)?.label;
-  const label = stage || (t.status.includes(" · ") ? t.status.split(" · ")[0] : t.kind);
-  return stageRole.find(([pattern]) => pattern.test(label))?.[1] ?? sourceRole[source] ?? 0;
+const pad = (n) => String(n).padStart(2, "0");
+export function clock(t, withSeconds = true) {
+  if (t == null) return "时间未记录";
+  const date = new Date(t);
+  return [date.getHours(), date.getMinutes(), ...(withSeconds ? [date.getSeconds()] : [])].map(pad).join(":");
 }
-export const instant = (value) => Date.parse(value) || 0;
-export function clock(ms, seconds = true) {
-  if (!ms) return "—";
-  const d = new Date(ms);
-  return [d.getHours(), d.getMinutes(), ...(seconds ? [d.getSeconds()] : [])]
-    .map((v) => String(v).padStart(2, "0"))
-    .join(":");
+export function dateTime(t) {
+  if (t == null) return "时间未记录";
+  const date = new Date(t);
+  return pad(date.getMonth() + 1) + "/" + pad(date.getDate()) + "  " + clock(t, false);
 }
-export const dayOf = (ms) => (ms ? new Date(ms).toLocaleDateString("zh-CN") : "");
-export function normalizedTasks(history, queue) {
-  const work = history.map((t) => {
-    const at = instant(t.updated_at) || instant(t.created_at);
-    const status = t.status;
-    const waiting = /等待开始|等待定时|已排期|等待外部/.test(status);
-    const state =
-      t.state === "running"
-        ? waiting
-          ? "queued"
-          : "active"
-        : t.requires_attention || t.state === "attention"
-          ? "attention"
-          : /已取消|已跳过/.test(status)
-            ? "cancelled"
-            : "done";
-    return {
-      key: t.key,
-      number: t.task_number,
-      role: roleOf(t),
-      title: t.title || t.kind,
-      status,
-      state,
-      at,
-      created: instant(t.created_at),
-      kind: t.kind,
-      attempts: t.attempt_count,
-    };
-  });
-  for (const q of queue) {
-    const actual = q.status;
-    const state =
-      { 执行中: "active", 待处理: "queued", 待核对: "attention", 已完成: "done", 已跳过: "cancelled" }[
-        actual
-      ] || "attention";
-    work.push({
-      key: "queue:" + q.id,
-      number: q.id,
-      role: 11,
-      title: [channels[q.platform], q.channel].filter(Boolean).join(" · "),
-      status: actual,
-      state,
-      at: instant(q.updated_at) || instant(q.created_at),
-      created: instant(q.created_at),
-      kind: "跟进待办",
-    });
-  }
-  return work.sort((a, b) => b.at - a.at || a.key.localeCompare(b.key));
-}
-export const flags = {
-  active: "执行中",
-  queued: "等待中",
-  attention: "待处理",
-  done: "已完成",
-  cancelled: "已结束",
-  idle: "空闲",
-};
-export function groupTasks(work) {
-  return roles.map((role) => {
-    const items = work.filter((t) => t.role === role.index);
-    const running = items.filter((t) => t.state === "active");
-    const waiting = items.filter((t) => t.state === "queued");
-    const blocked = items.filter((t) => t.state === "attention");
-    const focus = running[0] || blocked[0] || waiting[0] || items[0];
-    return {
-      ...role,
-      items,
-      focus,
-      active: running.length,
-      waiting: waiting.length,
-      attention: blocked.length,
-      state: running.length ? "active" : blocked.length ? "attention" : waiting.length ? "queued" : "idle",
-      complete: items.filter((t) => t.state === "done").length,
-    };
-  });
-}
-export function comments(input, platform, account) {
-  const filtered = input.filter(
-    (x) =>
-      (!platform || platform === x.platform) &&
-      (!account || (account === ":local" ? !x.binding : x.binding === account)),
-  );
-  const groups = bins.map((b) => ({ ...b, items: [] }));
-  const rows = filtered
-    .map((item) => {
-      const kind = bins.findIndex((b) => b.values.includes(item.intent));
-      return { item, at: instant(item.created_at), type: kind < 0 ? 1 : kind };
+export function taskSnapshot(items) {
+  const ordered = items
+    .map((row) => {
+      const stage = mapping.get(row.operation) ?? mapping.get(row.source) ?? "other";
+      const status = states.find((s) => s.codes.includes(row.code)) ?? states.at(-1);
+      return { ...row, stage, statusId: status.id, at: timeMs(row.updated) ?? timeMs(row.created) };
     })
-    .sort((a, b) => b.at - a.at || a.item.id.localeCompare(b.item.id));
-  for (const r of rows) groups[r.type].items.push(r);
-  return {
-    rows,
-    groups,
-    byPlatform: Object.fromEntries(
-      Object.keys(channels).map((k) => [k, rows.filter((x) => x.item.platform === k).length]),
-    ),
-  };
+    .sort((a, b) => (b.at ?? 0) - (a.at ?? 0) || a.key.localeCompare(b.key));
+  const groups = stages.map((s) => {
+    const records = ordered.filter((t) => t.stage === s.id);
+    const active = records.filter((t) => t.statusId === "active");
+    const attention = records.filter((t) => t.statusId === "attention");
+    const waiting = records.filter((t) => t.statusId === "waiting");
+    const primary = active[0] || attention[0] || waiting[0] || records[0];
+    return {
+      ...s,
+      records,
+      primary,
+      active: active.length,
+      attention: attention.length,
+      waiting: waiting.length,
+    };
+  });
+  const filters = states.map((s) => ({ ...s, records: ordered.filter((r) => r.statusId === s.id) }));
+  return { ordered, groups, filters, other: ordered.filter((r) => r.stage === "other") };
 }
-export function buckets(rows, now, size = 24) {
+export function trend(rows, now) {
   const hour = 3600000;
-  const base = Math.floor(now / hour) * hour - (size - 1) * hour;
-  const series = Array.from({ length: size }, (_, i) => ({
-    at: base + i * hour,
-    total: 0,
-    counts: Array(roles.length).fill(0),
-  }));
+  const start = Math.floor(now / hour) * hour - 23 * hour;
+  const bars = Array.from({ length: 24 }, (_, i) => ({ time: start + i * hour, items: [] }));
   for (const r of rows) {
-    const bin = series[Math.floor((r.at - base) / hour)];
-    if (!bin || r.at > now) continue;
-    bin.total++;
-    bin.counts[r.role]++;
+    if (r.at == null || r.at > now || r.at < start) continue;
+    bars[Math.floor((r.at - start) / hour)].items.push(r);
   }
-  return series;
+  return bars;
 }
-export function newest(items) {
-  return items.map((r) => r.at).reduce((a, b) => Math.max(a, b), 0);
-}
-export function excerpt(raw) {
-  const text = (raw || "").replace(/\s+/gu, " ").trim();
-  const phrase = text.match(
-    /报价|价格|费用|收费|多少钱|预约|安装|上门|远程|报名|部署|体验|教程|试用|咨询|购买|合作|套餐|到店|培训|课程|推荐|联系|怎么买|求价|地址|[a-zA-Z]{2,4}/iu,
-  )?.[0];
-  return phrase || Array.from(text).slice(0, 4).join("") || "—";
+export function customerSnapshot(rows, queue, platform, account) {
+  const matches = (r) =>
+    (!platform || platform === r.platform) &&
+    (!account || (account === ":local" ? !r.binding : r.binding === account));
+  const comments = rows
+    .filter(matches)
+    .sort((a, b) => (timeMs(b.created_at) ?? 0) - (timeMs(a.created_at) ?? 0));
+  const intents = intentNames.map((name, i) => ({
+    name,
+    tone: intentColors[i],
+    rows: comments.filter((c) => c.intent === name),
+  }));
+  const follow = followNames.map((name) => ({ name, rows: comments.filter((c) => c.stage === name) }));
+  const actions = queue
+    .filter(matches)
+    .map((q) => ({
+      id: q.id,
+      channel: q.channel,
+      status: q.status,
+      platform: q.platform,
+      at: timeMs(q.updated_at) ?? timeMs(q.created_at),
+    }));
+  return { comments, intents, follow, actions };
 }

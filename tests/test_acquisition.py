@@ -234,3 +234,50 @@ def test_sources_and_filters_do_not_mix(desk):
     assert (
         c.post(URL, headers=HEAD, json=dict(op="reference", id=state()["lead"][0]["id"])).status_code == 422
     )
+
+
+def test_overview_complete_owner_projection(desk):
+    import json
+
+    app, client, state, post = desk
+    path = URL + "/overview"
+    assert client.get(path).status_code == 403
+    assert client.get(path, headers={**HEAD, "x-superip-agent": "external"}).status_code in (401, 403)
+    assert client.get(path, headers=HEAD).json() == {"items": []}
+    entries = []
+    for i in range(106):
+        row = dict(id=str(i), title="导入评论", kind="acquisition",
+                   status="cancelled" if i == 3 else "succeeded",
+                   created_at="2026-11-17T11:12:13Z", updated_at="2026-11-17T11:13:12Z",
+                   prompt="private-text", config={"lines": "private-text"})
+        entries.append((row["id"], "local-creator" if i != 5 else "other-creator", json.dumps(row)))
+    with app.state.store.transaction() as db:
+        db.executemany("INSERT INTO lead_runs(id,owner,value) VALUES(?,?,?)",entries)
+    response = client.get(path, headers=HEAD)
+    assert response.status_code == 200 and "private-text" not in response.text
+    result = response.json()["items"]
+    assert len(result) == 105 and all(r["source"] == "acquisition" for r in result)
+    assert all(r["key"] != "acquisition:5" for r in result)
+    assert sum(r["code"]=="succeeded" for r in result)==104
+    assert sum(r["code"]=="cancelled" for r in result)==1
+    old = list_history(app.state.store, "local-creator", limit=11)
+    assert len(old["items"])==11 and old["next_cursor"]
+    assert all("status_code" not in r and "operation_code" not in r for r in old["items"])
+
+
+def test_overview_deduplicates_only_exact_execution():
+    from superip.task_history import _overview_records
+
+    def record(src, key, run_id):
+        return dict(key=key,task_number=key,target=dict(source=src),operation_code="unknown",
+                    status_code="draft", status="配音 · 进行中",kind="制作",title="同名项目",
+                    execution=dict(id=run_id, status="running", current_stage="narration",
+                                   updated_at="2026-12-01T13:04:00Z"))
+    project = record("projects","project1","r1")
+    run = record("orchestration","run1","r1")
+    previous = record("orchestration","run0","r0")
+    for rows in ([project,run,previous],[previous,run,project]):
+        result = _overview_records(rows)
+        assert {x["key"] for x in result}=={"project1","run0"}
+        assert all(x["operation"]=="narration" and x["code"]=="running" for x in result)
+        assert all(x["updated"]=="2026-12-01T13:04:00Z" for x in result)

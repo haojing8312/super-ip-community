@@ -264,7 +264,7 @@ def _read(db, user, source, identifier):
     return json.loads(row[0]) if row else None
 
 
-def _summary(value, related=()):
+def _summary(value, related=(), *, include_codes=False):
     def chronology(row):
         return (row.get("created_at") or row.get("createdAt") or "", row.get("_ordinal", 0), row["key"])
     latest_by_step = {}
@@ -291,7 +291,10 @@ def _summary(value, related=()):
     if any(row.get("billing_status") in {"awaiting_funds", "awaiting_confirmation"} for row in (related or [selected])):
         label += " · 积分待处理"
         raw_status = "attention"
-    return {"key": value["key"], "task_number": value.get("business_number") or value["id"], "target": {"source": value["source"], "id": value["id"]},
+    codes = {}
+    if include_codes:
+        codes = {"status_code": raw_status, "operation_code": selected.get("kind") or selected.get("operation") or selected["source"]}
+    return {**codes, "key": value["key"], "task_number": value.get("business_number") or value["id"], "target": {"source": value["source"], "id": value["id"]},
             "title": value.get("title") or NAMES.get(kind, "生成任务"), "kind": NAMES.get(kind, "生成任务"),
             "status": label, "state": state(raw_status), "created_at": timing(value)["created_at"],
             "updated_at": selected.get("updated_at") or selected.get("finished_at") or selected.get("created_at"),
@@ -304,12 +307,11 @@ def _sort_key(value):
     return (stamp.timestamp() if stamp else 0, value["key"])
 
 
-def list_history(store, user, *, limit=40, before=None, query="", filter_state="all", kind="", model="", since="", until=""):
-    from .task_filters import matches, searchable, validate
-    validate(kind, since, until)
+def _history_snapshot(store, user, *, include_codes=False):
+    """Apply the exact task-center grouping and workflow state for this owner."""
     with store.transaction() as db:
         records, children, refs, aliases, hidden = _catalog(db, user)
-        items = [_summary(v, [records[k] for k in children.get(k, [])]) for k, v in records.items() if k not in hidden]
+        items = [_summary(v, [records[k] for k in children.get(k, [])], include_codes=include_codes) for k, v in records.items() if k not in hidden]
         from .workflow_execution import current_execution, execution_summary, manual_selection
         for item in items:
             record = records[item["key"]]
@@ -330,6 +332,40 @@ def list_history(store, user, *, limit=40, before=None, query="", filter_state="
                 item["status"] = f"{label} · {('等待定时开始' if execution.get('start_schedule') and execution['status']=='scheduled' else STATUS.get(execution['status'], '需要处理'))}"
             else:
                 item["requires_attention"] = item.get("requires_attention", False)
+    return records, children, refs, items
+
+
+def _overview_records(items):
+    # A project and its current production run may share an execution ID.
+    # Collapse only this explicit relationship, never by title or account label.
+    unique = {}
+    for row in items:
+        execution = row.get("execution") or {}
+        run_id = execution.get("id")
+        identity = ("run", run_id) if run_id else ("item", row["key"])
+        if identity in unique and row["target"]["source"] != "projects":
+            continue
+        unique[identity] = {
+            "key": row["key"], "number": row["task_number"], "source": row["target"]["source"],
+            "operation": execution.get("current_stage") or row["operation_code"],
+            "code": execution.get("status") or row["status_code"],
+            "title": row["title"], "kind": row["kind"], "status": row["status"],
+            "created": row.get("created_at"),
+            "updated": execution.get("updated_at") or row.get("updated_at"),
+        }
+    return list(unique.values())
+
+
+def task_overview(store, user):
+    """One consistent snapshot, including inactive records beyond the first page."""
+    _, _, _, items = _history_snapshot(store, user, include_codes=True)
+    return {"items": _overview_records(items)}
+
+
+def list_history(store, user, *, limit=40, before=None, query="", filter_state="all", kind="", model="", since="", until=""):
+    from .task_filters import matches, searchable, validate
+    validate(kind, since, until)
+    records, children, refs, items = _history_snapshot(store, user)
     running_count = sum(row["state"] == "running" for row in items)
     attention_count = len({(row.get("execution") or {}).get("id") or row["key"] for row in items if row["requires_attention"]})
     attention_seen = set()

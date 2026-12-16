@@ -1190,6 +1190,11 @@ def register_leads(app, authenticated, error):
             raise error(403, "local_only", "请在工作台内操作。")
         return str(auth["user"]["id"])
 
+    @app.get("/api/acquisition/overview")
+    def overview(request: Request, auth=Depends(authenticated)):
+        from ..task_history import task_overview
+        return task_overview(app.state.store, owner(request, auth))
+
     @app.get("/api/acquisition/feedback")
     def feedback(request: Request, auth=Depends(authenticated)):
         user = owner(request, auth)
