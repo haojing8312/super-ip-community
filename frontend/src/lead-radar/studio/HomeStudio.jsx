@@ -1,10 +1,13 @@
-import { useEffect, useRef, useMemo } from "react";
+import { useEffect, useRef, useMemo, useState } from "react";
 import useJournal from "../useJournal";
 import { taskSnapshot } from "../records";
 import { records } from "../weaver/records";
 import { drawRadar, loadSpider, web } from "./radar";
 import { crew, roster } from "./model";
+import RoomLife from "./RoomLife";
 import "./home-studio.css";
+
+const idleRooms = [false, false, false, false];
 
 // Keep customer text and account details off the landing page. Only the expanded view reads comments.
 function Patrol() {
@@ -57,6 +60,13 @@ function Patrol() {
   return <canvas ref={ref} width="800" height="520" aria-hidden="true" />;
 }
 export default function HomeStudio({ onOpen }) {
+  const [reduce, setReduce] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduce(motion.matches);
+    motion.addEventListener("change", sync);
+    return () => motion.removeEventListener("change", sync);
+  }, []);
   const journal = useJournal();
   const tasks = useMemo(() => taskSnapshot(journal.items), [journal.items]);
   const roles = useMemo(() => roster(tasks.ordered), [tasks]);
@@ -87,6 +97,9 @@ export default function HomeStudio({ onOpen }) {
           ))}
         </span>
         <span className="home-hq-sign">AI 传媒工作室</span>
+        <span className="home-hq-set" aria-hidden="true">
+          <RoomLife busy={idleRooms} frozen={reduce} />
+        </span>
         <Patrol />
         <span className="home-hq-radar">获客雷达</span>
       </span>

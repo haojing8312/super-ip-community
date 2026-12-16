@@ -108,7 +108,25 @@
 .home-hq-crew .on {
   filter: drop-shadow(0 0 5px #6dffde);
 }
-.home-hq-scene canvas {
+/* Preserve the same 38% crop as the background at every thumbnail width. */
+.home-hq-set {
+  position: absolute;
+  top: 38%;
+  transform: translateY(-38%);
+  width: 100%;
+  aspect-ratio: 1672/941;
+  left: 0;
+  pointer-events: none;
+}
+.home-hq-set canvas.hq-room-life {
+  position: absolute;
+  top: calc(250 / 941 * 100%);
+  left: 0;
+  width: calc(820 / 1672 * 100%);
+  height: calc(480 / 941 * 100%);
+  pointer-events: none;
+}
+.home-hq-scene > canvas {
   position: absolute;
   width: 48%;
   height: auto;

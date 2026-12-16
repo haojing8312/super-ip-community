@@ -1,0 +1,8 @@
+.hq-scene .hq-scenery canvas.hq-room-life {
+  position: absolute;
+  pointer-events: none;
+  top: calc(250 / 941 * 100%);
+  left: 0;
+  width: calc(820 / 1672 * 100%);
+  height: calc(480 / 941 * 100%);
+}

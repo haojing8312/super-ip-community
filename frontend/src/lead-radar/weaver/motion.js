@@ -168,7 +168,7 @@ function bone(c, img, j, p, q, width) {
 function point(x, y) {
   return { x, y };
 }
-function leg(c, img, root, foot, bend, sign, gait, w) {
+export function leg(c, img, root, foot, bend, sign, gait, w) {
   const d = Math.max(1, Math.hypot(foot.x - root.x, foot.y - root.y));
   const dx = (foot.x - root.x) / d,
     dy = (foot.y - root.y) / d;

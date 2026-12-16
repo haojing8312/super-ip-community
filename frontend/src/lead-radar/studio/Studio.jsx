@@ -16,7 +16,9 @@ import {
   dwell,
 } from "./model.js";
 import { drawRadar, web, loadSpider } from "./radar.js";
+import RoomLife from "./RoomLife";
 import "./studio.css";
+import "./crew-motion.css";
 
 function Art({ index }) {
   return (
@@ -174,6 +176,14 @@ export default function Studio({
 }) {
   const [director, direct] = useState(false);
   const [playing, play] = useState(() => !matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    const pauseOnReduce = () => {
+      if (preference.matches) play(false);
+    };
+    preference.addEventListener("change", pauseOnReduce);
+    return () => preference.removeEventListener("change", pauseOnReduce);
+  }, []);
   const [replay, review] = useState(null);
   const [second, seek] = useState(0);
   const elapsed = useRef(0);
@@ -188,6 +198,9 @@ export default function Studio({
   const task = replay ? current : running.length ? running[Math.floor(second / 5) % running.length] : null;
   const selected = task ? owner(task) : undefined;
   const selectedRoom = focusFor(selected);
+  const roomBusy = rooms.map(([, ids], i) =>
+    replay ? selectedRoom === i : !failed && ids.some((id) => rosterNow[id].active > 0),
+  );
   const focus = director ? (selectedRoom < 0 ? 5 : selectedRoom) : -1;
   function shortcut(name, filter) {
     const [entry, label] = destinations[name];
@@ -289,14 +302,9 @@ export default function Studio({
               style={{ transformOrigin: positions[focus] }}
             >
               <div className="hq-sign">▷　AI 传媒工作室</div>
-              <i className="hq-steam" aria-hidden="true" />
-              <i className="hq-eyes artist" aria-hidden="true" />
-              <i className="hq-eyes singer" aria-hidden="true" />
-              <i className="hq-eyes camera" aria-hidden="true" />
+              <RoomLife busy={roomBusy} frozen={!playing || covered} />
               {rooms.map(([name, ids, x, y], i) => {
-                const busy = replay
-                  ? focusFor(selected) === i
-                  : !failed && ids.some((id) => rosterNow[id].active);
+                const busy = roomBusy[i];
                 return (
                   <div key={name} className={"hq-desk desk-" + i + (busy ? " busy" : "")}>
                     <button
@@ -307,14 +315,6 @@ export default function Studio({
                       {busy && <i />}
                       {name}
                     </button>
-                    {busy && (
-                      <div className="hq-effect">
-                        {i === 1 &&
-                          Array.from({ length: 9 }, (_, j) => (
-                            <i key={j} style={{ animationDelay: -j * 0.27 + "s" }} />
-                          ))}
-                      </div>
-                    )}
                   </div>
                 );
               })}
@@ -371,6 +371,11 @@ export default function Studio({
             {playing ? "Ⅱ" : "▶"}
           </button>
         </footer>
+        <div className="hq-atmosphere" aria-hidden="true">
+          <i className="hq-halo" />
+          <i className="hq-caustics" />
+          <i className="hq-rail-light" />
+        </div>
       </div>
     </div>
   );

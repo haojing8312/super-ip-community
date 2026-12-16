@@ -1,0 +1,209 @@
+@property --hq-ambient-phase {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+.hq-atmosphere {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.hq-halo {
+  position: absolute;
+  left: 74.16%;
+  top: 73.43%;
+  width: 0;
+  height: 0;
+}
+
+.hq-halo::before,
+.hq-halo::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  border-radius: 50%;
+  transform: translate(15.61cqw, 0);
+  transform: translate(
+    calc(15.61cqw * cos(var(--hq-ambient-phase))),
+    calc(1.555cqw * sin(var(--hq-ambient-phase)))
+  );
+  will-change: transform, opacity;
+  animation:
+    hq-ambient-orbit 11s linear infinite,
+    hq-ambient-twinkle 2.8s ease-in-out infinite;
+}
+
+.hq-halo::before {
+  width: 2.6cqw;
+  height: 2.6cqw;
+  margin: -1.3cqw 0 0 -1.3cqw;
+  background: radial-gradient(
+    circle,
+    rgba(228, 255, 251, 0.98) 0%,
+    rgba(94, 240, 213, 0.86) 20%,
+    rgba(28, 190, 166, 0.32) 52%,
+    transparent 74%
+  );
+  box-shadow: 0 0 2.4cqw 0.35cqw rgba(58, 225, 198, 0.3);
+}
+
+.hq-halo::after {
+  width: 1.15cqw;
+  height: 1.15cqw;
+  margin: -0.575cqw 0 0 -0.575cqw;
+  background: radial-gradient(
+    circle,
+    rgba(205, 255, 246, 0.95),
+    rgba(70, 230, 205, 0.62) 42%,
+    transparent 70%
+  );
+  box-shadow: 0 0 1.3cqw 0.15cqw rgba(70, 225, 200, 0.25);
+  animation-duration: 8.3s, 2.1s;
+  animation-delay:
+    -4.1s,
+    -0.8s;
+}
+
+@keyframes hq-ambient-orbit {
+  to {
+    --hq-ambient-phase: 360deg;
+  }
+}
+@keyframes hq-ambient-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes hq-ambient-rise {
+  0% {
+    transform: translateY(1.5cqw);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.95;
+  }
+  75% {
+    opacity: 0.65;
+  }
+  100% {
+    transform: translateY(-11cqw);
+    opacity: 0;
+  }
+}
+@keyframes hq-ambient-sweep {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.9;
+  }
+  82% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(350%);
+    opacity: 0;
+  }
+}
+
+.hq-caustics {
+  position: absolute;
+  left: 57%;
+  top: 49%;
+  width: 30%;
+  height: 27%;
+  background:
+    radial-gradient(circle 0.3cqw at 18% 80%, rgba(185, 255, 242, 0.85), transparent 70%),
+    radial-gradient(circle 0.22cqw at 36% 64%, rgba(135, 245, 226, 0.7), transparent 70%),
+    radial-gradient(circle 0.26cqw at 54% 86%, rgba(195, 255, 246, 0.8), transparent 70%),
+    radial-gradient(circle 0.2cqw at 70% 68%, rgba(140, 240, 220, 0.65), transparent 70%),
+    radial-gradient(circle 0.24cqw at 85% 82%, rgba(172, 250, 236, 0.72), transparent 70%);
+  animation: hq-ambient-twinkle 6s ease-in-out infinite;
+  will-change: opacity;
+}
+
+.hq-caustics::before,
+.hq-caustics::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle 0.24cqw at 26% 74%, rgba(160, 250, 235, 0.7), transparent 70%),
+    radial-gradient(circle 0.18cqw at 48% 58%, rgba(120, 235, 215, 0.6), transparent 70%),
+    radial-gradient(circle 0.26cqw at 63% 88%, rgba(190, 255, 244, 0.75), transparent 70%),
+    radial-gradient(circle 0.2cqw at 78% 70%, rgba(145, 242, 222, 0.65), transparent 70%);
+  animation: hq-ambient-rise 11s ease-out infinite;
+  will-change: transform, opacity;
+}
+.hq-caustics::before {
+  animation-duration: 10s;
+  animation-delay: -3.5s;
+}
+.hq-caustics::after {
+  animation-duration: 13s;
+  animation-delay: -5s;
+}
+
+.hq-rail-light {
+  mask-image: linear-gradient(90deg, transparent, #000 21%, #000 79%, transparent);
+  position: absolute;
+  left: 29.3%;
+  top: 0;
+  width: 25%;
+  height: 5.85%;
+  overflow: hidden;
+}
+.hq-rail-light::before,
+.hq-rail-light::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -40%;
+  width: 40%;
+  height: 100%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(205, 255, 247, 0.6),
+    rgba(115, 230, 214, 0.2) 45%,
+    transparent 75%
+  );
+  animation: hq-ambient-sweep 6s ease-in-out infinite;
+  animation-delay: -2s;
+  will-change: transform, opacity;
+}
+.hq-rail-light::after {
+  height: 26%;
+  top: 26%;
+  background: linear-gradient(90deg, transparent, rgba(225, 255, 250, 0.55), transparent);
+  filter: blur(0.25cqw);
+  animation-delay: -2.35s;
+  opacity: 0.7;
+}
+
+.hq-paused .hq-atmosphere *,
+.hq-paused .hq-atmosphere *::before,
+.hq-paused .hq-atmosphere *::after {
+  animation-play-state: paused !important;
+}
+
+.hq-atmosphere *,
+.hq-atmosphere *::before,
+.hq-atmosphere *::after {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hq-atmosphere {
+    display: none;
+  }
+}

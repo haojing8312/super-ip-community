@@ -1,0 +1,102 @@
+.hq-crew .hq-art {
+  position: relative;
+  overflow: hidden;
+  transform-origin: 50% 86%;
+
+  animation: hq-crew-wave 4.4s ease-in-out var(--delay, 0s) infinite;
+}
+
+.hq-crew .hq-art::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  mask-image: radial-gradient(ellipse 46% 42% at 50% 54%, #000 55%, transparent 100%);
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.6), transparent) -60% 0 / 35% 100% no-repeat;
+  opacity: 0;
+  pointer-events: none;
+  background-position: -60% 0;
+  animation: hq-crew-shine 7.3s linear var(--delay, 0s) infinite;
+}
+
+.hq-board:not(.hq-paused) .hq-crew button:hover .hq-art {
+  animation: hq-crew-bounce 1.05s cubic-bezier(0.34, 1.56, 0.64, 1) var(--delay, 0s) infinite;
+  filter: drop-shadow(0 0 0.5cqw rgba(81, 255, 233, 0.5));
+}
+
+.hq-crew button.busy .hq-art {
+  animation: hq-crew-busy 1.3s ease-in-out var(--delay, 0s) infinite;
+  filter: drop-shadow(0 0 0.55cqw #51ffe9);
+}
+
+@keyframes hq-crew-wave {
+  0%,
+  100% {
+    transform: perspective(620px) translateY(0) rotateY(0) rotateZ(0) scale(1);
+  }
+  16% {
+    transform: perspective(620px) translateY(-4%) rotateY(9deg) rotateZ(-4deg) scale(1.03);
+  }
+  34% {
+    transform: perspective(620px) translateY(0) rotateY(0) rotateZ(0) scale(1);
+  }
+  52% {
+    transform: perspective(620px) translateY(-3%) rotateY(-9deg) rotateZ(4deg) scale(1.02);
+  }
+  70% {
+    transform: perspective(620px) translateY(0) rotateY(0) rotateZ(0) scale(1);
+  }
+  85% {
+    transform: perspective(620px) translateY(-2%) rotateY(4deg) rotateZ(-2deg) scale(1.01);
+  }
+}
+
+@keyframes hq-crew-shine {
+  0%,
+  65% {
+    background-position: -60% 0;
+    opacity: 0;
+  }
+  69% {
+    opacity: 0.55;
+  }
+  80% {
+    background-position: 160% 0;
+    opacity: 0;
+  }
+  100% {
+    background-position: 160% 0;
+    opacity: 0;
+  }
+}
+
+@keyframes hq-crew-bounce {
+  0%,
+  100% {
+    transform: perspective(620px) translateY(0) rotateZ(0) scale(1);
+  }
+  30% {
+    transform: perspective(620px) translateY(-5%) rotateZ(-5deg) scale(1.06);
+  }
+  55% {
+    transform: perspective(620px) translateY(0) rotateZ(3deg) scale(1.02);
+  }
+  78% {
+    transform: perspective(620px) translateY(-2%) rotateZ(-2deg) scale(1.03);
+  }
+}
+
+@keyframes hq-crew-busy {
+  0%,
+  100% {
+    transform: perspective(620px) translateY(0) rotateY(0) rotateZ(0) scale(1);
+  }
+  25% {
+    transform: perspective(620px) translateY(-3%) rotateY(10deg) rotateZ(4deg) scale(1.05);
+  }
+  50% {
+    transform: perspective(620px) translateY(0) rotateY(0) rotateZ(0) scale(1);
+  }
+  75% {
+    transform: perspective(620px) translateY(-3%) rotateY(-10deg) rotateZ(-4deg) scale(1.05);
+  }
+}

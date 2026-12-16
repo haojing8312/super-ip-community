@@ -1,6 +1,7 @@
 import { automaton, fly, pickUp, weave, pulses, targets } from "../weaver/motion.js";
 import { frame } from "../weaver/records.js";
-import { colors, clamp } from "../weaver/stream.js";
+import { colors } from "../weaver/stream.js";
+import { drawPatrol, patrolFrame } from "./patrol.js";
 import body from "../weaver/assets/body.png";
 import limbs from "../weaver/assets/limbs.png";
 
@@ -26,7 +27,7 @@ export function web() {
   c.scale(2, 2);
   network(c);
   const lines = weave(c);
-  return { lines, layer };
+  return { lines, layer, patrol: {} };
 }
 function excerpt(c, row) {
   const key = row.key;
@@ -87,27 +88,14 @@ export function drawRadar(c, images, cache, data, t, seconds, aim) {
     }
     c.restore();
   }
-  const anchor = active ? point(excerpt(c, m.current)) : null;
+  if (!active) {
+    drawPatrol(c, images, patrolFrame(cache.patrol, seconds, aim));
+    return;
+  }
+  const anchor = point(excerpt(c, m.current));
   c.save();
   c.translate(-215, 44);
   c.scale(0.82, 0.82);
-  if (!active) {
-    const x = aim?.x ?? 303 + Math.sin(seconds * 0.78) * 77;
-    const y = aim?.y ?? 298 + Math.sin(seconds * 1.23) * 44;
-    const idle = point({ x: clamp(x, 205, 421), y: clamp(y, 238, 344) });
-    idle.angle = Math.sin(seconds * 1.13) * 0.105;
-    automaton(c, images, seconds, idle, idle, (seconds * 1.25) % 1, idle);
-    c.restore();
-    if (aim) {
-      c.beginPath();
-      c.moveTo(clamp(x, 205, 421), clamp(y, 238, 344));
-      c.quadraticCurveTo(x, y + 55, x, y);
-      c.strokeStyle = "#95ffdfaa";
-      c.lineWidth = 1.6;
-      c.stroke();
-    }
-    return;
-  }
   const pose = automaton(c, images, t, anchor, anchor, m.phase);
   pickUp(c, m.current, t, anchor, pose, font);
   c.restore();

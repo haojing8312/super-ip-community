@@ -1,15 +1,56 @@
 """Browser-level regression of the built workspace. Never submits credentials or visits external sites."""
 
+from io import BytesIO
 from pathlib import Path
 import os
 import socket
 import threading
 import time
 
+from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
 import uvicorn
 
 from superip.app import create_app
+
+
+def motion_samples(page, board, *, moving):
+    """Compare the room and radar independently so a lively spider can't mask a still room."""
+    page.mouse.move(2, 2)
+    page.wait_for_timeout(350)
+    zones = {}
+    for name in ("room", "radar"):
+        bounds = board.locator(".hq-" + name).bounding_box()
+        assert bounds, name
+        x, y = bounds["x"], bounds["y"]
+        zones[name] = tuple(map(round, (x, y, x + bounds["width"], y + bounds["height"])))
+
+    changes = {name: [] for name in zones}
+    previous = None
+    for index in range(6 if moving else 3):
+        if index:
+            page.wait_for_timeout(410)
+        with Image.open(BytesIO(page.screenshot())) as image:
+            frame = image.convert("RGB")
+        if previous is not None:
+            for name, rect in zones.items():
+                diff = ImageChops.difference(previous.crop(rect), frame.crop(rect))
+                r, g, b = diff.split()
+                # Ignore tiny channel differences from antialiasing.
+                changed = sum(ImageChops.lighter(r, ImageChops.lighter(g, b)).histogram()[17:])
+                changes[name].append(changed / (diff.width * diff.height))
+        previous = frame
+    print("Studio motion", page.viewport_size, moving, changes, flush=True)
+    for name, fractions in changes.items():
+        if moving:
+            minimum = 0.001 if name == "room" else 0.01
+            assert sum(fractions) / len(fractions) > minimum, (name, fractions)
+        else:
+            assert max(fractions) < 0.0002, (name, fractions)
+    assert board.locator(".hq-lane b").all_text_contents() == ["0"] * 4
+    assert board.locator(".hq-rail > button:first-child b").inner_text() == "0"
+    assert not board.locator(".hq-desk.busy, .hq-crew .busy, .hq-step.busy, .hq-note, .hq-parcel").count()
+    assert board.get_by_role("button", name="工作回放", exact=True).is_disabled()
 
 
 def verify():
@@ -98,6 +139,12 @@ def verify():
             page.route("**/*", local_only)
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.on("response", lambda r: failed.append(r.status) if r.status >= 400 else None)
+            writes = []
+            def record_write(req):
+                if ("/api/acquisition" in req.url or "/api/task-activity/" in req.url) and req.method!="GET":
+                    writes.append(req.method)
+            page.on("request",record_write)
+            page.emulate_media(reduced_motion="no-preference")
             page.goto(url, wait_until="domcontentloaded")
             board = page.get_by_role("dialog", name="运营全景")
             board.locator(".hq-board").wait_for()
@@ -106,13 +153,18 @@ def verify():
             page.wait_for_function("document.querySelector('.hq-status')?.textContent==='实时更新'")
             page.wait_for_timeout(650)
             shoot("studio-launch")
+            motion_samples(page, board, moving=True)
+            button("暂停动画").click()
+            motion_samples(page, board, moving=False)
+            button("播放动画").click()
+            motion_samples(page, board, moving=True)
             if page.evaluate("document.fullscreenEnabled"):
                 board.get_by_title("全屏",exact=True).click()
                 board.get_by_title("退出全屏",exact=True).click()
                 board.get_by_title("全屏",exact=True).wait_for()
             board.get_by_role("button", name="返回工作台",exact=True).click()
             home = page.get_by_role("button", name="打开 AI 传媒总部", exact=True)
-            home.locator("canvas").wait_for()
+            home.locator(".home-hq-scene > canvas").wait_for()
             page.wait_for_function("document.querySelector('.home-hq-bar')?.textContent.includes('团队待机')")
             assert page.locator(".home-space-links button").count()==3
             await_studio = page.get_by_role("dialog", name="运营全景")
@@ -122,13 +174,21 @@ def verify():
             home.click()
             await_studio.locator(".hq-board").wait_for()
             await_studio.get_by_role("button", name="返回工作台", exact=True).click()
-            home.locator("canvas").wait_for()
+            home.locator(".home-hq-scene > canvas").wait_for()
             page.set_viewport_size({"width":1000,"height":680})
             shoot("home-studio-narrow")
+            page.emulate_media(reduced_motion="reduce")
             page.goto(url+"/?open=studio#studio",wait_until="domcontentloaded")
             await_studio.locator(".hq-board").wait_for()
+            page.wait_for_function("document.querySelector('.hq-status')?.textContent==='实时更新'")
+            button("播放动画").wait_for()
+            motion_samples(page, board, moving=False)
+            page.emulate_media(reduced_motion="no-preference")
+            button("播放动画").click()
+            motion_samples(page, board, moving=True)
+            assert not writes
             await_studio.get_by_role("button", name="返回工作台", exact=True).click()
-            home.locator("canvas").wait_for()
+            home.locator(".home-hq-scene > canvas").wait_for()
             page.set_viewport_size({"width":1280,"height":800})
             def enter_studio():
                 page.locator(".sidebar").get_by_text("AI 传媒总部", exact=True).click()
@@ -149,11 +209,6 @@ def verify():
             root.get_by_text("新建任务", exact=True).wait_for()
             shoot("start")
             # Verify the integrated read-only dashboard against the local application.
-            writes = []
-            def record_write(req):
-                if ("/api/acquisition" in req.url or "/api/task-activity/" in req.url) and req.method!="GET":
-                    writes.append(req.method)
-            page.on("request",record_write)
             button("获客雷达").click()
             web=page.get_by_role("dialog",name="获客雷达")
             web.locator('canvas[aria-label="等待新评论"]').wait_for()
