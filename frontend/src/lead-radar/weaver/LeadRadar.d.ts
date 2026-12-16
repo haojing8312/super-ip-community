@@ -9,6 +9,7 @@ export default function LeadRadar(props: {
   queue: Item[];
   error: boolean;
   onClose: () => void;
+  onSpider?: (platform: string, account: string) => void;
   onOverview: () => void;
   onInspect: (row: Lead) => void;
 }): import("react").ReactElement;

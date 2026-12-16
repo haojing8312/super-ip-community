@@ -2,6 +2,7 @@ import { capture, period, flight, clamp, colors } from "./stream.js";
 
 export const liveLabels = ["高意向", "中低·待判", "互动·无关"];
 const bucket = { 高意向: 0, 中意向: 1, 低意向: 1, 待判断: 1, 普通互动: 2, 无关: 2 };
+export const laneOf = (intent) => bucket[intent] ?? 1;
 const names = { douyin: "抖音", xhs: "小红书" };
 const maxReplay = 26;
 
@@ -33,7 +34,7 @@ export function records(input, platform, account) {
     .map((item) => ({
       item,
       channel: channelName(item.platform),
-      type: bucket[item.intent] ?? 1,
+      type: laneOf(item.intent),
       created: Date.parse(item.created_at) || 0,
     }))
     .sort((a, b) => a.created - b.created || a.item.id.localeCompare(b.item.id));

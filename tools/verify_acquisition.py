@@ -128,6 +128,24 @@ def verify():
             web.get_by_role("button",name="运营全景").click()
             radar=page.get_by_role("dialog",name="运营全景")
             radar.wait_for()
+            def studio_view():
+                radar.locator(".hq-board").wait_for()
+                assert radar.locator(".hq-crew button").count()==14
+                assert radar.locator(".hq-step").count()==6
+                assert radar.locator(".hq-radar canvas").count()==1
+                page.wait_for_function("document.querySelector('.hq-status')?.textContent==='实时更新'")
+                page.wait_for_timeout(700)
+            studio_view()
+            assert button("工作回放").is_disabled()
+            assert radar.locator(".hq-lane b").all_text_contents()==["0"]*4
+            shoot("studio-empty")
+            radar.locator(".hq-crew button").first.click()
+            radar.get_by_text("暂无记录",exact=True).wait_for()
+            button("返回全景").click()
+            radar.locator(".hq-step").first.click()
+            radar.get_by_text("暂无记录",exact=True).wait_for()
+            button("返回全景").click()
+            button("数据明细").click()
             page.wait_for_function("document.querySelector('.flow-sync')?.textContent.includes('正在同步')===false")
             shoot("flow-initial")
             radar.get_by_text("实时更新",exact=True).wait_for()
@@ -174,6 +192,26 @@ def verify():
             page.wait_for_function("""()=>Number(document.querySelector('.radar-seek')?.value)>.38""")
             button("关闭雷达").click()
             button("运营全景").click()
+            studio_view()
+            assert radar.locator(".hq-lane b").all_text_contents()==["2","1","1","4"]
+            page.set_viewport_size({"width":1600,"height":900})
+            button("工作回放").click()
+            page.wait_for_timeout(1880)
+            shoot("studio-pick")
+            button("暂停动画").click()
+            button("导演模式").click()
+            assert button("导演模式").get_attribute("aria-pressed")=="true"
+            button("播放动画").click()
+            button("返回实时").click()
+            radar.locator(".hq-lane").first.click()
+            radar.locator(".flow-details article").first.wait_for()
+            assert radar.locator(".flow-details article").count()==2
+            button("返回全景").click()
+            button("进入独立获客雷达").click()
+            web.get_by_text("最近 4 条回放",exact=False).wait_for()
+            web.get_by_role("button", name="运营全景", exact=True).click()
+            page.set_viewport_size({"width":1280,"height":800})
+            button("数据明细").click()
             radar.get_by_text("实时更新",exact=True).wait_for()
             radar.get_by_text("全部评论 · 4",exact=False).first.wait_for()
             assert counts()==["2","0","0","1","0","1"]
@@ -300,6 +338,7 @@ def verify():
             root.get_by_text("小林",exact=True).wait_for()
             page.on("request",record_write)
             button("运营全景").click()
+            button("数据明细").click()
             radar.get_by_text("实时更新",exact=True).wait_for()
             radar.get_by_text("全部评论 · 5",exact=False).first.wait_for()
             assert counts()==["3","0","0","1","0","1"]
@@ -349,6 +388,7 @@ def verify():
             from uuid import uuid4
             page.locator(".sidebar").get_by_text("智能获客", exact=True).click()
             button("运营全景").click()
+            button("数据明细").click()
             radar.get_by_text("实时更新",exact=True).wait_for()
             radar.get_by_label("评论平台").select_option("")
             radar.get_by_label("评论账号").select_option("")
@@ -368,6 +408,13 @@ def verify():
                     radar.get_by_role("button", name="智能获客 · 执行中 1",exact=True).wait_for(timeout=35000)
                     assert summary()==["3","1","0","0","2","0"],summary()
                     shoot("flow-running")
+                    button("返回 AI 传媒总部").click()
+                    radar.get_by_role("button",name="获客 · 执行中 1",exact=True).wait_for()
+                    assert radar.locator(".hq-crew .busy").count()==1
+                    assert radar.locator(".hq-step.busy").count()==1
+                    button("导演模式").click()
+                    shoot("studio-narrow")
+                    button("数据明细").click()
                     button("暂停").click()
                     radar.get_by_text("已暂停显示",exact=True).wait_for()
                 finally:

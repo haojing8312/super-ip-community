@@ -175,6 +175,7 @@ export default function LeadWorkspace({
   const [busy, setBusy] = useState(false),
     [message, note] = useState(""),
     [error, fail] = useState("");
+  const [scope, setScope] = useState<{ platform: string; account: string } | null>(null);
   const [radar, setRadar] = useState<"spider" | "overview" | null>(null);
   const [syncFailed, setSyncFailed] = useState(false);
   const [allSites, setAllSites] = useState(false);
@@ -571,12 +572,20 @@ export default function LeadWorkspace({
             rows={data.lead}
             queue={data.queue}
             accounts={data.accounts}
-            initialPlatform={allSites ? "" : cfg.platform}
-            initialAccount={allSites ? "" : cfg.profile}
+            initialPlatform={scope?.platform ?? (allSites ? "" : cfg.platform)}
+            initialAccount={scope?.account ?? (allSites ? "" : cfg.profile)}
             error={syncFailed}
             onOverview={() => setRadar("overview")}
-            onClose={() => setRadar(null)}
+            onSpider={(platform: string, account: string) => {
+              setScope({ platform, account });
+              setRadar("spider");
+            }}
+            onClose={() => {
+              setScope(null);
+              setRadar(null);
+            }}
             onInspect={(row) => {
+              setScope(null);
               setRadar(null);
               switchTo("评论判定");
               setAllSites(row.platform !== cfg.platform);

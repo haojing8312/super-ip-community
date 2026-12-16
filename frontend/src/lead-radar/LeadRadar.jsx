@@ -1,3 +1,7 @@
+import "./radar.css";
+import Studio from "./studio/Studio";
+import { owner } from "./studio/model";
+import { laneOf } from "./weaver/records";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { api } from "../api";
@@ -14,7 +18,6 @@ import {
   timeMs,
 } from "./records";
 import atlas from "./assets/crystal.png";
-import "./radar.css";
 
 const icons = import.meta.glob("./assets/*.svg", { eager: true, import: "default", query: "?url" });
 function Icon({ name }) {
@@ -302,14 +305,19 @@ function Details({ pick, snapshot, model, back, inspect }) {
   if (pick.queue) {
     type = "queue";
     entries = model.actions;
-  } else if (pick.intent || pick.all || pick.follow) {
+  } else if (pick.lane != null || pick.intent || pick.all || pick.follow) {
     type = "comment";
     entries = model.comments.filter(
-      (row) => (!pick.intent || row.intent === pick.intent) && (!pick.follow || row.stage === pick.follow),
+      (row) =>
+        (pick.lane == null || laneOf(row.intent) === pick.lane) &&
+        (!pick.intent || row.intent === pick.intent) &&
+        (!pick.follow || row.stage === pick.follow),
     );
   } else {
     entries = snapshot.ordered.filter(
       (t) =>
+        (pick.actor == null || pick.actor === owner(t)) &&
+        (!pick.actors || pick.actors.includes(owner(t))) &&
         (!pick.stage || pick.stage === t.stage) &&
         (!pick.status || pick.status === t.statusId) &&
         (!pick.record || pick.record === t.key) &&
@@ -393,8 +401,10 @@ export default function LeadRadar({
   error,
   onClose,
   onInspect,
+  onSpider,
 }) {
   const dialog = useRef(null);
+  const [studio, showStudio] = useState(true);
   const [paused, freeze] = useState(null),
     [platform, setPlatform] = useState(initialPlatform),
     [account, setAccount] = useState(initialAccount);
@@ -440,6 +450,50 @@ export default function LeadRadar({
       notify("当前窗口不支持全屏");
     }
   }
+  const filters = (
+    <>
+      <select
+        aria-label="评论平台"
+        value={platform}
+        onChange={(e) => {
+          setPlatform(e.target.value);
+          setAccount("");
+        }}
+      >
+        <option value="">全部平台</option>
+        {Object.entries(channels).map(([id, name]) => (
+          <option key={id} value={id}>
+            {name}
+          </option>
+        ))}
+      </select>
+      <select aria-label="评论账号" value={account} onChange={(e) => setAccount(e.target.value)}>
+        <option value="">全部账号</option>
+        <option value=":local">未绑定账号</option>
+        {options.map((a) => (
+          <option key={a.id} value={a.id}>
+            {channels[a.platform]} · {a.name} · {a.id.slice(-5)}
+          </option>
+        ))}
+        {account && account !== ":local" && !options.some((a) => a.id === account) && (
+          <option value={account}>原账号</option>
+        )}
+      </select>
+    </>
+  );
+  const tools = (
+    <>
+      {notice && <small>{notice}</small>}
+      {document.fullscreenEnabled && (
+        <button type="button" title={full ? "退出全屏" : "全屏"} onClick={toggleFull}>
+          <Icon name={full ? "arrows-in-simple" : "arrows-out-simple"} />
+        </button>
+      )}
+      <button type="button" title="关闭" aria-label="关闭" onClick={onClose}>
+        <Icon name="x" />
+      </button>
+    </>
+  );
   return createPortal(
     <dialog
       ref={dialog}
@@ -452,84 +506,78 @@ export default function LeadRadar({
       }}
     >
       <div className="flow-shell">
-        <div className="flow-layout" inert={pick ? true : undefined}>
-          <header className="flow-header">
-            <div className="flow-brand">
-              <img src="./brand/superip-128.png" alt="" />
-              超级 IP <span>运营全景</span>
-            </div>
-            <div
-              className={"flow-sync" + (sync.failed || live.error ? " fail" : paused ? " frozen" : "")}
-              role="status"
-            >
-              <Icon name="broadcast" />
-              <span>{status}</span>
-              {sync.at && <time title="最近成功读取任务的时间">{clock(sync.at)}</time>}
-            </div>
-            <div className="flow-tools">
-              {notice && <small>{notice}</small>}
-              <button
-                type="button"
-                disabled={!sync.loaded}
-                aria-label={paused ? "继续" : "暂停"}
-                title="仅暂停显示，不控制任务"
-                onClick={() => freeze(paused ? null : live)}
-              >
-                <Icon name={paused ? "play" : "pause"} />
-              </button>
-              {document.fullscreenEnabled && (
-                <button type="button" title={full ? "退出全屏" : "全屏"} onClick={toggleFull}>
-                  <Icon name={full ? "arrows-in-simple" : "arrows-out-simple"} />
-                </button>
-              )}
-              <button type="button" title="关闭" aria-label="关闭" onClick={onClose}>
-                <Icon name="x" />
-              </button>
-            </div>
-          </header>
-          <StageScene
+        {studio ? (
+          <Studio
+            key={JSON.stringify([platform, account])}
             snapshot={snap}
-            paused={!!paused || !!pick || sync.failed}
+            leads={leads}
             loaded={sync.loaded}
+            status={status}
+            failed={sync.failed || live.error}
+            covered={!!pick}
             open={open}
+            details={() => showStudio(false)}
+            filters={filters}
+            tools={<div className="flow-tools">{tools}</div>}
+            zoom={() => onSpider(platform, account)}
           />
-          <div className="flow-bottom">
-            <Journal snapshot={snap} now={sync.at} loaded={sync.loaded} failed={sync.failed} open={open} />
-            <section className="flow-block flow-audience">
-              <div className="flow-filters">
-                <h3>获客分析</h3>
-                <select
-                  aria-label="评论平台"
-                  value={platform}
-                  onChange={(e) => {
-                    setPlatform(e.target.value);
-                    setAccount("");
+        ) : (
+          <div className="flow-layout" inert={pick ? true : undefined}>
+            <header className="flow-header">
+              <div className="flow-brand">
+                <img src="./brand/superip-128.png" alt="" />
+                超级 IP <span>运营全景</span>
+              </div>
+              <div
+                className={"flow-sync" + (sync.failed || live.error ? " fail" : paused ? " frozen" : "")}
+                role="status"
+              >
+                <Icon name="broadcast" />
+                <span>{status}</span>
+                {sync.at && <time title="最近成功读取任务的时间">{clock(sync.at)}</time>}
+              </div>
+              <div className="flow-tools">
+                <button
+                  type="button"
+                  title="返回 AI 传媒总部"
+                  aria-label="返回 AI 传媒总部"
+                  onClick={() => {
+                    freeze(null);
+                    showStudio(true);
                   }}
                 >
-                  <option value="">全部平台</option>
-                  {Object.entries(channels).map(([id, name]) => (
-                    <option key={id} value={id}>
-                      {name}
-                    </option>
-                  ))}
-                </select>
-                <select aria-label="评论账号" value={account} onChange={(e) => setAccount(e.target.value)}>
-                  <option value="">全部账号</option>
-                  <option value=":local">未绑定账号</option>
-                  {options.map((a) => (
-                    <option key={a.id} value={a.id}>
-                      {channels[a.platform]} · {a.name} · {a.id.slice(-5)}
-                    </option>
-                  ))}
-                  {account && account !== ":local" && !options.some((a) => a.id === account) && (
-                    <option value={account}>原账号</option>
-                  )}
-                </select>
+                  <Icon name="broadcast" />
+                </button>
+                <button
+                  type="button"
+                  disabled={!sync.loaded}
+                  aria-label={paused ? "继续" : "暂停"}
+                  title="仅暂停显示，不控制任务"
+                  onClick={() => freeze(paused ? null : live)}
+                >
+                  <Icon name={paused ? "play" : "pause"} />
+                </button>
+                {tools}
               </div>
-              <Engagement model={leads} open={open} />
-            </section>
+            </header>
+            <StageScene
+              snapshot={snap}
+              paused={!!paused || !!pick || sync.failed}
+              loaded={sync.loaded}
+              open={open}
+            />
+            <div className="flow-bottom">
+              <Journal snapshot={snap} now={sync.at} loaded={sync.loaded} failed={sync.failed} open={open} />
+              <section className="flow-block flow-audience">
+                <div className="flow-filters">
+                  <h3>获客分析</h3>
+                  {filters}
+                </div>
+                <Engagement model={leads} open={open} />
+              </section>
+            </div>
           </div>
-        </div>
+        )}
         {pick && (
           <Details pick={pick} snapshot={snap} model={leads} back={() => open(null)} inspect={onInspect} />
         )}
