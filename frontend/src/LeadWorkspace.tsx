@@ -15,6 +15,7 @@ import LeadExecution, {
 } from "./LeadExecution";
 
 import { LeadReview, ImportWorkbench, siteName } from "./LeadReview";
+const SpiderRadar = lazy(() => import("./lead-radar/weaver/LeadRadar"));
 const LeadRadar = lazy(() => import("./lead-radar/LeadRadar"));
 const tabs = ["采集任务", "评论判定", "线索库", "跟进队列", "定时监控", "人设与话术", "获客复盘"] as const;
 const modes = {
@@ -174,7 +175,7 @@ export default function LeadWorkspace({
   const [busy, setBusy] = useState(false),
     [message, note] = useState(""),
     [error, fail] = useState("");
-  const [radar, setRadar] = useState(false);
+  const [radar, setRadar] = useState<"spider" | "overview" | null>(null);
   const [syncFailed, setSyncFailed] = useState(false);
   const [allSites, setAllSites] = useState(false);
   const [period, setPeriod] = useState(60),
@@ -362,6 +363,7 @@ export default function LeadWorkspace({
         {error || "正在读取本机资料…"}
       </section>
     );
+  const Dashboard = radar === "spider" ? SpiderRadar : LeadRadar;
   const isXhs = cfg.platform === "xhs",
     platformName = siteName(cfg.platform);
   const accounts = data.accounts.filter((a) => a.platform === cfg.platform);
@@ -516,7 +518,10 @@ export default function LeadWorkspace({
           <span>从{platformName}评论发现需求，跟进每一条有效咨询</span>
         </div>
         <div className="ld-row">
-          <button disabled={busy} onClick={() => setRadar(true)}>
+          <button disabled={busy} className="primary" type="button" onClick={() => setRadar("spider")}>
+            获客雷达
+          </button>
+          <button disabled={busy} type="button" onClick={() => setRadar("overview")}>
             运营全景
           </button>
           <select
@@ -561,17 +566,18 @@ export default function LeadWorkspace({
         </div>
       </header>
       {radar && (
-        <Suspense fallback={<span>正在加载运营全景…</span>}>
-          <LeadRadar
+        <Suspense fallback={<span>正在加载…</span>}>
+          <Dashboard
             rows={data.lead}
             queue={data.queue}
             accounts={data.accounts}
             initialPlatform={allSites ? "" : cfg.platform}
             initialAccount={allSites ? "" : cfg.profile}
             error={syncFailed}
-            onClose={() => setRadar(false)}
+            onOverview={() => setRadar("overview")}
+            onClose={() => setRadar(null)}
             onInspect={(row) => {
-              setRadar(false);
+              setRadar(null);
               switchTo("评论判定");
               setAllSites(row.platform !== cfg.platform);
               query(row.text);
