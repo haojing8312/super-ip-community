@@ -8,7 +8,7 @@
 
 从找选题、写口播、剪视频，到整理客户问题、准备下一篇内容，所有工作围绕同一个账号展开。
 
-[**首次安装与配置**](docs/initial-setup.md) · [使用指南](docs/quickstart.md) · [跟做一个案例](docs/first-campaign.md) · [English](docs/README.en.md) · [许可与服务](#许可与服务)
+[**首次安装与配置**](docs/initial-setup.md) · [使用指南](docs/quickstart.md) · [跟做一个案例](docs/first-campaign.md) · [English](docs/README.en.md) · [许可与服务](#许可与服务) · [⭐ 支持项目](#一起把工作台做得更好)
 
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-1677cf)
 ![CodeBuddy and Codex](https://img.shields.io/badge/CodeBuddy%20%7C%20Codex-CLI-157347)
@@ -100,7 +100,20 @@ pwsh -NoProfile -File .\setup.ps1
 
 ## 一起把工作台做得更好
 
-如果它帮你完成了第一条内容，欢迎点 **Star**，也欢迎 [分享你的工作流](https://github.com/haojing8312/super-ip-community/issues/new?template=workflow.yml)。最有帮助的反馈是你做哪类账号、原来卡在哪一步、这次做出了什么。请勿上传客户资料和密钥。
+如果工作台帮你做出了第一条作品，欢迎在[仓库首页](https://github.com/haojing8312/super-ip-community)右上角点 **Star**，方便以后再找到它。
+
+<details>
+<summary>用 GitHub CLI 加星（可选）</summary>
+
+如果你已经用 `gh` 登录了 GitHub.com，运行下面的命令即可用当前账号为本项目加星。
+
+```powershell
+gh api --hostname github.com --method PUT user/starred/haojing8312/super-ip-community
+```
+
+</details>
+
+欢迎 [分享你的工作流](https://github.com/haojing8312/super-ip-community/issues/new?template=workflow.yml)。最有帮助的反馈是你做哪类账号、原来卡在哪一步、这次做出了什么。请勿上传客户资料和密钥。
 
 [报告问题](https://github.com/haojing8312/super-ip-community/issues/new?template=bug.yml) · [贡献指南](CONTRIBUTING.md) · [安全反馈](SECURITY.md) · [关注维护者](https://github.com/haojing8312)
 

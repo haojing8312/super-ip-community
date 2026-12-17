@@ -33,6 +33,21 @@ Media is uploaded when preparing a quote. Check site credit prices before author
 
 Open 智能获客 to review public Douyin comments, classify interest, manage follow-ups and prepare replies. Reuse the desktop browser and the selected CLI. Preview and confirm a batch of messages, follows or video interactions. Recurring outreach requires separate opt-in. Publishing requires a separate confirmation. [Try the sample comments](acquisition.md). Live Douyin sessions still need verification.
 
+## Support the project
+
+If the workbench helped you finish a video, click **Star** on the [repository page](https://github.com/haojing8312/super-ip-community) to bookmark it.
+
+<details>
+<summary>Star with GitHub CLI (optional)</summary>
+
+If you're signed in to GitHub.com with `gh`, running this command stars the project with your current account.
+
+```powershell
+gh api --hostname github.com --method PUT user/starred/haojing8312/super-ip-community
+```
+
+</details>
+
 ## License
 
 Source available under the [Super IP Community Source License 1.0](../LICENSE). Personal use, monetizing your creative output and internal use are permitted. Selling or white-labeling the software, or operating a commercial service that exposes its functionality to others, requires separate written authorization. The Chinese license controls. [Third-party notices](../THIRD_PARTY.md).
