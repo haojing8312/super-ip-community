@@ -176,6 +176,7 @@ export default function App() {
     window.addEventListener("hashchange", routeStudio);
     return () => window.removeEventListener("hashchange", routeStudio);
   }, [user, gray.ready, studioAllowed, openStudio, tab]);
+  const [filterKit, setFilterKit] = useState<{ userId: string; name: string; intent: string; negative: string } | null>(null);
   const [viralTopic, setViralTopic] = useState<{userId:string; topic:string} | null>(null);
   const [leadOrigin,setLeadOrigin]=useState<{owner:string;platform:string;url:string;account:string;token:string}|null>(null);
   const [radarIntent,setRadarIntent]=useState<string|null>(null);
@@ -233,6 +234,7 @@ export default function App() {
   useEffect(() => {
     setCreationOpenIntent(null); setCreationStartIntent(null); setProjectIntent(null); setAiEditImportIntent(null); setMaterialIntent(null); setMaterials(null); setManagementTask(null);
     setPublishingIntent(null); setPublishingSection("videos"); contentPublishPreparing.current = false;
+    setFilterKit(null);
     setAccountAnalyticsIntent(null);
     setSettingsReturn("home"); scriptHandoff.current = null;
   }, [user?.id]);
@@ -752,6 +754,8 @@ export default function App() {
           {alerts}
           {gray.failed && <p role="status">暂时无法读取功能列表，请刷新页面重试。</p>}
           {(tab === "acquisition" || (studioAllowed && studioEntry === user.id)) && <LeadWorkspace
+            incomingFilters={filterKit?.userId===user.id ? filterKit : undefined}
+            onDismissFilters={()=>setFilterKit(null)}
             fromHome={studioEntry === user.id}
             onLeaveStudio={() => setStudioEntry(null)}
             canNavigate={gray.visible}
@@ -838,7 +842,11 @@ export default function App() {
           </div>
           <div hidden={tab !== "media"}><MediaStudio onWalking={gray.visible("walking") ? () => setTab("walking") : undefined} onPublishingSettings={() => openPublishing("accounts")} onPublishVideo={job => openMaterials({ source_kind: "media", source_id: job.id }, "media")} onPublishHistory={() => openPublishingHistory()} onEditVideo={job => { setAiEditImportIntent({ mediaJobId: job.id, token: crypto.randomUUID(), userId: user.id }); setAiEditStage("edit"); setTab("ai_edit"); }} navigationIntent={mediaNavigation?.userId === user.id ? mediaNavigation : null} onNavigationHandled={() => setMediaNavigation(null)} userId={user.id} onWriteScript={() => setTab("creation")} onSettings={() => { setMediaSettingsReturn("media"); setTab("media-settings"); }} key={user.id} active={tab === "media"} onAuthError={fail} intent={mediaIntent?.userId === user.id ? mediaIntent : null} onIntentHandled={() => setMediaIntent(null)} /></div>
           <div hidden={tab !== "reference"}><ReferenceVideo onPrepareVideo={id => openMaterials({ source_kind: "media", source_id: id }, "reference")} onEditVideo={id => { setAiEditImportIntent({ mediaJobId: id, token: crypto.randomUUID(), userId: user.id }); setAiEditStage("edit"); setTab("ai_edit"); }} userId={user.id} key={user.id} active={tab === "reference"} onAuthError={fail} onCreateVideo={(value) => { setMediaIntent({...value,token:crypto.randomUUID(),userId:user.id}); setTab("media"); }} /></div>
-          {replicaScenes.map(scene => { const entry = sceneEntries[scene] as typeof tab; return <div key={scene} hidden={tab !== entry}><ReplicaWorkspace scenario={scene} incomingTopic={scene==="viral" && viralTopic?.userId===user.id ? viralTopic.topic : undefined} onDismissTopic={()=>setViralTopic(null)} onBack={scene === "walking" ? () => setTab("media") : undefined} initialJobId={replicaIntent?.userId === user.id && replicaIntent.scenario === scene ? replicaIntent.id : undefined} initialRequestKey={replicaIntent?.token} userId={user.id} active={tab === entry} onAuthError={fail} onVoiceManagement={() => setTab("voice-management")} onPrepareVideo={id => openMaterials({ source_kind: "media", source_id: id }, entry)} onEditVideo={id => { setAiEditImportIntent({ mediaJobId: id, token: crypto.randomUUID(), userId: user.id }); setAiEditStage("edit"); setTab("ai_edit"); }} /></div>; })}
+          {replicaScenes.map(scene => { const entry = sceneEntries[scene] as typeof tab; return <div key={scene} hidden={tab !== entry}><ReplicaWorkspace scenario={scene}
+            onUseFilters={scene==="viral" && gray.visible("acquisition") ? ({name,intent,negative})=>{
+              setFilterKit({userId:user.id,name,intent,negative});
+              openUnifiedEntry("acquisition");
+            }:undefined} incomingTopic={scene==="viral" && viralTopic?.userId===user.id ? viralTopic.topic : undefined} onDismissTopic={()=>setViralTopic(null)} onBack={scene === "walking" ? () => setTab("media") : undefined} initialJobId={replicaIntent?.userId === user.id && replicaIntent.scenario === scene ? replicaIntent.id : undefined} initialRequestKey={replicaIntent?.token} userId={user.id} active={tab === entry} onAuthError={fail} onVoiceManagement={() => setTab("voice-management")} onPrepareVideo={id => openMaterials({ source_kind: "media", source_id: id }, entry)} onEditVideo={id => { setAiEditImportIntent({ mediaJobId: id, token: crypto.randomUUID(), userId: user.id }); setAiEditStage("edit"); setTab("ai_edit"); }} /></div>; })}
           <div hidden={tab !== "media-settings"}><MediaDeviceSettings onComponents={openComponents} onWorkDirectory={openWorkDirectory} onRuntimeConfigDirty={setRuntimeConfigDirty} key={user.id} active={tab === "media-settings"} focus={mediaSettingsReturn === "video_copy" ? "asr" : "production"} onAuthError={fail} onBack={() => setTab(mediaSettingsReturn)} /></div>
           <div className="settings-host" hidden={tab !== "settings"}><SettingsCenter key={user.id} userId={user.id} active={tab === "settings"} section={settingsSection} onSectionChange={setSettingsSection} onBack={() => settingsReturn === "home" ? openStudio() : setTab(settingsReturn)} backLabel={settingsReturn === "home" ? "返回 AI 传媒总部" : settingsReturn === "publishing" ? "返回多渠道发布" : "返回创作"} onOpenPublishing={() => openPublishing("accounts")} onAuthError={fail} preparationBlocked={runtimeConfigDirty || agentConfigDirty} onAgentDraftDirtyChange={setAgentConfigDirty} onOpenMediaSettings={() => { setMediaSettingsReturn("settings"); setTab("media-settings"); }} onOpenConnection={() => setTab("connection")} /></div>
           {tab === "settings" || tab === "media-settings" || tab === "reference" || tab === "viral" || tab === "store_replica" || tab === "commerce_replica" || tab === "walking" || tab === "dance" || tab === "omni_reference" || tab === "media" || Boolean(managementEntry) ||

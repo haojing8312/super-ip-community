@@ -58,8 +58,147 @@ def fixture_video(dest: Path):
     )
 
 
+def exercise_industry(page, root, folder, routes):
+    """Keep pre-existing client facts intact. Industry kits are inert until applied."""
+    samples = Path(__file__).resolve().parents[1] / "examples" / "industry"
+    kits = [json.loads((samples / (name + ".json")).read_text("utf-8-sig"))
+            for name in ("cafe", "retail", "factory")]
+    section = root.locator(".industry")
+    dialog = page.get_by_role("dialog", name="行业包预览与自检")
+    load = section.locator('input[type="file"]')
+    goal = root.get_by_label("这条视频想打动谁", exact=True)
+    original = goal.input_value()
+    grant = root.locator(".replica-summary").get_by_role("checkbox")
+    grant.check()
+
+    def action(name):
+        return dialog.get_by_role("button", name=name, exact=True)
+
+    def preview(kit):
+        section.get_by_text(kit["name"], exact=True).click()
+        expect(dialog.get_by_role("heading", name=kit["name"], exact=True)).to_be_visible()
+        expect(dialog.locator(".industry-check")).to_contain_text("本机自检通过")
+        expect(dialog.get_by_text(kit["materials"][0], exact=True)).to_be_visible()
+
+    def picture(name):
+        page.screenshot(path=folder / (name + ".png"))
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+        assert dialog.evaluate("el => el.scrollWidth <= el.clientWidth + 2")
+
+    page.set_viewport_size({"width": 1640, "height": 1180})
+    expect(section.locator(".industry-list button")).to_have_count(3)
+    for i, kit in enumerate(kits):
+        preview(kit)
+        if i:
+            expect(action("先切换至" + ["深度复刻", "短剧带货", "多图成片"][i])).to_be_disabled()
+        if i == 0:
+            picture("05-industry-wide")
+        action("关闭行业包预览与自检").click()
+        expect(goal).to_have_value(original)
+        expect(grant).to_be_checked()
+
+    changed = json.loads(json.dumps(kits[0]))
+    changed["name"] = "门店 · 周末咨询"
+    changed["intent"] = ["周末试课", "双人档期"]
+    changed["negative"] = ["互关", "招聘"]
+    changed["brief"]["goal"] = "初次到店的两人家庭"
+    preview(kits[0])
+    action("编辑 JSON").click()
+    area = dialog.locator("textarea")
+    area.fill(json.dumps({**changed, "authorized": True}, ensure_ascii=False))
+    action("校验修改").click()
+    expect(dialog.get_by_role("alert")).to_contain_text("字段")
+    bad_brief = {**changed["brief"], "cta": changed["avoid"][0]}
+    area.fill(json.dumps({**changed, "brief": bad_brief}, ensure_ascii=False))
+    action("校验修改").click()
+    expect(dialog.locator(".industry-check")).to_contain_text(changed["avoid"][0])
+    expect(action("仅应用分镜")).to_be_disabled()
+    action("编辑 JSON").click()
+    area.fill(json.dumps({**changed, "negative": ["周末"]}, ensure_ascii=False))
+    action("校验修改").click()
+    expect(dialog.locator(".industry-check")).to_contain_text("高意向词会被排除")
+    for label in ("导出行业包", "仅应用分镜", "带筛选词去获客"):
+        expect(action(label)).to_be_disabled()
+    action("编辑 JSON").click()
+    area.fill(json.dumps(changed, ensure_ascii=False))
+    action("校验修改").click()
+    expect(dialog.locator(".industry-check")).to_contain_text("本机自检通过")
+    with page.expect_download() as download:
+        action("导出行业包").click()
+    package = folder / "industry.json"
+    download.value.save_as(package)
+    assert json.loads(package.read_text("utf-8-sig")) == changed
+    action("关闭行业包预览与自检").click()
+
+    invalid = folder / "invalid-industry.json"
+    invalid.write_text(json.dumps({**changed, "api_key": "not-a-credential"}), encoding="utf8")
+    load.set_input_files(invalid)
+    expect(section.get_by_role("alert")).to_contain_text("字段")
+    expect(dialog).to_have_count(0)
+    expect(goal).to_have_value(original)
+    expect(grant).to_be_checked()
+
+    # An incompatible recipe needs an explicit switch. Selecting one does not apply it.
+    routes.get_by_role("button", name=re.compile("短剧带货")).click()
+    preview(kits[1])
+    expect(action("仅应用分镜")).to_be_enabled()
+    action("关闭行业包预览与自检").click()
+    routes.get_by_role("button", name=re.compile("深度复刻")).click()
+    grant.check()
+    page.set_viewport_size({"width": 1000, "height": 680})
+    load.set_input_files(package)
+    expect(dialog.get_by_role("heading", name=changed["name"], exact=True)).to_be_visible()
+    picture("06-industry-narrow")
+    action("带筛选词去获客").scroll_into_view_if_needed()
+    picture("06-industry-narrow-apply")
+    expect(goal).to_have_value(original)
+    expect(grant).to_be_checked()
+    action("仅应用分镜").click()
+    expect(goal).to_have_value(changed["brief"]["goal"])
+    expect(root.get_by_label("镜头 1 台词", exact=True)).to_have_value(changed["brief"]["beats"][0]["line"])
+    expect(grant).not_to_be_checked()
+    expect(root.locator(".replica-selected-asset")).to_have_count(2)
+
+    section.get_by_role("button", name="继续编辑", exact=True).click()
+    action("带筛选词去获客").click()
+    desk = page.locator(".lead-desk")
+    offer = desk.locator(".ld-kit-import")
+    expect(offer).to_contain_text(changed["name"])
+    expect(offer).to_contain_text(" ".join(changed["intent"]))
+    expect(offer).to_contain_text(" ".join(changed["negative"]))
+    desk.get_by_text("高级筛选与意向词", exact=True).click()
+    intent = desk.get_by_label("高意向词", exact=True)
+    exclude = desk.get_by_label("评论排除", exact=True)
+    expect(intent).to_have_value("")
+    expect(exclude).to_have_value("")
+    intent.fill("原意向")
+    exclude.fill("原排除")
+    desk.get_by_label("评论地区", exact=True).fill("上海")
+    offer.get_by_role("button", name="替换本次筛选词", exact=True).click()
+    expect(offer).to_have_count(0)
+    expect(intent).to_have_value(" ".join(changed["intent"]))
+    expect(exclude).to_have_value(" ".join(changed["negative"]))
+    expect(desk.get_by_label("评论地区", exact=True)).to_have_value("上海")
+    intent.scroll_into_view_if_needed()
+    page.screenshot(path=folder / "07-industry-filters.png")
+    # Rejecting an incoming package must not implicitly replace the current workspace filters.
+    page.locator(".sidebar").get_by_text("爆款视频复刻", exact=True).click()
+    preview(kits[1])
+    action("带筛选词去获客").click()
+    expect(offer).to_contain_text(kits[1]["name"])
+    desk.get_by_text("高级筛选与意向词", exact=True).click()
+    intent.fill("原有咨询")
+    exclude.fill("广告")
+    offer.get_by_role("button", name="忽略行业包", exact=True).click()
+    expect(offer).to_have_count(0)
+    expect(intent).to_have_value("原有咨询")
+    expect(exclude).to_have_value("广告")
+    print("Industry previews, validation, export, import, explicit handoff and dismissal passed", flush=True)
+
+
 def exercise(browser, url, folder, blocked):
     errors, failed, calls = [], [], []
+    check_industry = False
     context = browser.new_context(
         viewport={"width": 1440, "height": 900},
         accept_downloads=True,
@@ -73,6 +212,9 @@ def exercise(browser, url, folder, blocked):
             return route.abort()
         path = req.url[len(url) :].split("?", 1)[0]
         if req.method != "GET":
+            if check_industry:
+                blocked.append(path)
+                return route.abort()
             calls.append(path)
             if (
                 re.search(r"/(quotes|submit|transcriptions|publish)$", path)
@@ -268,6 +410,8 @@ def exercise(browser, url, folder, blocked):
         button("加入业务资料").click()
         expect(textbox("业务资料")).to_have_value(topic)
         expect(root.locator(".vr-topic")).to_have_count(0)
+        check_industry = True
+        exercise_industry(page, root, folder, routes)
         assert not (errors or failed or blocked), (errors, failed, blocked)
         print("Offline local shot plan and draft round trip passed", flush=True)
         print("Write requests", sorted(set(calls)), flush=True)
@@ -280,7 +424,7 @@ def exercise(browser, url, folder, blocked):
         context.close()
 
 
-def verify():
+def verify(exercise_page=exercise, *, include_media=True):
     base = Path(os.environ["TEMP"]).resolve()
     if base.drive.upper() != "E:":
         raise RuntimeError("Set an isolated E: temporary directory before running")
@@ -288,22 +432,23 @@ def verify():
     folder.mkdir(parents=True)
     print(folder, flush=True)
     os.environ["SIP_COMMUNITY_HOME"] = str(folder / "data")
-    fixture_video(folder / "shots.mp4")
-    subprocess.run(
-        [
-            "ffmpeg",
-            "-v",
-            "error",
-            "-nostdin",
-            "-i",
-            str(folder / "shots.mp4"),
-            "-frames:v",
-            "1",
-            str(folder / "wardrobe.png"),
-        ],
-        check=True,
-        timeout=45,
-    )
+    if include_media:
+        fixture_video(folder / "shots.mp4")
+        subprocess.run(
+            [
+                "ffmpeg",
+                "-v",
+                "error",
+                "-nostdin",
+                "-i",
+                str(folder / "shots.mp4"),
+                "-frames:v",
+                "1",
+                str(folder / "wardrobe.png"),
+            ],
+            check=True,
+            timeout=45,
+        )
     blocked = []
     connect = socket.socket.connect
 
@@ -340,7 +485,7 @@ def verify():
                     ],
                 )
                 try:
-                    exercise(browser, url, folder, blocked)
+                    exercise_page(browser, url, folder, blocked)
                 finally:
                     browser.close()
         finally:

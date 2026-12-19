@@ -1,0 +1,116 @@
+.industry-list {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 12px;
+}
+.industry-list button.secondary {
+  display: flex;
+  gap: 5px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  white-space: normal;
+  text-align: left;
+  width: 100%;
+  min-width: 0;
+  padding: 9px 11px;
+}
+.industry-list strong {
+  font-weight: 600;
+}
+.industry-list span {
+  font-size: 12px;
+  color: var(--vr-accent);
+}
+.industry-preview,
+.industry {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.industry-preview h3 {
+  font-size: 19px;
+  margin: 0;
+}
+.industry-preview h4 {
+  font-size: 14px;
+  color: var(--accent);
+  margin: 17px 0 6px;
+}
+.industry-preview :is(ul, ol) {
+  padding-left: 22px;
+}
+.industry-preview p,
+.industry p {
+  margin: 7px 0 12px;
+  color: var(--muted);
+}
+.industry-preview textarea {
+  display: block;
+  background: var(--field);
+  color: var(--text);
+  width: 100%;
+  box-sizing: border-box;
+  font:
+    13px/1.55 Consolas,
+    monospace;
+  margin: 8px 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+}
+.industry-check {
+  border: 1px solid var(--line);
+  background: var(--field);
+  padding: 10px 12px;
+  border-radius: 9px;
+  color: var(--text);
+}
+.industry-preview [role="alert"],
+.industry-check p,
+.industry [role="alert"] {
+  color: var(--danger);
+}
+
+.industry-preview .industry-check {
+  border-left: 3px solid var(--accent);
+  line-height: 1.6;
+}
+.ik-columns {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 14px;
+  margin: 14px 0;
+}
+.ik-column {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+  min-width: 0;
+}
+.ik-column h4:first-child {
+  margin-top: 0;
+}
+.ik-column p {
+  margin: 5px 0;
+}
+.ik-column :is(ol, ul) {
+  margin: 6px 0 10px;
+}
+.ik-column :is(ol, ul) li + li {
+  margin-top: 4px;
+}
+.ik-column h4:not(:first-child) {
+  padding-top: 10px;
+  margin-top: 13px;
+  border-top: 1px solid var(--line);
+}
+.industry-preview .replica-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+@media (max-width: 720px) {
+  .ik-columns {
+    grid-template-columns: 1fr;
+  }
+}

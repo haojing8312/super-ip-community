@@ -662,8 +662,12 @@ def create_remix_router(app,authenticated,error):
                 if current["version"] != value["version"] or current["status"] != "succeeded" or (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):
                     raise error(409, "source_changed", "改编成片已更新，请核对最新视频后再继续")
                 temporary.replace(frozen)
-                return importer(user, {"request_id": f"reference-materials:{jid}:{value['version']}", "output_path": str(frozen),
+                result = importer(user, {"request_id": f"reference-materials:{jid}:{value['version']}", "output_path": str(frozen),
                     "title": value.get("title") or "参考改编成片", "script": value.get("own_script") or "", "source_skill": "reference-adaptation"}, "reference_adaptation")
+                if (value.get("replica") or {}).get("scenario") == "viral":
+                    from .community_runtime.attribution_sources import remember_handoff
+                    remember_handoff(app.state.store, user, value, result["job"]["id"])
+                return result
             finally:
                 temporary.unlink(missing_ok=True)
                 frozen.unlink(missing_ok=True)

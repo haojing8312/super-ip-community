@@ -1,3 +1,4 @@
+import LeadAttribution, { type WorkResult } from "./LeadAttribution";
 import { useEffect, useState } from "react";
 import { api } from "./api";
 import type { Lead } from "./LeadWorkspace";
@@ -6,7 +7,7 @@ import type { Dispatch } from "./LeadExecution";
 const headers = { "X-Lead-Workspace": "1" };
 export const siteName = (platform: string) => (platform === "xhs" ? "小红书" : "抖音");
 type Topic = { id: string; title: string; platform: string; source: string; work: string };
-type Feedback = { works: Record<string, number[]>; topics: Topic[] };
+type Feedback = { outcomes: Record<string, number[]>; works: Record<string, number[]>; topics: Topic[] };
 
 export function useFeedback(active: boolean) {
   const [data, setData] = useState<Feedback>();
@@ -184,12 +185,16 @@ export function LeadReview({
   action,
   onWrite,
   onViral,
+  platform,
+  prepare,
   view,
 }: {
   rows: Lead[];
   action: Dispatch;
   onWrite: (text: string) => void;
-  onViral?: (topic:string) => void;
+  onViral?: (topic: string) => void;
+  platform: string;
+  prepare: (w: WorkResult) => void;
   view: (row: Lead) => void;
 }) {
   const [source, change] = useState("本人作品"),
@@ -197,10 +202,12 @@ export function LeadReview({
   const [choice, select] = useState(""),
     [topic, edit] = useState("");
   const subset = rows.filter(
-    (x) => x.source === source && (!days || Date.parse(x.created_at) >= Date.now() - days * 86400000),
+    (x) =>
+      x.source === source &&
+      (source !== "本人作品" || !x.excluded) &&
+      (!days || Date.parse(x.created_at) >= Date.now() - days * 86400000),
   );
   const contacts = subset.filter((x) => x.stage !== "待跟进");
-  const deals = contacts.filter((x) => x.stage === "成交");
   const questions = group(
     subset.filter((x) => !["无关", "普通互动"].includes(x.intent)),
     (l) =>
@@ -236,30 +243,20 @@ export function LeadReview({
           <option value={0}>全部时间</option>
           <option value={7}>近 7 天</option>
           <option value={30}>近 30 天</option>
+          <option value={90}>近 90 天</option>
         </select>
       </div>
-      <p>
-        {own
-          ? "按评论入库时间统计。同一平台按主页去重，缺少主页时按记录计算。有效咨询含中高意向和已跟进记录。"
-          : "对标评论仅用于研究需求，不计入本人转化。"}
-      </p>
-      {own && (
-        <div className="ld-summary">
-          {[
-            ["有效咨询", people(subset.filter(qualified))],
-            ["已跟进", people(contacts)],
-            ["已成交", people(deals)],
-            [
-              "跟进成交率",
-              contacts.length ? ((100 * people(deals)) / people(contacts)).toFixed(1) + "%" : "—",
-            ],
-          ].map(([k, v]) => (
-            <div key={k}>
-              <span>{k}</span>
-              <strong>{v}</strong>
-            </div>
-          ))}
-        </div>
+      {own ? (
+        <LeadAttribution
+          key={platform + days}
+          rows={rows}
+          days={days}
+          platform={platform}
+          view={view}
+          prepare={prepare}
+        />
+      ) : (
+        <p>对标评论仅用于研究需求，不计入本人转化。</p>
       )}
       <h3>高频需求与选题</h3>
       <p>按关键词在本机归类。生成后可修改选题，请删除个人信息再交给 AI。</p>
@@ -307,30 +304,28 @@ export function LeadReview({
               <button disabled={!topic.trim()} className="primary" onClick={() => onWrite(topic)}>
                 创建口播稿
               </button>
-              {onViral && <button disabled={!topic.trim()} className="secondary" onClick={()=>onViral(topic.trim())}>用这个选题复刻视频</button>}
+              {onViral && (
+                <button disabled={!topic.trim()} className="secondary" onClick={() => onViral(topic.trim())}>
+                  用这个选题复刻视频
+                </button>
+              )}
             </div>
           )}
         </article>
       ))}
-      <h3>作品表现</h3>
-      {works.map(([url, items]) => (
-        <article key={url} className="ld-row">
-          <button onClick={() => view(items[0])}>
-            {siteName(items[0].platform)} · {items[0].title || url}
-          </button>
-          <span>
-            评论 {items.length}
-            {own
-              ? " · 有效咨询 " +
-                people(items.filter(qualified)) +
-                " · 已跟进 " +
-                people(items.filter((l) => l.stage !== "待跟进")) +
-                " · 成交 " +
-                people(items.filter((l) => l.stage === "成交"))
-              : ""}
-          </span>
-        </article>
-      ))}
+      {!own && <h3>对标作品表现</h3>}
+      {!own &&
+        works.map(([url, items]) => (
+          <article key={url} className="ld-row">
+            <button onClick={() => view(items[0])}>
+              {siteName(items[0].platform)} · {items[0].title || url}
+            </button>
+            <span>
+              评论 {items.length}
+              {" · 潜在咨询 " + people(items.filter(qualified))}
+            </span>
+          </article>
+        ))}
       {own && (
         <details>
           <summary>未成交原因</summary>

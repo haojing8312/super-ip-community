@@ -100,6 +100,7 @@ class Action(Strict):
         "remove",
         "edit",
         "review",
+        "outcome",
         "template",
         "persona",
         "enqueue",
@@ -129,6 +130,7 @@ class Action(Strict):
     interval: int = Field(default=60, ge=10, le=10080)
     request: str = Field(default="", max_length=80)
     stage: Literal["待跟进", "已联系", "成交", "未成交"] | None = None
+    outcome: Literal["未确认", "确认咨询", "已预约"] | None = None
     intent: Literal["高意向", "中意向", "低意向", "待判断", "普通互动", "无关"] | None = None
     channel: Literal["私信", "关注", "跳过", "互动", "评论", "首作评论", "首作点赞", "首作收藏"] = "私信"
 
@@ -899,6 +901,17 @@ class LeadDesk:
                             "message": "该批次已提交，请查看原记录。",
                         }
                 plan, identity = automation.approve(self, user, a)
+            if op == "outcome":
+                if a.ids or a.outcome is None or not a.id:
+                    raise ValueError("请逐条核对咨询与预约。")
+                row = self.get(user, "lead", a.id)
+                if row["source"] != "本人作品" or site(row) != a.platform or self.excluded(user, row):
+                    raise ValueError("请核对本人作品、平台和排除名单。")
+                if row.get("outcome", "未确认") != a.outcome:
+                    row["outcome"] = a.outcome
+                    row["history"].append(dict(at=now(), action="获客确认 · " + a.outcome, text=short(a.text, 500)))
+                    self.put(user, "lead", row)
+                return {"message": "已记录咨询与预约状态。"}
             if op == "cancel_schedule":
                 task = self.get(user, "scheduled", a.id)
                 self.remove(user, "scheduled", task["id"])
@@ -1190,6 +1203,9 @@ def register_leads(app, authenticated, error):
             raise error(403, "local_only", "请在工作台内操作。")
         return str(auth["user"]["id"])
 
+    from .attribution import register_attribution
+    register_attribution(app, authenticated, error, owner)
+
     @app.get("/api/acquisition/overview")
     def overview(request: Request, auth=Depends(authenticated)):
         from ..task_history import task_overview
@@ -1199,20 +1215,16 @@ def register_leads(app, authenticated, error):
     def feedback(request: Request, auth=Depends(authenticated)):
         user = owner(request, auth)
         desk = app.state.leads
-        counts = {}
-        for row in desk.rows(user, "lead"):
-            if row["source"] != "本人作品" or not row.get("work"):
-                continue
-            people = counts.setdefault(row["work"], [set(), set(), set()])
-            key = row.get("profile") or row["id"]
-            if row["intent"] in ("高意向", "中意向") or row["stage"] != "待跟进":
-                people[0].add(key)
-            if row["stage"] != "待跟进":
-                people[1].add(key)
-            if row["stage"] == "成交":
-                people[2].add(key)
+        from .attribution import report
+
+        rows = desk.rows(user, "lead")
+        exclusions = {item["id"] for item in desk.rows(user, "exclude")}
+        for row in rows:
+            row["excluded"] = digest(site(row), row.get("profile") or row["id"]) in exclusions
+        results = report(rows, [], [])["works"]
         return {
-            "works": {k: list(map(len, v)) for k, v in counts.items()},
+            "works": {w["work"]: [w["inquiries"], w["contacted"], w["deals"]] for w in results},
+            "outcomes": {w["work"]: [w["confirmed"], w["booked"]] for w in results},
             "topics": desk.rows(user, "plan_topic"),
         }
 

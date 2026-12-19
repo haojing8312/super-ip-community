@@ -71,6 +71,7 @@ export type Lead = {
   account: string;
   method: string;
   created_at: string;
+  outcome?: "未确认" | "确认咨询" | "已预约";
   history: { at: string; action: string; text: string }[];
 };
 type Run = {
@@ -167,7 +168,11 @@ export default function LeadWorkspace({
   originWork,
   onWrite,
   onViral,
+  incomingFilters,
+  onDismissFilters,
 }: {
+  incomingFilters?: { name: string; intent: string; negative: string };
+  onDismissFilters?: () => void;
   fromHome?: boolean;
   onLeaveStudio?: () => void;
   canNavigate: (entry: AppMenuEntry) => boolean;
@@ -196,6 +201,7 @@ export default function LeadWorkspace({
     }
   }, [fromHome]);
   const [syncFailed, setSyncFailed] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [allSites, setAllSites] = useState(false);
   const [period, setPeriod] = useState(60),
     [search, query] = useState(""),
@@ -719,6 +725,33 @@ export default function LeadWorkspace({
           action={action}
           onWrite={onWrite}
           onViral={onViral}
+          platform={allSites ? "" : cfg.platform}
+          prepare={(work) => {
+            const profile = data.accounts.find(
+              (a) =>
+                a.platform === work.platform &&
+                ((work.binding && a.id === work.binding) ||
+                  (!work.binding && work.account_id && a.account === work.account_id)),
+            );
+            switchTo("采集任务");
+            setAllSites(false);
+            selectQueue([]);
+            setPostTitle("");
+            setIntro("");
+            setCfg({
+              ...empty,
+              platform: work.platform,
+              mode: "work",
+              source: "本人作品",
+              target: work.work,
+              profile: profile?.id || "",
+            });
+            note(
+              profile
+                ? "已带入作品，请核对后再开始采集。"
+                : "已带入作品，未匹配到发布账号，请先核对读取账号。",
+            );
+          }}
           view={(l) => {
             switchTo("评论判定");
             see(l.id);
@@ -747,6 +780,32 @@ export default function LeadWorkspace({
                   保存常用配置
                 </button>
               </div>
+              {incomingFilters && (
+                <div className="ld-kit-import">
+                  <h4>行业包 · {incomingFilters.name}</h4>
+                  <p>高意向词　{incomingFilters.intent || "留空"}</p>
+                  <p>评论排除　{incomingFilters.negative || "留空"}</p>
+                  <div className="ld-row">
+                    <button
+                      type="button"
+                      className="primary"
+                      disabled={nurture}
+                      onClick={() => {
+                        update({ intent: incomingFilters.intent, negative: incomingFilters.negative });
+                        setFiltersOpen(true);
+                        onDismissFilters?.();
+                        note("已填入两个筛选条件。请核对作品、平台和账号，尚未开始采集。");
+                      }}
+                    >
+                      替换本次筛选词
+                    </button>
+                    <button type="button" onClick={onDismissFilters}>
+                      忽略行业包
+                    </button>
+                  </div>
+                  {nurture && <p>切到评论采集方式后可应用。</p>}
+                </div>
+              )}
               <div className="ld-modes">
                 {Object.entries(modes).map(([id, title]) => (
                   <button
@@ -827,7 +886,7 @@ export default function LeadWorkspace({
                 )}
               </div>
               {!nurture && (
-                <details>
+                <details open={filtersOpen} onToggle={(e) => setFiltersOpen(e.currentTarget.open)}>
                   <summary>高级筛选与意向词</summary>
                   <div className="ld-grid">
                     {!isManual && !isWork && (
@@ -1230,6 +1289,29 @@ export default function LeadWorkspace({
                   <p>
                     {focus.method} · {focus.reason}
                   </p>
+                  {focus.source === "本人作品" && !focus.excluded && (
+                    <label>
+                      获客确认
+                      <select
+                        aria-label="获客确认"
+                        disabled={busy}
+                        value={focus.outcome ?? "未确认"}
+                        onChange={(e) =>
+                          action("outcome", {
+                            id: focus.id,
+                            platform: focus.platform,
+                            outcome: e.target.value,
+                            text: memo,
+                          })
+                        }
+                      >
+                        <option>未确认</option>
+                        <option>确认咨询</option>
+                        <option>已预约</option>
+                      </select>
+                      <small>只记录已核实的结果。预约也计入确认咨询，成交请在跟进进度中登记。</small>
+                    </label>
+                  )}
                   <label>
                     跟进备注
                     <input

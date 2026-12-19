@@ -30,6 +30,14 @@
 
 [操作指南和二次开发接口](docs/viral-replica.md) · [门店分镜](examples/viral/cafe.json) · [带货短剧](examples/viral/retail.json) · [工厂询盘](examples/viral/factory.json)
 
+## 哪条视频带来了咨询？
+
+进入「智能获客 → 获客复盘 → 本人作品」，按作品核对抖音和小红书的潜在咨询、人工确认、预约与成交。展开评论能回到原文，登记作品成本后可对比每次确认咨询和成交的成本。[查看统计口径](docs/acquisition.md#作品获客)
+
+为客户部署时，在「爆款视频复刻 → 行业交付包」选择门店、电商或工厂。编辑分镜和筛选词、本机自检、导出文件，下一家客户用自己的账号和素材重新确认。
+
+[行业包使用指南](docs/industry-kits.md) · [门店](examples/industry/cafe.json) · [电商](examples/industry/retail.json) · [工厂](examples/industry/factory.json) · [RH 素材预检](docs/viral-readiness.md)
+
 ## 获客雷达
 
 在「智能获客 → 获客雷达」查看本机评论。蜘蛛逐条抓取原文片段，沿蛛丝送到对应的意向分类。点评论或分类可核对原文。没有评论时，蜘蛛只在网上巡游。[回放与统计说明](docs/acquisition.md#获客雷达)

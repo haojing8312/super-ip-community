@@ -1,3 +1,4 @@
+import IndustryKit from "./viral/IndustryKit";
 import ViralDirector from "./viral/ViralDirector";
 import ViralCompare from "./viral/ViralCompare";
 import { Analyze, Kit, readiness, Routes } from "./viral/ViralTools";
@@ -32,7 +33,7 @@ type CreateInput = Parameters<typeof replicaApi.create>[0];
 type Saved = { jobId: string; referenceId: string; referenceName: string; form: ReplicaDraft; forms: Partial<Record<ReplicaRecipe, ReplicaDraft>>;
   creation?: CreateInput; pendingQuote?: { id: string; version: number }; pendingBatch?: string; original: string; writingKey?: string;
   drafts?: Record<string, { form: ReplicaDraft; forms: Saved["forms"]; writingKey?: string }> };
-type Props = { incomingTopic?:string;onDismissTopic?:()=>void;scenario: ReplicaScenario; active: boolean; userId: string; onAuthError: (e: unknown) => void;
+type Props = { onUseFilters?:(filters:{name:string;intent:string;negative:string})=>void;incomingTopic?:string;onDismissTopic?:()=>void;scenario: ReplicaScenario; active: boolean; userId: string; onAuthError: (e: unknown) => void;
   onEditVideo: (id: string) => void; onPrepareVideo: (id: string) => void; onVoiceManagement?: () => void; onBack?: () => void; initialJobId?: string; initialRequestKey?: string };
 const title = (scenario: ReplicaScenario) => sceneTitles[scenario];
 function RecipeOptions({ recipes, scenario, current, disabled, onChoose }: { recipes: ReplicaCapability[]; scenario: ReplicaScenario; current?: ReplicaRecipe; disabled: boolean; onChoose: (r: ReplicaRecipe) => void }) {
@@ -45,7 +46,7 @@ const empty = (scenario: ReplicaScenario): Saved => ({ jobId: "", referenceId: "
 function valid(v: unknown): v is Saved { const s = v as Saved; return !!s && typeof s.jobId === "string" && typeof s.referenceId === "string" && !!s.form?.roles && typeof s.form.recipe === "string" && typeof s.form.script === "string"; }
 
 export default function ReplicaWorkspace(props: Props) { return <Workspace key={`${props.userId}:${props.scenario}`} {...props} />; }
-function Workspace({ incomingTopic,onDismissTopic,scenario, active, userId, onAuthError, onEditVideo, onPrepareVideo, onVoiceManagement, onBack, initialJobId, initialRequestKey }: Props) {
+function Workspace({ onUseFilters,incomingTopic,onDismissTopic,scenario, active, userId, onAuthError, onEditVideo, onPrepareVideo, onVoiceManagement, onBack, initialJobId, initialRequestKey }: Props) {
   const draft = useLocalDraft<Saved>({ userId, kind: `replica:${scenario}`, initialValue: () => empty(scenario), validate: valid });
   const confirm = useConfirmDialog(active);
   const [capabilities, setCapabilities] = useState<ReplicaCapability[]>([]), [assets, setAssets] = useState<ProductionAsset[]>([]);
@@ -323,6 +324,7 @@ function Workspace({ incomingTopic,onDismissTopic,scenario, active, userId, onAu
         {draft.value.pendingBatch && <button className="secondary" type="button" disabled={!!busy} onClick={() => void recover(draft.value.pendingBatch!)}>核对原任务</button>}
         <button className="secondary" type="button" disabled={locked || (isViral && !hideSource && !draft.value.referenceId)} onClick={() => { setBusy("save"); void persist().then(() => setNotice("制作草稿已保存。")).catch(fail).finally(() => setBusy("")); }}>保存草稿</button>
       </section>
+      {isViral && <IndustryKit onUseFilters={onUseFilters} form={form} disabled={locked} onChange={update}/>}
       {isViral && <Kit key={form.recipe+"-"+draft.value.jobId} form={form} disabled={locked} onChange={update}/>}
       {job?.status === "succeeded" && <section className="replica-panel"><h2>{dirty ? "上次选用的视频" : "已选用的视频"}</h2>{dirty && <p className="replica-muted">当前修改尚未生成视频。旧版本仍可查看，继续使用前请先处理当前修改。</p>}<MediaPreview controls preload="metadata" src={`/api/remix/jobs/${job.id}/file?v=${job.version}`} aria-label="已选用视频" />{isViral&&<p className="replica-muted">无声成片交给剪辑或标题封面时，会在副本中补入等长的静音轨道。下载的原片不变。</p>}<div className="replica-actions"><button type="button" className="primary" disabled={!!busy || dirty} onClick={() => void continueWith("edit")}>继续剪辑</button><button type="button" className="secondary" disabled={!!busy || dirty} onClick={() => void continueWith("cover")}>标题封面</button></div></section>}
       {(state?.history || []).map(batch => <section className="replica-panel replica-batch" key={batch.id}><h3>{generationStateLabel(batch.status)}</h3><TaskNumber label="任务编号" value={batch.business_number || batch.id} /><p>{batch.created_at ? new Date(batch.created_at).toLocaleString() : ""}</p>{batch.shots.map(shot => <div key={shot.id}>{shot.error?.message && <p className="alert error">{shot.error.message}</p>}{shot.file_url && <>{isViral && !hideSource && !dirty && batch.plan_current?<ViralCompare reference={reference} src={shot.file_url} start={form.start_seconds} duration={form.duration_seconds}/>:<MediaPreview controls preload="metadata" src={shot.file_url} aria-label="生成视频" />}<FileDownloadLink className="secondary" fileUrl={shot.file_url}>下载视频</FileDownloadLink></>}<CloudBillingNotice billing={shot.billing} jobId={shot.job_id} /></div>)}
