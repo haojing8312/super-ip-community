@@ -183,11 +183,13 @@ export function LeadReview({
   rows,
   action,
   onWrite,
+  onViral,
   view,
 }: {
   rows: Lead[];
   action: Dispatch;
   onWrite: (text: string) => void;
+  onViral?: (topic:string) => void;
   view: (row: Lead) => void;
 }) {
   const [source, change] = useState("本人作品"),
@@ -305,6 +307,7 @@ export function LeadReview({
               <button disabled={!topic.trim()} className="primary" onClick={() => onWrite(topic)}>
                 创建口播稿
               </button>
+              {onViral && <button disabled={!topic.trim()} className="secondary" onClick={()=>onViral(topic.trim())}>用这个选题复刻视频</button>}
             </div>
           )}
         </article>

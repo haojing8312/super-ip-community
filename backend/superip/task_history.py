@@ -110,7 +110,7 @@ def _catalog(db, user):
                "'duration_seconds',COALESCE(json_extract(value,'$.output.duration'),json_extract(value,'$.output_metadata.duration'),json_extract(value,'$.result.durationSeconds'))) "
                f"FROM {table} WHERE {owner}=? ORDER BY rowid")
         if source == "replica":
-            sql = sql.replace(" ORDER BY rowid", " AND json_extract(value,'$.replica.scenario') IN ('store_visit','commerce','walking','dance','omni_reference') ORDER BY rowid")
+            sql = sql.replace(" ORDER BY rowid", " AND json_extract(value,'$.replica.scenario') IN ('store_visit','commerce','walking','dance','omni_reference','viral') ORDER BY rowid")
         for row in db.execute(sql, (user,)):
             value = json.loads(row[1])
             if source == 'connector' and 'production_runs' in tables and db.execute(

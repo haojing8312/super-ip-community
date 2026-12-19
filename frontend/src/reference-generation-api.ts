@@ -54,7 +54,7 @@ export type GenerationShot = ShotInput & {
   error?: { code?: string; message?: string } | null;
 };
 export type GenerationBatch = {
-  id: string; request_id?: string; status: string; model_code?: string; shots: GenerationShot[];
+  id: string; job_id?: string; request_id?: string; status: string; model_code?: string; shots: GenerationShot[];
   business_number?: string;
   plan_current?: boolean;
   quote?: Omit<CloudQuote, "operation"> & { operation: "video_generate" | "video_transform" };

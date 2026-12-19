@@ -435,6 +435,15 @@ class RemixGeneration:
                 if frozen and (not Path(frozen).is_file() or Path(frozen).stat().st_size != source["size"] or _digest(Path(frozen)) != source["sha256"]):
                     raise _fail("asset_changed", "保存的参考素材不完整，请重新准备镜头", 409)
 
+    def _quote_state(self, user, jid, expected):
+        # get() follows the job's current pointer. Never answer a retry of A with B's quote.
+        state = self.get(user, jid)
+        current = state["batch"]
+        if (not current or current["id"] != expected["id"]
+                or current.get("request_id") != expected["request_id"] or not current["plan_current"]):
+            raise _fail("plan_changed", "当前方案或报价已变化，请刷新并核对原任务", 409)
+        return state
+
     def prepare_quote(self, user, jid, body, *, replacement=None, scenario=None):
         body = GenerationQuoteInput.model_validate(body) if isinstance(body, dict) else body
         payload = encoded(body.model_dump())
@@ -451,7 +460,7 @@ class RemixGeneration:
                     raise _fail("idempotency_conflict", "内容已变化，请重新确认本次生成", 409)
                 batch = json.loads(prior["value"])
                 if batch["status"] != "preparing":
-                    return self.get(user, jid)
+                    return self._quote_state(user, jid, batch)
             else:
                 from . import hypit_retirement as retirement
                 if retirement.read_only(job):
@@ -539,7 +548,7 @@ class RemixGeneration:
                 batch["quote"]["billing"]["reservationMode"] = "initial_hold_v1"
             batch["status"] = "quoted"
             self._write(user, batch)
-            return self.get(user, jid)
+            return self._quote_state(user, jid, batch)
 
     def submit(self, user, jid, batch_id, accepted_points):
         with self._lock(user, jid):

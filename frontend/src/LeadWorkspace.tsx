@@ -166,12 +166,14 @@ export default function LeadWorkspace({
   onAuthError,
   originWork,
   onWrite,
+  onViral,
 }: {
   fromHome?: boolean;
   onLeaveStudio?: () => void;
   canNavigate: (entry: AppMenuEntry) => boolean;
   onStudioNavigate: (entry: AppMenuEntry) => void;
   onWrite: (brief: string) => void;
+  onViral?: (topic: string) => void;
   originWork: { platform: string; url: string; account: string } | null;
   onNavigate: (entry: AppMenuEntry) => void;
   onAuthError: (e: unknown) => void;
@@ -716,6 +718,7 @@ export default function LeadWorkspace({
           rows={lead}
           action={action}
           onWrite={onWrite}
+          onViral={onViral}
           view={(l) => {
             switchTo("评论判定");
             see(l.id);

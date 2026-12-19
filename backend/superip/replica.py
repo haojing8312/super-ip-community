@@ -1,4 +1,4 @@
-"""Two scene entries sharing the existing remix quote/submission lifecycle."""
+"""Scene entries sharing the existing remix quote/submission lifecycle."""
 from copy import deepcopy
 import hashlib
 import json
@@ -12,16 +12,20 @@ from .media import now
 from .media_runner import MediaFailure
 from .replica_contract import RECIPES, ROLES, DraftSave, ScenarioDraft, ScenarioQuote, SelectResult, compile_prompt, draft_rules, fail
 from . import replica_media as media
+from .viral_contract import VIRAL_RECIPES, ViralDirection
 from .video_scene_contract import VIDEO_RECIPES, DEFAULT_RECIPES
 
 
 def initial(scenario, recipe=None):
-    recipe = recipe or DEFAULT_RECIPES.get(scenario) or ("reference_remake" if scenario == "store_visit" else "motion_replica")
+    recipe = recipe or DEFAULT_RECIPES.get(scenario) or {
+        "store_visit": "reference_remake", "viral": "viral_edit",
+    }.get(scenario, "motion_replica")
     if recipe not in RECIPES:
         raise ValueError("请选择可用的制作方式")
     if scenario not in RECIPES[recipe]["scenes"]:
         raise ValueError("请选择当前页面支持的制作方式")
-    draft = ScenarioDraft(recipe=recipe, sound=RECIPES[recipe]["sound"][0])
+    draft = ScenarioDraft(recipe=recipe, sound=RECIPES[recipe]["sound"][0],
+                          direction=ViralDirection() if scenario == "viral" else None)
     draft_rules(scenario, draft)
     return {"schema_version": 1, "scenario": scenario, "draft": draft.model_dump(), "selected_batch_id": None}
 
@@ -72,6 +76,10 @@ class Replica:
         with self.generation._lock(user, jid):
             job = self.owned(user, jid)
             draft_rules(job["replica"]["scenario"], body.draft)
+            if body.draft.recipe in VIRAL_RECIPES and (
+                bool(job.get("reference", {}).get("id")) != VIRAL_RECIPES[body.draft.recipe]["reference"]
+            ):
+                raise fail("reference_mismatch", "视频复刻和多图成片使用的素材不同，请新建任务")
             if job["version"] != body.expected_version:
                 raise fail("version_conflict", "任务已变化，请重新读取后保存")
             if self.generation.pending(user, jid):
@@ -105,7 +113,9 @@ class Replica:
             from .video_scene_inputs import prepare
             return prepare(self, user, job, draft, request_id, model, root)
         references, sources = [], []
-        for role in ROLES:
+        # The editor presents people, clothing, products and scenery in this order.
+        ordered_roles = recipe["roles"] if draft.recipe in VIRAL_RECIPES else ROLES
+        for role in ordered_roles:
             for index, identifier in enumerate(getattr(draft.roles, role)):
                 asset = media.source(self.generation, user, identifier)
                 kind = "audio" if role == "audio" else "video" if role == "videos" else "image"
@@ -125,10 +135,12 @@ class Replica:
         assets = []
         def bind(slot, rows):
             assets.extend({"slot": slot, "asset_id": r["asset_id"] if "asset_id" in r else r["id"]} for r in rows)
-        if draft.recipe in {"reference_remake", "multiref_extended"}:
+        if draft.recipe in VIRAL_RECIPES or draft.recipe in {"reference_remake", "multiref_extended"}:
             bind("imageUrls", [r for r in references if r["kind"] == "image"])
             bind("audioUrls", items("audio"))
-            bind("videoUrl" if draft.recipe == "reference_remake" else "videoUrls", [reference])
+            if reference:
+                slot = "videoUrl" if draft.recipe in {"reference_remake", "viral_edit"} else "videoUrls"
+                bind(slot, [reference])
             if draft.recipe == "multiref_extended":
                 bind("videoUrls", items("videos"))
         elif draft.recipe == "product_presenter":

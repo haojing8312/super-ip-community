@@ -5,15 +5,16 @@ from typing import Literal
 
 from jsonschema import Draft202012Validator
 from jsonschema.exceptions import SchemaError, ValidationError
-from pydantic import Field, model_validator
+from pydantic import Field, model_serializer, model_validator
 
 from .cloud_media import CloudMediaError
 from .ip_profile import StrictInput
 
+from .viral_contract import VIRAL_RECIPES, ViralDirection, compile_direction, validate_direction
 from .video_scene_contract import VIDEO_RECIPES, validate_draft as validate_video_draft
 
-Scenario = Literal["store_visit", "commerce", "walking", "dance", "omni_reference"]
-Recipe = Literal["reference_remake", "motion_replica", "product_presenter", "person_swap", "person_replace", "background_edit", "visual_edit", "multiref_extended", "walking_presenter", "dance_imitation", "image_reference", "multimodal_creation", "multiref_creation"]
+Scenario = Literal["store_visit", "commerce", "walking", "dance", "omni_reference", "viral"]
+Recipe = Literal["reference_remake", "motion_replica", "product_presenter", "person_swap", "person_replace", "background_edit", "visual_edit", "multiref_extended", "walking_presenter", "dance_imitation", "image_reference", "multimodal_creation", "multiref_creation", "viral_edit", "viral_story", "viral_max"]
 ROLES = ("store", "people", "products", "target", "images", "audio", "videos", "narration")
 RECIPES = {
     "reference_remake": {"name": "参考重制", "model": "rh-multimodal-video", "scenes": ["store_visit", "commerce"], "roles": ["store", "people", "products", "images", "audio"], "script": True, "reference": True, "max_seconds": 30, "sound": ["generated", "silent"]},
@@ -26,6 +27,7 @@ RECIPES = {
     "multiref_extended": {"name": "更多参考素材", "model": "rh-shortdrama-reference", "scenes": ["store_visit", "commerce"], "roles": ["store", "people", "products", "images", "audio", "videos"], "script": True, "reference": True, "max_seconds": 60, "sound": ["generated", "silent"]},
 }
 RECIPES.update(VIDEO_RECIPES)
+RECIPES.update(VIRAL_RECIPES)
 MODEL_CODES = frozenset(r["model"] for r in RECIPES.values())
 
 
@@ -61,6 +63,15 @@ class ScenarioDraft(StrictInput):
     facts: str = Field(default="", max_length=5000)
     sound: Literal["generated", "original", "silent"] = "silent"
     parameters: dict = Field(default_factory=dict)
+    direction: ViralDirection | None = None
+
+    @model_serializer(mode="wrap")
+    def serialize_draft(self, handler):
+        # Existing jobs hash their exact saved draft; never inject a missing key.
+        data = handler(self)
+        if self.direction is None:
+            data.pop("direction", None)
+        return data
 
 
 class DraftSave(StrictInput):
@@ -82,6 +93,8 @@ def draft_rules(scenario, draft, *, complete=False):
     recipe = RECIPES[draft.recipe]
     if scenario not in recipe["scenes"]:
         raise fail("unsupported_recipe", "请选择当前页面支持的制作方式")
+    if draft.direction is not None and draft.recipe not in VIRAL_RECIPES:
+        raise fail("unsupported_direction", "只有爆款视频复刻支持标记和分镜设置")
     if draft.sound not in recipe["sound"]:
         raise fail("unsupported_sound", "这项制作方式不支持所选声音处理，请重新选择")
     if draft.script.strip() and not recipe["script"]:
@@ -97,6 +110,12 @@ def draft_rules(scenario, draft, *, complete=False):
         raise fail("unsupported_role", "包含当前方式不使用的素材，请重新选择制作方式")
     if draft.duration_seconds > recipe["max_seconds"]:
         raise fail("invalid_duration", "本次时长超过当前方式支持范围，请选择较短片段")
+    if draft.recipe in VIRAL_RECIPES:
+        if draft.recipe == "viral_max" and draft.start_seconds:
+            raise fail("invalid_start", "多图成片不使用参考片段起点，请设为零")
+        if complete:
+            validate_direction(draft, fail)
+        return recipe
     if not recipe["reference"] and draft.start_seconds:
         raise fail("invalid_start", "商品讲解不使用参考片段起点，请设为零")
     if complete:
@@ -118,6 +137,8 @@ def draft_rules(scenario, draft, *, complete=False):
 
 
 def compile_prompt(draft, references):
+    if draft.recipe in VIRAL_RECIPES:
+        return compile_direction(draft, references, fail)
     parts = [draft.instructions.strip()]
     images = [item for item in references if item["kind"] == "image"]
     if draft.recipe == "product_presenter":

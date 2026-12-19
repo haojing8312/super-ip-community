@@ -18,6 +18,7 @@ from fastapi.responses import FileResponse
 from pydantic import Field, field_validator, model_validator
 
 from .ip_profile import StrictInput, encoded
+from .replica_contract import Scenario
 from .media import load_config, now
 from .media_runner import MediaFailure, child_options, probe_media
 from .hypit_runtime import HypitEnvironment, plan_compatibility, validate_runtime, write_project, runtime_environment
@@ -37,7 +38,7 @@ class RemixInput(StrictInput):
     transcript: str = ""
     presenter_job_id: str | None = None
     mode: Literal["adaptation", "replacement"] = "adaptation"
-    scenario: Literal["store_visit", "commerce", "walking", "dance", "omni_reference"] | None = None
+    scenario: Scenario | None = None
     recipe: str | None = Field(default=None, max_length=60)
 
     @model_validator(mode="after")
@@ -46,6 +47,8 @@ class RemixInput(StrictInput):
             from .replica import initial
             from .replica_contract import RECIPES
             state = initial(self.scenario, self.recipe)
+            if self.scenario == "viral" and self.recipe == "viral_max" and self.reference_asset_id:
+                raise ValueError("多图成片仅接收图片，请移除参考视频")
             if self.scenario in {"walking", "omni_reference"} and self.reference_asset_id:
                 raise ValueError("当前方式不使用对标原片；参考视频请在补充素材中选择")
             if RECIPES[state["draft"]["recipe"]]["reference"] and not self.reference_asset_id:
@@ -323,6 +326,31 @@ def public(job):
     return result
 
 
+def _viral_handoff(source, target, config):
+    """Preserve the selected download. Editors require a copy with an audio track."""
+    from .media_runner import media_input_path
+
+    info = probe_media(source, config["ffprobe"])
+    if info["has_audio"]:
+        shutil.copy2(source, target)
+        return
+    try:
+        # Limit just the generated silence. Never encode or truncate the source video.
+        subprocess.run(
+            [config["ffmpeg"], "-nostdin", "-y", "-v", "error", "-xerror",
+             "-i", media_input_path(source), "-f", "lavfi", "-t", str(info["duration"]),
+             "-i", "anullsrc=sample_rate=48000:channel_layout=stereo",
+             "-map", "0:v:0", "-map", "1:a:0", "-c:v", "copy", "-c:a", "aac",
+             "-movflags", "+faststart", str(target)],
+            capture_output=True, timeout=180, check=True, **child_options(),
+        )
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise MediaFailure("silent_track_failed", "交接副本添加静音轨失败，请检查 FFmpeg 后重试。原片已保留。") from exc
+    checked = probe_media(target, config["ffprobe"])
+    if not checked["has_audio"] or not checked["has_video"] or abs(checked["duration"] - info["duration"]) > .12:
+        raise MediaFailure("silent_track_failed", "交接副本音画校验未通过，原片已保留。")
+
+
 def create_remix_router(app,authenticated,error):
     from . import hypit_retirement as retirement
     router=APIRouter(prefix="/api/remix")
@@ -370,7 +398,7 @@ def create_remix_router(app,authenticated,error):
         with app.state.store.transaction() as db:db.execute("INSERT INTO remix_config VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET value=excluded.value",(user,encoded(value)))
         return {"config":value}
     @router.get("/jobs")
-    def listing(scenario: Literal["store_visit", "commerce", "walking", "dance", "omni_reference"] | None = None, auth=Depends(authenticated)):
+    def listing(scenario: Scenario | None = None, auth=Depends(authenticated)):
         values = [json.loads(r["value"]) for r in app.state.store.all("SELECT value FROM remix_jobs WHERE user_id=? ORDER BY rowid DESC", (uid(auth),))]
         return {"items": [public(v) for v in values if (v.get("replica") or {}).get("scenario") == scenario][:100]}
     @router.post("/jobs")
@@ -398,7 +426,7 @@ def create_remix_router(app,authenticated,error):
         row=app.state.store.one("SELECT value FROM media_assets WHERE id=? AND user_id=?",(body.reference_asset_id,user)) if body.reference_asset_id else None
         if body.reference_asset_id and not row:raise error(404,"not_found","参考视频素材不存在")
         from .video_scene_contract import SCENE_NAMES
-        ref=json.loads(row["value"]) if row else {"id": None, "name": SCENE_NAMES.get(body.scenario, "商品讲解"), "duration": 0}
+        ref=json.loads(row["value"]) if row else {"id": None, "name": "多图成片" if body.scenario == "viral" else SCENE_NAMES.get(body.scenario, "商品讲解"), "duration": 0}
         if row and ref["kind"] not in ("avatar","reference_video"):raise error(400,"invalid_request","请选择视频素材")
         config=load_config(app.state.store,user)
         if row and not Path(ref["path"]).is_file():raise error(400,"asset_missing","参考文件已移动或不存在")
@@ -428,7 +456,7 @@ def create_remix_router(app,authenticated,error):
         if body.scenario:
             from .replica import initial
             value.update(workflow_mode="scenario", replica=initial(body.scenario, body.recipe), replica_revision=1, status="ready", stage="选择素材与制作方式",
-                         title="探店视频复刻" if body.scenario == "store_visit" else "带货视频复刻")
+                         title={"viral": "爆款视频复刻", "store_visit": "探店视频复刻"}.get(body.scenario, "带货视频复刻"))
         with app.state.store.transaction() as db:
             from .business_number_store import assign_number
             assign_number(db,"remix_jobs",user,value)
@@ -622,7 +650,13 @@ def create_remix_router(app,authenticated,error):
             frozen = path.with_name(f"materials-source-v{value['version']}.mp4")
             temporary = path.with_name("materials-copy-" + uuid.uuid4().hex + ".mp4")
             try:
-                shutil.copy2(path, temporary)
+                if (value.get("replica") or {}).get("scenario") == "viral":
+                    try:
+                        _viral_handoff(path, temporary, load_config(app.state.store, user))
+                    except MediaFailure as exc:
+                        raise error(400, exc.code, exc.message) from None
+                else:
+                    shutil.copy2(path, temporary)
                 current = get(user, jid)
                 after = path.stat()
                 if current["version"] != value["version"] or current["status"] != "succeeded" or (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns):

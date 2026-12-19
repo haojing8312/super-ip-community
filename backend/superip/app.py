@@ -787,6 +787,8 @@ def create_app(settings=None, *, control_transport=None, parser=None, media_runn
     app.include_router(create_remix_replacement_router(app, authenticated, ApiError))
     from .replica import create_replica_router
     app.include_router(create_replica_router(app, authenticated, ApiError))
+    from .viral_analysis import create_viral_router
+    app.include_router(create_viral_router(app, authenticated, ApiError))
     from .avatar_scenes import create_avatar_scene_router
     app.include_router(create_avatar_scene_router(app, authenticated, ApiError))
     from .avatar_style_catalog import create_avatar_style_catalog_router

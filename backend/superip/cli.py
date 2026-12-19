@@ -1455,6 +1455,16 @@ class WorkbenchClient:
         self.health()
         return self._get("/api/remix/scenarios/capabilities")
 
+    def replica_analyze_local(self, **payload):
+        """Only the desktop UI may request AI interpretation of the selected frames."""
+        if os.environ.get("SUPERIP_AGENT_SCENE"):
+            raise ToolError("agent_scope_denied", "此操作不属于当前页面的 Agent 场景", 4)
+        if payload.get("mode", "local") != "local":
+            raise ToolError("invalid_request", "此命令仅支持本地拆镜，请在工作台中确认 AI 拆解。", 2)
+        from .viral_analysis import AnalysisInput
+        return self._creator_write("POST", "/api/viral/analyze", AnalysisInput,
+                                   {**payload, "mode": "local"}, timeout=210, exclude_none=True)
+
     def replica_job_create(self, **payload):
         from .remix import RemixInput
         self.health()
@@ -1697,6 +1707,8 @@ def main(argv=None) -> int:
     reference = commands.add_parser("reference", help="参考视频人物与商品替换").add_subparsers(dest="action", required=True, parser_class=JsonArgumentParser)
     reference.add_parser("assets")
     reference.add_parser("scenarios")
+    reference.add_parser("scenario-analyze", help="在本机拆解已导入的视频片段，不使用 AI 或提交生成").add_argument(
+        "--file", required=True, help="UTF-8 JSON，含 reference_asset_id、start_seconds、duration_seconds，可指定 expected_version")
     for action in ("scenario-create", "scenario-save", "scenario-quote", "scenario-select"):
         reference.add_parser(action).add_argument("--file", required=True, help="UTF-8 JSON场景输入；此操作不提交付费生成")
     for action in ("get", "generation"):
@@ -2092,7 +2104,8 @@ def main(argv=None) -> int:
                     payload = json.loads(Path(args.file).read_text(encoding="utf-8-sig"))
                     if not isinstance(payload, dict):
                         raise ValueError()
-                    method = {"scenario-create": client.replica_job_create, "scenario-save": client.replica_draft_save,
+                    method = {"scenario-analyze": client.replica_analyze_local,
+                              "scenario-create": client.replica_job_create, "scenario-save": client.replica_draft_save,
                               "scenario-quote": client.replica_quote, "scenario-select": client.replica_result_select}[args.action]
                     value = method(**payload)
                 except (OSError, ValueError, TypeError):

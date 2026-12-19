@@ -8,7 +8,7 @@ import ManualOpenPages from "./ManualOpenPages";
 import TaskCenter from "./TaskCenter";
 import type { TaskTarget } from "./task-records";
 
-export type AppMenuEntry = "home" | "video_copy" | "ai_edit" | "ip" | "plan" | "benchmarks" | "radar" | "creation" | "content" | "publishing" | "reference" | "store_replica" | "commerce_replica" | "walking" | "dance" | "omni_reference" | "media" | "voices" | "avatars" | "materials" | "tasks" | "accounts" | "connection" | "settings" | "updates" | "help" | "knowledge" | "customer-service" | "acquisition";
+export type AppMenuEntry = "home" | "video_copy" | "ai_edit" | "ip" | "plan" | "benchmarks" | "radar" | "creation" | "content" | "publishing" | "reference" | "viral" | "store_replica" | "commerce_replica" | "walking" | "dance" | "omni_reference" | "media" | "voices" | "avatars" | "materials" | "tasks" | "accounts" | "connection" | "settings" | "updates" | "help" | "knowledge" | "customer-service" | "acquisition";
 export const APP_MENU_ENTRIES: readonly { id: AppMenuEntry; label: string; icon: string; group?: boolean; section?: string }[] = [
   { id: "video_copy", label: "爆款流水线", icon: "rocket" },
   { id: "ip", label: "我的 IP", icon: "person", group: true, section: "策划与创作" },
@@ -17,7 +17,8 @@ export const APP_MENU_ENTRIES: readonly { id: AppMenuEntry; label: string; icon:
   { id: "radar", label: "爆款雷达", icon: "lightbulb" },
   { id: "creation", label: "选题与稿件", icon: "pencil" },
   { id: "acquisition", label: "智能获客", icon: "person" },
-  { id: "reference", label: "参考视频改编", icon: "camera-video", group: true, section: "视频制作" },
+  { id: "viral", label: "爆款视频复刻", icon: "camera-video", group: true, section: "视频制作" },
+  { id: "reference", label: "参考视频改编", icon: "camera-video" },
   { id: "store_replica", label: "探店视频复刻", icon: "camera-video" },
   { id: "commerce_replica", label: "带货视频复刻", icon: "camera-video" },
   { id: "dance", label: "模仿跳舞", icon: "camera-video" },

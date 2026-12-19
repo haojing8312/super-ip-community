@@ -1,0 +1,239 @@
+.replica-workspace[data-scenario="viral"] {
+  --vr-line: var(--line, #383b40);
+  --vr-accent: var(--accent, #dec28d);
+  --vr-surface: var(--surface, #1b1f21);
+  max-width: 1560px;
+  container-type: inline-size;
+}
+.vr-routes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0 0 18px;
+}
+.vr-routes button {
+  display: grid;
+  align-content: start;
+  justify-content: stretch;
+  text-align: left;
+  min-width: 0;
+  gap: 8px;
+  border: 1px solid var(--vr-line);
+  border-radius: 12px;
+  padding: 17px;
+  background: var(--vr-surface);
+  color: var(--text, #f6f5f2);
+  white-space: normal;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+.vr-routes strong {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+}
+.vr-routes strong small {
+  font-size: 12px;
+  font-family: Consolas, monospace;
+  color: var(--vr-accent);
+  border-right: 1px solid var(--vr-line);
+  padding-right: 10px;
+}
+.vr-routes span,
+.vr-routes button > small,
+.vr-analysis p,
+.vr-kit p {
+  color: var(--muted, #a7abad);
+  line-height: 1.55;
+  font-size: 13px;
+  margin: 0;
+}
+.vr-routes button > small {
+  font-size: 12px;
+}
+.vr-routes button[aria-pressed="true"],
+.vr-routes button:enabled:hover {
+  border-color: var(--vr-accent);
+  background: color-mix(in srgb, var(--vr-accent) 9%, var(--vr-surface));
+}
+.vr-routes button[aria-pressed="true"] strong {
+  color: var(--vr-accent);
+}
+.vr-analysis,
+.vr-kit {
+  display: grid;
+  gap: 12px;
+}
+.vr-analysis {
+  padding: 14px 0;
+}
+.vr-candidate {
+  display: grid;
+  gap: 10px;
+  background: var(--field, #111417);
+  border: 1px solid var(--vr-line);
+  border-radius: 10px;
+  padding: 15px;
+}
+.vr-candidate article {
+  display: flex;
+  align-items: start;
+  gap: 16px;
+  padding: 8px 0;
+  font-size: 13px;
+  line-height: 1.6;
+  border-top: 1px solid var(--vr-line);
+}
+.vr-candidate article b {
+  color: var(--vr-accent);
+  font:
+    600 13px/1.6 Consolas,
+    monospace;
+  min-width: 90px;
+}
+.vr-candidate q {
+  display: block;
+  color: var(--muted);
+}
+.vr-kit pre,
+.vr-candidate span,
+.vr-topic p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.vr-kit pre {
+  font-size: 12px;
+  max-height: 220px;
+  overflow: auto;
+}
+.vr-kit summary {
+  cursor: pointer;
+}
+.vr-topic {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 16px;
+  background: var(--vr-surface);
+  border: 1px solid var(--vr-accent);
+  border-radius: 10px;
+  margin-bottom: 18px;
+}
+.vr-topic div {
+  flex: 1 1 300px;
+}
+.vr-topic p {
+  margin: 6px 0 0;
+}
+.replica-workspace .replica-panel .vr-grant {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 16px;
+}
+.replica-workspace .replica-panel .vr-grant input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  margin: 3px 0;
+}
+.vr-check {
+  display: grid;
+  gap: 9px;
+  margin: 14px 0;
+  padding: 15px 0;
+  list-style: none;
+  border-block: 1px solid var(--vr-line);
+  font-size: 13px;
+  color: var(--muted);
+}
+.vr-check .is-ready {
+  color: var(--green, #84d9c4);
+}
+.replica-workspace[data-scenario="viral"] .replica-layout {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 26%);
+}
+.replica-workspace[data-scenario="viral"] .replica-panel {
+  overflow-wrap: anywhere;
+}
+.replica-workspace[data-scenario="viral"] .replica-summary {
+  position: static;
+}
+@container (max-width:910px) {
+  .replica-workspace[data-scenario="viral"] .replica-layout {
+    grid-template-columns: 1fr;
+  }
+  .vr-routes button {
+    padding: 13px 10px;
+  }
+  .vr-routes button strong {
+    font-size: 15px;
+  }
+}
+@container (max-width:600px) {
+  .vr-routes {
+    grid-template-columns: 1fr;
+  }
+  .vr-routes button {
+    gap: 4px;
+  }
+  .replica-workspace[data-scenario="viral"] .replica-role-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.vr-facts {
+  margin: 16px 0 0;
+}
+.vr-facts h2 {
+  font-size: 15px;
+}
+.vr-kit .vr-example {
+  color: var(--vr-accent);
+  justify-self: start;
+  padding: 0;
+}
+.vr-kit ol {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.65;
+}
+.vr-kit li + li {
+  margin-top: 7px;
+}
+.vr-kit q {
+  display: block;
+  color: var(--muted);
+}
+.replica-workspace[data-scenario="viral"] .vr-source-ready {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 14px 18px;
+}
+.replica-workspace[data-scenario="viral"] .vr-source-ready h2,
+.replica-workspace[data-scenario="viral"] .vr-source-ready label,
+.replica-workspace[data-scenario="viral"] .vr-source-ready p {
+  margin: 0;
+}
+.replica-workspace[data-scenario="viral"] .vr-source-ready label {
+  flex: 1 1 190px;
+  min-width: 0;
+  font-size: 12px;
+  gap: 4px;
+}
+.vr-source-ready .replica-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.vr-source-ready .replica-source:has(details[open]) {
+  width: 100%;
+}

@@ -48,6 +48,10 @@ gh api --hostname github.com --method PUT user/starred/haojing8312/super-ip-comm
 
 </details>
 
+## Reference video studio · development branch
+
+Choose **爆款视频复刻** in the studio header. Detect cuts locally, mark subjects to replace or preserve, and adapt the shots for a product story. You can also start from images alone. [Reusable briefs](../examples/viral) contain no asset references or consent flags. Review all text before sharing. [Workflow and CLI guide in Chinese](viral-replica.md).
+
 ## License
 
 Source available under the [Super IP Community Source License 1.0](../LICENSE). Personal use, monetizing your creative output and internal use are permitted. Selling or white-labeling the software, or operating a commercial service that exposes its functionality to others, requires separate written authorization. The Chinese license controls. [Third-party notices](../THIRD_PARTY.md).

@@ -19,18 +19,23 @@ export default function ReplicaSource({ userId, scenario, active, disabled, jobI
   const alive = useRef(true), callback = useRef({ onAsset, onTranscript, onBusy, onError, referenceId }); callback.current = { onAsset, onTranscript, onBusy, onError, referenceId };
   const savedRef = useRef(draft.value); savedRef.current = draft.value;
   useEffect(() => { alive.current = true; return () => { alive.current = false; callback.current.onBusy(false); }; }, []);
+  const importing = Boolean(draft.value.downloadId);
+  useEffect(()=>{if(scenario === "viral") callback.current.onBusy(busy || importing)},[busy,importing,scenario]);
   const storageBlocked = ["conflict", "error"].includes(draft.status.state);
   function working(value: boolean) { setBusy(value); callback.current.onBusy(value); }
-  async function refreshSource(sourceId: string) {
+  async function refreshSource(sourceId: string, valid:()=>boolean) {
     setMessage("");
     const result = await api<{ source: VideoSource }>(`/media/video-sources/${encodeURIComponent(sourceId)}`);
-    if (!alive.current) return;
+    const matches = () => alive.current && valid() && result.source.id===sourceId
+      && savedRef.current.sourceId===sourceId && savedRef.current.boundReference===callback.current.referenceId
+      && result.source.asset_id===callback.current.referenceId;
+    if(!matches())return;
     setSource(result.source);
     if (result.source.transcription_job_id && ['failed', 'interrupted'].includes(result.source.transcription_status)) {
       const detail = await api<{ job: VideoTranscriptionJob }>(`/media/video-sources/${encodeURIComponent(sourceId)}/transcriptions/${encodeURIComponent(result.source.transcription_job_id)}`);
-      if (alive.current) setMessage(detail.job.error?.message || '提取视频原文未完成，请在这里重试。');
+      if (matches()) setMessage(detail.job.error?.message || '提取视频原文未完成，请在这里重试。');
     }
-    if (result.source.transcript && savedRef.current.boundReference === callback.current.referenceId) callback.current.onTranscript(result.source.transcript);
+    if (result.source.transcript && matches()) callback.current.onTranscript(result.source.transcript);
     return result.source;
   }
   useEffect(() => {
@@ -40,8 +45,8 @@ export default function ReplicaSource({ userId, scenario, active, disabled, jobI
       const result = await api<{ job: VideoDownloadJob }>(`/media/video-downloads/${encodeURIComponent(draft.value.downloadId)}`);
       if (cancelled) return; setJob(result.job);
       if (result.job.video_source_id && result.job.status === "succeeded") {
-        const source = await refreshSource(result.job.video_source_id);
-        if (!source?.asset_id || cancelled) return;
+        const {source} = await api<{source:VideoSource}>(`/media/video-sources/${encodeURIComponent(result.job.video_source_id)}`);
+        if (!source?.asset_id || source.id !== result.job.video_source_id || cancelled || !alive.current || savedRef.current.downloadId!==draft.value.downloadId) return;
         draft.update(previous => ({ ...previous, downloadId: "", sourceId: source.id, boundReference: source.asset_id!, asrId: "", asrRequestId: "" }));
         callback.current.onAsset(source.asset_id, source.original_filename || "参考视频");
       } else if (["failed", "cancelled", "interrupted"].includes(result.job.status)) draft.update(p => ({ ...p, downloadId: "" }));
@@ -52,7 +57,7 @@ export default function ReplicaSource({ userId, scenario, active, disabled, jobI
     if (!active || !draft.value.sourceId || draft.value.boundReference !== referenceId) return;
     let cancelled = false; let timer: number | undefined;
     async function poll() { try {
-      if (cancelled) return; const value = await refreshSource(draft.value.sourceId);
+      if (cancelled) return; const value = await refreshSource(draft.value.sourceId,()=>!cancelled);
       if (value && !["queued", "running"].includes(value.transcription_status) && timer) clearInterval(timer);
     } catch (e) { if (!cancelled) callback.current.onError(e); } }
     void poll(); if (draft.value.asrId) timer = window.setInterval(poll, 3500);
@@ -93,13 +98,13 @@ export default function ReplicaSource({ userId, scenario, active, disabled, jobI
   }
   async function cancel() {
     if (!draft.value.sourceId || !source?.transcription_job_id) return;
-    try { await api(`/media/video-sources/${draft.value.sourceId}/transcriptions/${source.transcription_job_id}/cancel`, { method: "POST" }); await refreshSource(draft.value.sourceId); }
+    try { await api(`/media/video-sources/${draft.value.sourceId}/transcriptions/${source.transcription_job_id}/cancel`, { method: "POST" }); await refreshSource(draft.value.sourceId,()=>alive.current); }
     catch (e) { callback.current.onError(e); }
   }
-  const same = draft.value.boundReference === referenceId;
+  const same = draft.value.boundReference === referenceId && source?.id===draft.value.sourceId;
   const processing = same && source && ["queued", "running"].includes(source.transcription_status);
   return <div className="replica-source">
-    {!jobId && <details><summary>上传视频或粘贴分享文字</summary><div className="replica-import"><label className="secondary replica-file">上传参考视频<input type="file" accept="video/*" disabled={disabled || busy || storageBlocked} onChange={e => { const f = e.target.files?.[0]; if (f) void importSource(f); e.target.value = ""; }} /></label>
+    {!jobId && <details open={scenario === "viral" ? !referenceId : undefined}><summary>上传视频或粘贴分享文字</summary><div className="replica-import"><label className="secondary replica-file">上传参考视频<input type="file" accept="video/*" disabled={disabled || busy || storageBlocked} onChange={e => { const f = e.target.files?.[0]; if (f) void importSource(f); e.target.value = ""; }} /></label>
       <textarea aria-label="视频分享文字" value={draft.value.input} disabled={disabled || busy} onChange={e => draft.update(previous => ({ ...previous, input: e.target.value, requestId: "" }))} placeholder="粘贴完整分享文字或视频链接" rows={2} />
       <button type="button" className="secondary" disabled={disabled || busy || storageBlocked || !draft.value.input.trim()} onClick={() => void importSource()}>读取视频</button></div></details>}
     {job && <p role="status">{job.stage}{job.error?.message ? ` · ${job.error.message}` : ""}</p>}{message && <p role="status">{message}</p>}

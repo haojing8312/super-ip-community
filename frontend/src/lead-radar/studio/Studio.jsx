@@ -245,6 +245,9 @@ export default function Studio({
                 ? "工作回放 · " + Math.floor(second) + " / " + duration + " 秒"
                 : status}
           </span>
+          {canNavigate("viral") && (
+            <button type="button" onClick={() => onLaunch("viral")}>爆款视频复刻</button>
+          )}
           <button onClick={details}>数据明细</button>
           <button
             aria-pressed={!!replay}

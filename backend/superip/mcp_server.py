@@ -344,11 +344,20 @@ def create_server(profile="legacy"):
 
     @server.tool(annotations=cloud_read_annotations)
     def replica_capabilities_get() -> CallToolResult:
-        """读取探店、带货、走路口播、舞蹈及多参考视频的制作方式、素材位置和开放状态。"""
+        """读取爆款复刻、探店、带货、走路口播、舞蹈及多参考视频的制作方式、素材位置和开放状态。"""
         return call("replica_capabilities_get")
 
+    if not os.environ.get("SUPERIP_AGENT_SCENE"):
+        @server.tool(annotations=annotations)
+        def replica_analyze_local(reference_asset_id: Nonblank, start_seconds: StrictFloat,
+                                  duration_seconds: StrictInt, expected_version: StrictInt | None = None,
+                                  mode: Literal["local"] = "local") -> CallToolResult:
+            """本地拆解本人已导入的视频素材。起点为原片秒数，时长为 1 至 60 整秒。返回片段相对切点与画面特征，不上传、不调用模型、不产生费用。"""
+            return call("replica_analyze_local", reference_asset_id=reference_asset_id, start_seconds=start_seconds,
+                        duration_seconds=duration_seconds, expected_version=expected_version, mode=mode)
+
     @server.tool(annotations=draft_annotations)
-    def replica_job_create(scenario: Literal["store_visit", "commerce", "walking", "dance", "omni_reference"], recipe: Nonblank,
+    def replica_job_create(scenario: Literal["store_visit", "commerce", "walking", "dance", "omni_reference","viral"], recipe: Nonblank,
             brief: Nonblank, request_id: Nonblank, reference_asset_id: Nonblank | None = None) -> CallToolResult:
         """创建本人的视频制作草稿；走路口播和多参考创作无需对标原片。只保存草稿，不付费生成。"""
         return call("replica_job_create", scenario=scenario, recipe=recipe, brief=brief,
