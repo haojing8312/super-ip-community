@@ -8,7 +8,7 @@
 
 从找选题、写口播、剪视频，到整理客户问题、准备下一篇内容，所有工作围绕同一个账号展开。
 
-[**首次安装与配置**](docs/initial-setup.md) · [使用指南](docs/quickstart.md) · [跟做一个案例](docs/first-campaign.md) · [English](docs/README.en.md) · [许可与服务](#许可与服务) · [⭐ 支持项目](#一起把工作台做得更好)
+[**首次安装与配置**](docs/initial-setup.md) · [使用指南](docs/quickstart.md) · [跟做一个案例](docs/first-campaign.md) · [测试手册](docs/testing.md) · [English](docs/README.en.md) · [许可与服务](#许可与服务) · [⭐ 支持项目](#一起把工作台做得更好)
 
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-1677cf)
 ![CodeBuddy and Codex](https://img.shields.io/badge/CodeBuddy%20%7C%20Codex-CLI-157347)
