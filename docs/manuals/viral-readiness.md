@@ -1,16 +1,18 @@
 # 复刻视频的离线预检与验片
 
+[操作手册目录](README.md) · [仓库首页](../../README.md)
+
 在 Windows 版社区工作台的源码根目录运行。使用已装好的 Python 环境、FFmpeg 和 FFprobe。可在配置媒体服务之前检查参考素材，不需要启动工作台。
 
 ## 用同一组素材比较三条路线
 
-把有权使用的参考视频和图片放在本机。以下示例使用 E 盘的咖啡店试跑包，起点是原片第 1.25 秒，检查随后 5 秒。文件名可替换。输出为 JSON，重定向到自己选择的目录。
+把有权使用的参考视频和图片放在本机。以下示例使用[测试样例准备](test-fixtures.md)中生成的本机素材，起点是原片第 1.25 秒，检查随后 5 秒。文件名可替换。输出为 JSON，重定向到自己选择的目录。
 
 ```powershell
-$demo = 'E:\demo'
+$demo = 'E:\SuperIP-TestCache\fixtures'
 .\.venv\Scripts\python.exe -B tools\verify_viral_readiness.py `
-  --video "$demo\coffee-reference.mp4" --person "$demo\01-pour.png" `
-  --product "$demo\03-cups.png" --background "$demo\02-grind.png" `
+  --video "$demo\reference.mp4" --person "$demo\person.png" `
+  --product "$demo\product.png" --background "$demo\scene.png" `
   --start 1.25 --seconds 5 --check-config | Set-Content -Encoding utf8 "$demo\preflight.json"
 ```
 
@@ -31,7 +33,7 @@ $demo = 'E:\demo'
 
 ## 已有成片的复核
 
-同一命令仅选一条路线，保留实际输入并添加 `--result` 和下载到本机的成片文件名。例如给上面的预检命令加 `--recipe viral_edit --result "E:\demo\result.mp4"`。工具检查整条成片能否由 FFmpeg 解码、时长差异是否在 0.12 秒内，并记录宽高和有无音轨。存在音轨也可能是静音。
+同一命令仅选一条路线，保留实际输入并添加 `--result` 和下载到本机的成片文件名。例如给上面的预检命令加 `--recipe viral_edit --result "E:\SuperIP-TestCache\fixtures\result.mp4"`。工具检查整条成片能否由 FFmpeg 解码、时长差异是否在 0.12 秒内，并记录宽高和有无音轨。存在音轨也可能是静音。
 
 每次测试单独保存一份报告。对照原片，在报告副本的 `review` 中填写报价、实际消耗与单位、耗时秒数，分别备注人物与服装、商品、对白的验收结果，以及能否发布。未完成的项保留 `null`。同一素材出现多次尝试时，计算单条可用成片成本应包括各次实际扣费。没有可用成片时要保留失败原因。
 

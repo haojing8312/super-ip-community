@@ -1,14 +1,16 @@
 # 行业交付包
 
+[操作手册目录](README.md) · [仓库首页](../../README.md)
+
 给门店负责人和驻场交付工程师的本机工作流。交付包把分镜、客户筛选词和判断标准放在一个 JSON 文件里。导入只打开预览。用户决定是否采用分镜，是否把筛选词带到获客页，以及何时开始采集。
 
 | 示例 | 制作路线 | 需要客户提供 | 如何确认结果 |
 | --- | --- | --- | --- |
-| [手冲体验](../examples/industry/cafe.json) | 深度复刻 | 授权短片、人物照片、可预约场次 | 问价格是咨询，双方约好具体场次后才登记预约 |
-| [通勤包](../examples/industry/retail.json) | 短剧带货 | 参考片、商品图与真实规格 | 只索取链接不算成交，付款后核对订单 |
-| [产品询盘](../examples/industry/factory.json) | 多图成片 | 可公开的工艺、产品和检验图 | 看厂日期确认后记预约，成交用合同及付款凭证核实 |
+| [手冲体验](../../examples/industry/cafe.json) | 深度复刻 | 授权短片、人物照片、可预约场次 | 问价格是咨询，双方约好具体场次后才登记预约 |
+| [通勤包](../../examples/industry/retail.json) | 短剧带货 | 参考片、商品图与真实规格 | 只索取链接不算成交，付款后核对订单 |
+| [产品询盘](../../examples/industry/factory.json) | 多图成片 | 可公开的工艺、产品和检验图 | 看厂日期确认后记预约，成交用合同及付款凭证核实 |
 
-![行业包预览。隔离环境，素材和文字为示例](images/industry-kit.png)
+![行业包预览。隔离环境，素材和文字为示例](../images/industry-kit.png)
 
 ## 从第一家门店交付到第二家
 
@@ -26,4 +28,4 @@
 - `intent` 和 `negative` 为两组独立关键词数组，各最多 32 个，每项最多 30 字，不能带分隔符。按本地规则，命中评论排除词会先过滤。需要测试例句和同义词。
 - `criteria` 内的 `consult`、`appointment`、`sale` 是人工登记标准。`avoid` 是需复核的表述，`failures` 是容易误判的情形。标准不会自动给客户加标签或确认成交。
 - `brief` 沿用 [superip.viral/1](viral-replica.md#给二次开发者) 配方。原分镜配方入口仍可单独使用。导入行业包不会执行脚本、提交生成、发送私信或发布。
-- 在源码根目录运行 `node --test frontend/tests/industry.test.mjs`。图片、视频与 RH 输入检查见[离线预检指南](viral-readiness.md)。部署、定制及商业托管范围请查看[社区版许可](../LICENSE)。
+- 在源码根目录运行 `node --test frontend/tests/industry.test.mjs`。图片、视频与 RH 输入检查见[离线预检指南](viral-readiness.md)。部署、定制及商业托管范围请查看[社区版许可](../../LICENSE)。

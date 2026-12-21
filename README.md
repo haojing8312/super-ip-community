@@ -8,7 +8,7 @@
 
 从找选题、写口播、剪视频，到整理客户问题、准备下一篇内容，所有工作围绕同一个账号展开。
 
-[**首次安装与配置**](docs/initial-setup.md) · [使用指南](docs/quickstart.md) · [跟做一个案例](docs/first-campaign.md) · [测试手册](docs/testing.md) · [English](docs/README.en.md) · [许可与服务](#许可与服务) · [⭐ 支持项目](#一起把工作台做得更好)
+[**操作手册目录**](docs/manuals/README.md) · [首次安装与配置](docs/manuals/initial-setup.md) · [创作上手](docs/manuals/quickstart.md) · [账号授权](docs/manuals/accounts.md) · [测试手册](docs/manuals/testing.md) · [English](docs/README.en.md) · [许可与服务](#许可与服务) · [⭐ 支持项目](#一起把工作台做得更好)
 
 ![Windows](https://img.shields.io/badge/Windows-10%2F11-1677cf)
 ![CodeBuddy and Codex](https://img.shields.io/badge/CodeBuddy%20%7C%20Codex-CLI-157347)
@@ -16,7 +16,7 @@
 
 </div>
 
-> **第一次使用？** [下载安装](docs/initial-setup.md#1-检查电脑) → [配置 CodeBuddy 或 Codex](docs/initial-setup.md#3-选择-ai-助手) → [连接媒体服务](docs/initial-setup.md#4-连接媒体服务) → [试做一条数字人口播](docs/initial-setup.md#5-试做第一条数字人口播)。只写稿做到第二项即可。社区版无需登录。
+> **第一次使用？** [下载安装](docs/manuals/initial-setup.md#1-检查电脑) → [配置 CodeBuddy 或 Codex](docs/manuals/initial-setup.md#3-选择-ai-助手) → [连接媒体服务](docs/manuals/initial-setup.md#4-连接媒体服务) → [试做一条数字人口播](docs/manuals/initial-setup.md#5-试做第一条数字人口播)。只写稿做到第二项即可。社区版无需登录。
 
 ![超级 IP 工作台社区版 · 工作台实拍](docs/images/workbench.png)
 
@@ -28,23 +28,23 @@
 
 ![咖啡店示例 · 用生成的示例图制作测试短片，展示人物和包装标记，非模型生成结果](docs/images/viral-director.png)
 
-[操作指南和二次开发接口](docs/viral-replica.md) · [门店分镜](examples/viral/cafe.json) · [带货短剧](examples/viral/retail.json) · [工厂询盘](examples/viral/factory.json)
+[操作指南和二次开发接口](docs/manuals/viral-replica.md) · [门店分镜](examples/viral/cafe.json) · [带货短剧](examples/viral/retail.json) · [工厂询盘](examples/viral/factory.json)
 
 ## 哪条视频带来了咨询？
 
-进入「智能获客 → 获客复盘 → 本人作品」，按作品核对抖音和小红书的潜在咨询、人工确认、预约与成交。展开评论能回到原文，登记作品成本后可对比每次确认咨询和成交的成本。[查看统计口径](docs/acquisition.md#作品获客)
+进入「智能获客 → 获客复盘 → 本人作品」，按作品核对抖音和小红书的潜在咨询、人工确认、预约与成交。展开评论能回到原文，登记作品成本后可对比每次确认咨询和成交的成本。[查看统计口径](docs/manuals/acquisition.md#作品获客)
 
 为客户部署时，在「爆款视频复刻 → 行业交付包」选择门店、电商或工厂。编辑分镜和筛选词、本机自检、导出文件，下一家客户用自己的账号和素材重新确认。
 
-[行业包使用指南](docs/industry-kits.md) · [门店](examples/industry/cafe.json) · [电商](examples/industry/retail.json) · [工厂](examples/industry/factory.json) · [RH 素材预检](docs/viral-readiness.md)
+[行业包使用指南](docs/manuals/industry-kits.md) · [门店](examples/industry/cafe.json) · [电商](examples/industry/retail.json) · [工厂](examples/industry/factory.json) · [RH 素材预检](docs/manuals/viral-readiness.md)
 
 ## 获客雷达
 
-在「智能获客 → 获客雷达」查看本机评论。蜘蛛逐条抓取原文片段，沿蛛丝送到对应的意向分类。点评论或分类可核对原文。没有评论时，蜘蛛只在网上巡游。[回放与统计说明](docs/acquisition.md#获客雷达)
+在「智能获客 → 获客雷达」查看本机评论。蜘蛛逐条抓取原文片段，沿蛛丝送到对应的意向分类。点评论或分类可核对原文。没有评论时，蜘蛛只在网上巡游。[回放与统计说明](docs/manuals/acquisition.md#获客雷达)
 
 ## 运营全景
 
-启动后默认进入 AI 传媒总部。点头像或工位打开相应功能，点右上角「返回工作台」回到原页面，启动后首次退出默认进入「爆款流水线」。点击侧栏「AI 传媒总部」或左上角品牌标志可以重新打开大屏。14 个岗位按本机任务状态亮起，右侧蜘蛛抓取评论片段。点击「工作回放」回看近期记录，打开「导演模式」跟随画面。「数据明细」保留任务分析和跟进进度。[使用说明与统计口径](docs/acquisition.md#运营全景)
+启动后默认进入 AI 传媒总部。点头像或工位打开相应功能，点右上角「返回工作台」回到原页面，启动后首次退出默认进入「爆款流水线」。点击侧栏「AI 传媒总部」或左上角品牌标志可以重新打开大屏。14 个岗位按本机任务状态亮起，右侧蜘蛛抓取评论片段。点击「工作回放」回看近期记录，打开「导演模式」跟随画面。「数据明细」保留任务分析和跟进进度。[使用说明与统计口径](docs/manuals/studio.md)
 
 ![AI 传媒总部 · 隔离验收环境截图](docs/images/ai-studio.png)
 
@@ -52,7 +52,7 @@
 
 ## 开发中 · 双平台智能获客
 
-在同一工作台使用抖音和小红书账号，按作品查看咨询、复核意向、安排跟进，再将客户问题保存为内容计划选题或带入写稿。阅读[小红书接入、资料导入与获客复盘说明](docs/acquisition.md#双平台开发版)。当前为开发分支，真实平台页面和账号权限仍需实机验证。
+在同一工作台使用抖音和小红书账号，按作品查看咨询、复核意向、安排跟进，再将客户问题保存为内容计划选题或带入写稿。阅读[小红书接入、资料导入与获客复盘说明](docs/manuals/acquisition.md#双平台开发版)。当前为开发分支，真实平台页面和账号权限仍需实机验证。
 
 ## 新功能 · 智能获客
 
@@ -60,9 +60,9 @@
 
 ![工作台智能获客 · 虚构评论演示](docs/images/acquisition.png)
 
-[使用四条示例评论试跑](docs/acquisition.md) · [从原获客 Agent 导入资料](docs/acquisition.md#从原获客-agent-带入资料)
+[使用四条示例评论试跑](docs/manuals/acquisition.md) · [从原获客 Agent 导入资料](docs/manuals/acquisition.md#从原获客-agent-带入资料)
 
-支持[批量私信、关注、养号互动和监控自动触达](docs/acquisition.md#批量执行与试运行)。先试运行，核对账号、目标和联系授权，确认后按批次连续执行。作品单独确认发布。抖音网页结构和账号权限会影响结果，当前已用模拟页面验证，仍需实机账号验证。
+支持[批量私信、关注、养号互动和监控自动触达](docs/manuals/acquisition.md#批量执行与试运行)。先试运行，核对账号、目标和联系授权，确认后按批次连续执行。作品单独确认发布。抖音网页结构和账号权限会影响结果，当前已用模拟页面验证，仍需实机账号验证。
 
 ## 同一个账号，六种工作
 
@@ -77,11 +77,11 @@
 | 发布运营 | 把作品和素材放在内容中心，人工核对发布 | 可回看的内容记录 |
 | 客户顾问 | 采集公开评论、判断意向、维护知识库和跟进线索 | FAQ 和下一轮选题 |
 
-[跟着咖啡案例做一次 →](docs/first-campaign.md) 文档内附可复制的账号资料、提问和验收清单。无需真实客户数据。
+[跟着咖啡案例做一次 →](docs/manuals/first-campaign.md) 文档内附可复制的账号资料、提问和验收清单。无需真实客户数据。
 
 ## 从第一篇稿子开始
 
-当前提供 **Windows 源码预览版**。需要 E 盘、PowerShell 7、uv、Node.js 22+ 与 npm、WebView2。下方命令使用 Git，也可[下载 ZIP 安装](docs/initial-setup.md#2-下载并启动)。视频制作还需要 FFmpeg 和 FFprobe。首次安装需联网准备 Python 3.12 及依赖。
+当前提供 **Windows 源码预览版**。需要 E 盘、PowerShell 7、uv、Node.js 22+ 与 npm、WebView2。下方命令使用 Git，也可[下载 ZIP 安装](docs/manuals/initial-setup.md#2-下载并启动)。视频制作还需要 FFmpeg 和 FFprobe。首次安装需联网准备 Python 3.12 及依赖。
 
 ```powershell
 git clone https://github.com/haojing8312/super-ip-community.git E:\super-ip-community
@@ -90,7 +90,7 @@ pwsh -NoProfile -File .\setup.ps1
 .\start.cmd
 ```
 
-打开「设置中心 → AI 与视频工具」，选择已安装并登录的 **CodeBuddy Code 或 Codex**。先试写稿，暂时不用填媒体服务 Key。要做配音、数字人或转写时，再到「API Key 管理」按需配置。[查看首次配置和排错方法](docs/initial-setup.md#常见问题)
+打开「设置中心 → AI 与视频工具」，选择已安装并登录的 **CodeBuddy Code 或 Codex**。先试写稿，暂时不用填媒体服务 Key。要做配音、数字人或转写时，再到「API Key 管理」按需配置。[查看首次配置和排错方法](docs/manuals/initial-setup.md#常见问题)
 
 ## 一把 Key，接通配音、数字人和图片视频生成
 
@@ -100,7 +100,7 @@ pwsh -NoProfile -File .\setup.ps1
 
 ![超级 IP API 设置示例，使用模拟权限](docs/images/unified-key.png)
 
-已有自己的服务商账号？展开「高级设置 · 第三方 API Key」，可为单个服务选择优先直连。失败不会自动换通道。使用前请阅读[报价与计费说明](docs/quickstart.md#超级-ip-api)。
+已有自己的服务商账号？展开「高级设置 · 第三方 API Key」，可为单个服务选择优先直连。失败不会自动换通道。使用前请阅读[报价与计费说明](docs/manuals/quickstart.md#超级-ip-api)。
 
 ## 一键成片怎样用自己的模板？
 
@@ -108,7 +108,7 @@ pwsh -NoProfile -File .\setup.ps1
 
 内置「清晰讲解」「暖金口播」两套版式，均支持横屏和竖屏。要增加模板，在「AI 剪辑」或「爆款流水线 → 新建制作 → 剪辑效果」点「获取 MotionGit 模板」，用自己的账号从[官网](https://motiongit.com/templates?lang=zh)下载。回到工作台点「导入本地模板」，选择原包并确认。按画幅和素材条件选用，以后不必重复导入。
 
-**兼容性**　支持带随包工具的个人包。不同模板可能需要额外依赖或作者授权。当前验证过真实 HTML 模板渲染，部分原生模板的依赖下载和浏览器兼容性仍需验证。[查看测试边界](docs/quickstart.md#当前边界)
+**兼容性**　支持带随包工具的个人包。不同模板可能需要额外依赖或作者授权。当前验证过真实 HTML 模板渲染，部分原生模板的依赖下载和浏览器兼容性仍需验证。[查看测试边界](docs/manuals/quickstart.md#当前边界)
 
 ## 数据与费用
 

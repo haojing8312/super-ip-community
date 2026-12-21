@@ -1,16 +1,18 @@
 # 爆款视频复刻
 
+[操作手册目录](README.md) · [仓库首页](../../README.md)
+
 目标是把有权使用的参考片，改编成回答真实客户问题的新视频。只想试分镜时，准备本机 FFmpeg、FFprobe 和一条可用短片即可。打开社区版，在 AI 传媒总部顶部或工作台侧栏点「爆款视频复刻」。不配置媒体服务也能做本机拆镜、改分镜、导出和导入配方。
 
-![咖啡门店的编辑工作区。画面为生成的示例素材，截图来自隔离验收，未调用视频生成](images/viral-director.png)
+![咖啡门店的编辑工作区。画面为生成的示例素材，截图来自隔离验收，未调用视频生成](../images/viral-director.png)
 
 ## 先选一条制作路线
 
 | 路线 | 从什么开始 | 怎么用 | 可直接导入的 JSON |
 | --- | --- | --- | --- |
-| 深度复刻 | 一段视频、1 至 6 张图，最长 30 秒 | 选一个人、换掉服装，指定杯子、包装或另一个人要保留 | [手冲咖啡](../examples/viral/cafe.json) |
-| 短剧带货 | 一段视频、含商品图在内的 1 至 9 张图，最长 60 秒 | 用自己的商品和对白重写冲突、验证和结尾 | [通勤包](../examples/viral/retail.json) |
-| 多图成片 | 1 至 9 张图，最长 30 秒 | 用样品图片回答采购问题，不传原视频 | [工厂询盘](../examples/viral/factory.json) |
+| 深度复刻 | 一段视频、1 至 6 张图，最长 30 秒 | 选一个人、换掉服装，指定杯子、包装或另一个人要保留 | [手冲咖啡](../../examples/viral/cafe.json) |
+| 短剧带货 | 一段视频、含商品图在内的 1 至 9 张图，最长 60 秒 | 用自己的商品和对白重写冲突、验证和结尾 | [通勤包](../../examples/viral/retail.json) |
+| 多图成片 | 1 至 9 张图，最长 30 秒 | 用样品图片回答采购问题，不传原视频 | [工厂询盘](../../examples/viral/factory.json) |
 
 这些上限来自本地制作方式。服务返回的模型限制、账号权限和报价仍需核对。两种视频路线可以附参考音频。生成声音不保证逐字朗读或严格对口型。需要保留真实讲解时，建议在剪辑环节用自己的录音核对。
 
@@ -31,7 +33,7 @@
 
 ## 给二次开发者
 
-分镜配方格式为 `superip.viral/1`。它只描述可复用的创作结构，和制作任务、报价、账号授权互相独立。UTF-8 JSON 文件上限 128 KB。完整范例在 [examples/viral](../examples/viral)。
+分镜配方格式为 `superip.viral/1`。它只描述可复用的创作结构，和制作任务、报价、账号授权互相独立。UTF-8 JSON 文件上限 128 KB。完整范例在 [examples/viral](../../examples/viral)。
 
 | 字段 | 约束 |
 | --- | --- |
@@ -66,8 +68,8 @@ $env:PYTHONPATH = (Resolve-Path .\backend).Path
 
 ### 扩展与验证
 
-- 新行业优先新增配方，修改目标、对白和素材要求即可。解析与字段白名单见 [blueprint.mjs](../frontend/src/viral/blueprint.mjs)。
+- 新行业优先新增配方，修改目标、对白和素材要求即可。解析与字段白名单见 [blueprint.mjs](../../frontend/src/viral/blueprint.mjs)。
 - 生成走原有复刻接口。创建任务时使用 `scenario=viral`，完整草稿与配方 JSON 是两种数据。工作台草稿另含用户的参考素材、标记、时间范围和授权等。不可从外部配方继承授权。
-- 绑定关系见 [viral_contract.py](../backend/superip/viral_contract.py)。当前使用现有的 `rh-multimodal-video`、`rh-shortdrama-reference`、`rh-multiref-video`。更换模型时需核对输入槽位、图片顺序、时长、输出类型和费用确认，不要把服务商密钥或节点配置写入配方。
+- 绑定关系见 [viral_contract.py](../../backend/superip/viral_contract.py)。当前使用现有的 `rh-multimodal-video`、`rh-shortdrama-reference`、`rh-multiref-video`。更换模型时需核对输入槽位、图片顺序、时长、输出类型和费用确认，不要把服务商密钥或节点配置写入配方。
 - 用 `node --test frontend/tests/viral-brief.test.mjs` 检查示例与反例。后端覆盖见 `tests/test_viral_*.py`。界面离线验证入口为 `tools/verify_viral.py`，使用隔离数据和本地测试视频。
-- [社区版许可](../LICENSE) 允许在客户控制的环境内提供部署、维护和定制服务。软件转售、贴牌及面向外部用户提供商业托管等场景须按许可另行取得书面授权。
+- [社区版许可](../../LICENSE) 允许在客户控制的环境内提供部署、维护和定制服务。软件转售、贴牌及面向外部用户提供商业托管等场景须按许可另行取得书面授权。

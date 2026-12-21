@@ -4,7 +4,7 @@ Plan topics, write scripts, edit video and turn audience questions into your nex
 
 ![Workbench](images/workbench.png)
 
-[First-time setup guide in Chinese](initial-setup.md) · [First video walkthrough](initial-setup.md#5-试做第一条数字人口播)
+[Manuals in Chinese](manuals/README.md) · [First-time setup guide](manuals/initial-setup.md) · [First video walkthrough](manuals/initial-setup.md#5-试做第一条数字人口播)
 
 ## Start with one script
 
@@ -21,7 +21,7 @@ Choose a signed-in CodeBuddy Code or Codex CLI in 设置中心 → AI 与视频�
 
 Two built-in editing styles support portrait and landscape. Import supported personal MotionGit packages locally without sharing the original file. Review the finished work before publishing.
 
-This source preview excludes the hosted service and the separately distributed native customer support runtime. [Setup and limitations in Chinese](quickstart.md).
+This source preview excludes the hosted service and the separately distributed native customer support runtime. [Setup and limitations in Chinese](manuals/quickstart.md).
 
 ## One optional media key
 
@@ -31,7 +31,7 @@ Media is uploaded when preparing a quote. Check site credit prices before author
 
 ## Lead workspace
 
-Open 智能获客 to review public Douyin comments, classify interest, manage follow-ups and prepare replies. Reuse the desktop browser and the selected CLI. Preview and confirm a batch of messages, follows or video interactions. Recurring outreach requires separate opt-in. Publishing requires a separate confirmation. [Try the sample comments](acquisition.md). Live Douyin sessions still need verification.
+Open 智能获客 to review public Douyin comments, classify interest, manage follow-ups and prepare replies. Reuse the desktop browser and the selected CLI. Preview and confirm a batch of messages, follows or video interactions. Recurring outreach requires separate opt-in. Publishing requires a separate confirmation. [Try the sample comments](manuals/acquisition.md). Live Douyin sessions still need verification.
 
 ## Support the project
 
@@ -50,7 +50,7 @@ gh api --hostname github.com --method PUT user/starred/haojing8312/super-ip-comm
 
 ## Reference video studio · development branch
 
-Choose **爆款视频复刻** in the studio header. Detect cuts locally, mark subjects to replace or preserve, and adapt the shots for a product story. You can also start from images alone. [Reusable briefs](../examples/viral) contain no asset references or consent flags. Review all text before sharing. [Workflow and CLI guide in Chinese](viral-replica.md).
+Choose **爆款视频复刻** in the studio header. Detect cuts locally, mark subjects to replace or preserve, and adapt the shots for a product story. You can also start from images alone. [Reusable briefs](../examples/viral) contain no asset references or consent flags. Review all text before sharing. [Workflow and CLI guide in Chinese](manuals/viral-replica.md).
 
 ## License
 
